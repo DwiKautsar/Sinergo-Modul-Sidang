@@ -1,0 +1,249 @@
+<?php
+
+namespace App\Http\Controllers\Mahasiswa;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public const REQUIRED_APPROVED_RESUMES = 2;
+
+    public function beranda(Request $request): Response
+    {
+        $resumeItems = $this->resolveResumeItems($request);
+        $approvedCount = collect($resumeItems)->where('status', 'approved')->count();
+        $pendingCount = collect($resumeItems)->where('status', 'pending')->count();
+        $isRequirementMet = $approvedCount >= self::REQUIRED_APPROVED_RESUMES;
+
+        return Inertia::render('Mahasiswa/Beranda', [
+            'student' => $this->resolveStudentSummary($request),
+            'featuredScheduleDate' => 'Senin, 12 Mei 2025',
+            'featuredSchedules' => array_slice($this->sampleSchedulesWithStatus($resumeItems)[0]['sessions'], 0, 2),
+            'stages' => [
+                [
+                    'orderLabel' => 'Tahap 01',
+                    'title' => 'Seminar Proposal',
+                    'slug' => 'sempro',
+                    'status' => $isRequirementMet ? 'available' : 'locked',
+                    'statusMessage' => $isRequirementMet
+                        ? 'Syarat resume terpenuhi, siap daftar Seminar Proposal'
+                        : sprintf(
+                            'Butuh minimal %d resume sah (%d/%d selesai)',
+                            self::REQUIRED_APPROVED_RESUMES,
+                            $approvedCount,
+                            self::REQUIRED_APPROVED_RESUMES
+                        ),
+                    'href' => null,
+                ],
+                [
+                    'orderLabel' => 'Tahap 02',
+                    'title' => 'Sidang Kelayakan',
+                    'slug' => 'kelayakan',
+                    'status' => 'locked',
+                    'statusMessage' => 'Menunggu kelulusan Seminar Proposal dan 8x bimbingan',
+                    'href' => null,
+                ],
+                [
+                    'orderLabel' => 'Tahap 03',
+                    'title' => 'Sidang Akhir',
+                    'slug' => 'sidang-akhir',
+                    'status' => 'locked',
+                    'statusMessage' => 'Menunggu kelulusan Sidang Kelayakan',
+                    'href' => null,
+                ],
+                [
+                    'orderLabel' => 'Tahap 04',
+                    'title' => 'Yudisium',
+                    'slug' => 'yudisium',
+                    'status' => 'locked',
+                    'statusMessage' => 'Menunggu kelulusan Sidang Akhir',
+                    'href' => null,
+                ],
+            ],
+            'resumeProgress' => [
+                'approvedCount' => $approvedCount,
+                'pendingCount' => $pendingCount,
+                'requiredCount' => self::REQUIRED_APPROVED_RESUMES,
+                'isRequirementMet' => $isRequirementMet,
+                'items' => $resumeItems,
+            ],
+        ]);
+    }
+
+    public function jadwalSidang(Request $request): Response
+    {
+        $resumeItems = $this->resolveResumeItems($request);
+
+        return Inertia::render('Mahasiswa/JadwalSidang', [
+            'student' => $this->resolveStudentSummary($request),
+            'scheduleGroups' => $this->sampleSchedulesWithStatus($resumeItems),
+            'audienceRules' => [
+                'Ponsel dan alat komunikasi diatur dalam mode senyap.',
+                'Berpakaian rapi, sopan, dan menjaga ketertiban selama sidang berlangsung.',
+            ],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function findSessionById(int $sessionId): ?array
+    {
+        foreach (self::baseSchedules() as $group) {
+            foreach ($group['sessions'] as $session) {
+                if ($session['id'] === $sessionId) {
+                    return $session;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{name: string, nim: string, initials: string, roleLabel: string}
+     */
+    private function resolveStudentSummary(Request $request): array
+    {
+        $user = $request->user();
+        $name = $user?->name ?: 'Karina Fauzia Setiadi';
+        $nim = $user?->nim ?: '2402838';
+
+        $words = preg_split('/\s+/', trim($name)) ?: [];
+        $initials = collect($words)
+            ->take(3)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('');
+
+        return [
+            'name' => $name,
+            'nim' => $nim,
+            'initials' => $initials !== '' ? $initials : 'MHS',
+            'roleLabel' => 'Mahasiswa',
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolveResumeItems(Request $request): array
+    {
+        $baseline = [
+            [
+                'id' => 'sample-approved-1',
+                'defenseSessionId' => 2,
+                'defenseLabel' => 'Khalisya Gladi - Implementasi Algoritma Machine Learning untuk Deteksi Dini Kualitas Air Sungai',
+                'fileName' => 'resume-sidang-khalisya.pdf',
+                'fileSizeLabel' => '412 KB',
+                'uploadedAt' => '12 Mei 2025, 14:10 WIB',
+                'status' => 'approved',
+                'reviewerNote' => null,
+            ],
+        ];
+
+        $uploaded = $request->session()->get('attendance_resumes', []);
+
+        $merged = collect($baseline)->keyBy('defenseSessionId');
+        foreach ($uploaded as $item) {
+            $merged->put($item['defenseSessionId'], $item);
+        }
+
+        return $merged->values()->all();
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $resumeItems
+     * @return array<int, array<string, mixed>>
+     */
+    private function sampleSchedulesWithStatus(array $resumeItems): array
+    {
+        $statusBySession = collect($resumeItems)->pluck('status', 'defenseSessionId');
+
+        return array_map(function (array $group) use ($statusBySession) {
+            $group['sessions'] = array_map(function (array $session) use ($statusBySession) {
+                $session['resumeStatus'] = $statusBySession->get($session['id'], 'none');
+                return $session;
+            }, $group['sessions']);
+
+            return $group;
+        }, self::baseSchedules());
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private static function baseSchedules(): array
+    {
+        return [
+            [
+                'dateLabel' => 'Senin, 12 Mei 2025',
+                'sessionCountLabel' => '2 Sesi Sidang',
+                'sessions' => [
+                    [
+                        'id' => 1,
+                        'nim' => '2300001',
+                        'studentName' => 'Rafa Gyieza',
+                        'timeSlot' => '08:30 - 10:00 WIB',
+                        'roomName' => 'Ruang Sidang 1 (Gd. C lt. 2)',
+                        'thesisTitle' => 'Rancang Bangun Sistem Informasi Manajemen Tugas Akhir Berbasis Web',
+                        'supervisors' => [
+                            'Dr. Budi Santoso, M.Kom.',
+                            'Siti Aminah, S.T., M.T.',
+                        ],
+                        'examiners' => [
+                            'Prof. Dr. Ahmad Fauzi, M.Sc.',
+                            'Rina Wijaya, M.Kom.',
+                            'Dedi Kurniawan, S.Pd., M.T.',
+                        ],
+                        'resumeDeadlinePassed' => false,
+                    ],
+                    [
+                        'id' => 2,
+                        'nim' => '2300002',
+                        'studentName' => 'Khalisya Gladi',
+                        'timeSlot' => '10:30 - 12:00 WIB',
+                        'roomName' => 'Ruang Sidang 2 (Gd. C lt. 2)',
+                        'thesisTitle' => 'Implementasi Algoritma Machine Learning untuk Deteksi Dini Kualitas Air Sungai',
+                        'supervisors' => [
+                            'Rina Wijaya, M.Kom.',
+                            'Dedi Kurniawan, S.Pd., M.T.',
+                        ],
+                        'examiners' => [
+                            'Dr. Budi Santoso, M.Kom.',
+                            'Siti Aminah, S.T., M.T.',
+                            'Hendra Gunawan, M.Cs.',
+                        ],
+                        'resumeDeadlinePassed' => false,
+                    ],
+                ],
+            ],
+            [
+                'dateLabel' => 'Selasa, 13 Mei 2025',
+                'sessionCountLabel' => '1 Sesi Sidang',
+                'sessions' => [
+                    [
+                        'id' => 3,
+                        'nim' => '2300003',
+                        'studentName' => 'Nadia Putri',
+                        'timeSlot' => '09:00 - 10:00 WIB',
+                        'roomName' => 'Ruang Sidang 1 (Gd. C lt. 2)',
+                        'thesisTitle' => 'Pengembangan Aplikasi Mobile Pembelajaran Bahasa Sunda Interaktif Menggunakan Gamifikasi',
+                        'supervisors' => [
+                            'Prof. Dr. Ahmad Fauzi, M.Sc.',
+                            'Hendra Gunawan, M.Cs.',
+                        ],
+                        'examiners' => [
+                            'Siti Aminah, S.T., M.T.',
+                            'Dr. Budi Santoso, M.Kom.',
+                            'Rina Wijaya, M.Kom.',
+                        ],
+                        'resumeDeadlinePassed' => true,
+                    ],
+                ],
+            ],
+        ];
+    }
+}

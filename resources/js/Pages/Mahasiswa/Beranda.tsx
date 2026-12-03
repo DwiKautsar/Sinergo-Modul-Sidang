@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
     DefenseScheduleItem,
+    ResumeProgressSummary,
     SharedPageProps,
     StudentSummary,
     ThesisStageCard,
@@ -12,14 +13,66 @@ interface BerandaProps extends SharedPageProps {
     featuredScheduleDate: string;
     featuredSchedules: DefenseScheduleItem[];
     stages: ThesisStageCard[];
+    resumeProgress: ResumeProgressSummary;
 }
+
+const RESUME_STEPS = [
+    {
+        step: 1,
+        title: 'Pilih sidang',
+        description: 'Cari jadwal tersedia',
+        badgeClass: 'bg-brand-primary text-white',
+    },
+    {
+        step: 2,
+        title: 'Unduh template',
+        description: 'Format dokumen cetak',
+        badgeClass: 'bg-brand-primary text-white',
+    },
+    {
+        step: 3,
+        title: 'Tulis tangan dan minta tanda tangan Kaprodi',
+        description: 'Isi ringkasan materi',
+        badgeClass: 'bg-[#edc157] text-brand-primary',
+    },
+    {
+        step: 4,
+        title: 'Unggah scan',
+        description: 'Maksimal 2×24 jam',
+        badgeClass: 'bg-[#e3e8f0] text-brand-primary',
+    },
+] as const;
+
+const STATUS_BADGE_MAP = {
+    approved: {
+        label: 'Sah',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    },
+    pending: {
+        label: 'Menunggu Verifikasi',
+        className: 'border-amber-200 bg-amber-50 text-amber-800',
+    },
+    rejected: {
+        label: 'Perlu Diperbaiki',
+        className: 'border-rose-200 bg-rose-50 text-rose-700',
+    },
+} as const;
 
 export default function Beranda({
     student,
     featuredScheduleDate,
     featuredSchedules,
     stages,
+    resumeProgress,
 }: BerandaProps) {
+    const percentage = Math.min(
+        100,
+        Math.round((resumeProgress.approvedCount / Math.max(1, resumeProgress.requiredCount)) * 100),
+    );
+    const radius = 32;
+    const circumference = 2 * Math.PI * radius;
+    const strokeDashoffset = circumference - (percentage / 100) * circumference;
+
     return (
         <MahasiswaLayout activeMenu="beranda" student={student} canvasClassName="bg-brand-canvas">
             <Head title="Beranda Mahasiswa" />
@@ -238,6 +291,150 @@ export default function Beranda({
                                 </article>
                             );
                         })}
+                    </div>
+                </section>
+
+                {/* Resume Kehadiran */}
+                <section aria-labelledby="resume-heading" className="space-y-4">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        <h2
+                            id="resume-heading"
+                            className="font-display text-[24px] font-semibold leading-tight text-brand-primary sm:text-[28px]"
+                        >
+                            Resume Kehadiran
+                        </h2>
+
+                        <div className="inline-flex items-center gap-2 rounded-[8px] bg-brand-card px-4 py-2 shadow-2xs">
+                            <img
+                                src="/images/figma/icons/info.svg"
+                                alt=""
+                                className="shrink-0"
+                            />
+                            <p className="text-[13px] leading-[18.2px] text-[#454555]">
+                                Minimal {resumeProgress.requiredCount} resume sah diperlukan sebelum mendaftar Seminar Proposal
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                        <div className="flex items-center justify-between gap-4 rounded-[12px] bg-brand-gold p-6 shadow-2xs lg:col-span-4">
+                            <div>
+                                <p className="text-[12px] font-medium uppercase tracking-[0.65px] text-black">
+                                    PROGRES SYARAT
+                                </p>
+                                <p className="mt-1 text-[24px] font-semibold leading-[33.6px] text-brand-primary">
+                                    {resumeProgress.approvedCount} dari {resumeProgress.requiredCount}
+                                </p>
+                                <p className="mt-1 text-[13px] leading-[18.2px] text-black">
+                                    {resumeProgress.isRequirementMet
+                                        ? 'Syarat minimal Seminar Proposal terpenuhi'
+                                        : 'Resume sah, syarat Seminar Proposal'}
+                                </p>
+                            </div>
+
+                            <div className="relative flex h-[80px] w-[80px] shrink-0 items-center justify-center">
+                                <svg
+                                    className="h-[80px] w-[80px] -rotate-90"
+                                    viewBox="0 0 80 80"
+                                    aria-hidden="true"
+                                >
+                                    <circle
+                                        cx="40"
+                                        cy="40"
+                                        r={radius}
+                                        fill="none"
+                                        stroke="rgba(1, 1, 183, 0.14)"
+                                        strokeWidth="8"
+                                    />
+                                    <circle
+                                        cx="40"
+                                        cy="40"
+                                        r={radius}
+                                        fill="none"
+                                        stroke="#0101b7"
+                                        strokeWidth="8"
+                                        strokeLinecap="round"
+                                        strokeDasharray={circumference}
+                                        strokeDashoffset={strokeDashoffset}
+                                    />
+                                </svg>
+                                <span className="absolute text-[15px] font-semibold text-brand-primary">
+                                    {percentage}%
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="rounded-[12px] bg-brand-card p-6 shadow-2xs lg:col-span-8">
+                            <p className="text-[12px] font-medium uppercase tracking-[0.65px] text-[#454555]">
+                                ALUR PENGUMPULAN RESUME
+                            </p>
+
+                            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                                {RESUME_STEPS.map((item) => (
+                                    <div key={item.step} className="flex items-start gap-2.5">
+                                        <span
+                                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-medium ${item.badgeClass}`}
+                                        >
+                                            {item.step}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-[13px] font-medium leading-[1.4] text-brand-primary">
+                                                {item.title}
+                                            </p>
+                                            <p className="mt-0.5 text-[12px] font-light leading-[1.4] text-[#454555]">
+                                                {item.description}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="rounded-[12px] border border-brand-sky-border bg-white p-5 shadow-2xs">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                            <h3 className="font-display text-[16px] font-medium text-brand-primary">
+                                Riwayat Unggahan Resume ({resumeProgress.items.length})
+                            </h3>
+                            <Link
+                                href="/mahasiswa/jadwal-sidang"
+                                className="inline-flex items-center rounded-[8px] bg-brand-primary px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-deep"
+                            >
+                                Unggah Resume di Jadwal Sidang
+                            </Link>
+                        </div>
+
+                        {resumeProgress.items.length === 0 ? (
+                            <p className="pt-3 text-[13px] text-[#454555]">
+                                Belum ada berkas resume kehadiran yang dikirim.
+                            </p>
+                        ) : (
+                            <ul className="divide-y divide-slate-100 pt-1">
+                                {resumeProgress.items.map((item) => {
+                                    const badge = STATUS_BADGE_MAP[item.status];
+                                    return (
+                                        <li
+                                            key={item.id}
+                                            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate text-[14px] font-medium text-brand-navy">
+                                                    {item.defenseLabel}
+                                                </p>
+                                                <p className="mt-0.5 text-[12px] text-[#71809b]">
+                                                    {item.fileName} ({item.fileSizeLabel}) · Diunggah {item.uploadedAt}
+                                                </p>
+                                            </div>
+                                            <span
+                                                className={`self-start rounded-full border px-2.5 py-0.5 text-[12px] font-semibold sm:self-center ${badge.className}`}
+                                            >
+                                                {badge.label}
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
                     </div>
                 </section>
             </div>

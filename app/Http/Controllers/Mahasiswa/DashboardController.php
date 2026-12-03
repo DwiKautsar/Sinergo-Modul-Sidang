@@ -9,19 +9,33 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    public const REQUIRED_APPROVED_RESUMES = 2;
+
     public function beranda(Request $request): Response
     {
+        $resumeItems = $this->resolveResumeItems($request);
+        $approvedCount = collect($resumeItems)->where('status', 'approved')->count();
+        $pendingCount = collect($resumeItems)->where('status', 'pending')->count();
+        $isRequirementMet = $approvedCount >= self::REQUIRED_APPROVED_RESUMES;
+
         return Inertia::render('Mahasiswa/Beranda', [
             'student' => $this->resolveStudentSummary($request),
             'featuredScheduleDate' => 'Senin, 12 Mei 2025',
-            'featuredSchedules' => array_slice($this->sampleSchedules()[0]['sessions'], 0, 2),
+            'featuredSchedules' => array_slice($this->sampleSchedulesWithStatus($resumeItems)[0]['sessions'], 0, 2),
             'stages' => [
                 [
                     'orderLabel' => 'Tahap 01',
                     'title' => 'Seminar Proposal',
                     'slug' => 'sempro',
-                    'status' => 'locked',
-                    'statusMessage' => 'Data akademik belum tersedia, hubungi Kaprodi',
+                    'status' => $isRequirementMet ? 'available' : 'locked',
+                    'statusMessage' => $isRequirementMet
+                        ? 'Syarat resume terpenuhi, siap daftar Seminar Proposal'
+                        : sprintf(
+                            'Butuh minimal %d resume sah (%d/%d selesai)',
+                            self::REQUIRED_APPROVED_RESUMES,
+                            $approvedCount,
+                            self::REQUIRED_APPROVED_RESUMES
+                        ),
                     'href' => null,
                 ],
                 [
@@ -29,7 +43,7 @@ class DashboardController extends Controller
                     'title' => 'Sidang Kelayakan',
                     'slug' => 'kelayakan',
                     'status' => 'locked',
-                    'statusMessage' => 'Data akademik belum tersedia, hubungi Kaprodi',
+                    'statusMessage' => 'Menunggu kelulusan Seminar Proposal dan 8x bimbingan',
                     'href' => null,
                 ],
                 [
@@ -37,7 +51,7 @@ class DashboardController extends Controller
                     'title' => 'Sidang Akhir',
                     'slug' => 'sidang-akhir',
                     'status' => 'locked',
-                    'statusMessage' => 'Data akademik belum tersedia, hubungi Kaprodi',
+                    'statusMessage' => 'Menunggu kelulusan Sidang Kelayakan',
                     'href' => null,
                 ],
                 [
@@ -45,23 +59,48 @@ class DashboardController extends Controller
                     'title' => 'Yudisium',
                     'slug' => 'yudisium',
                     'status' => 'locked',
-                    'statusMessage' => 'Data akademik belum tersedia, hubungi Kaprodi',
+                    'statusMessage' => 'Menunggu kelulusan Sidang Akhir',
                     'href' => null,
                 ],
+            ],
+            'resumeProgress' => [
+                'approvedCount' => $approvedCount,
+                'pendingCount' => $pendingCount,
+                'requiredCount' => self::REQUIRED_APPROVED_RESUMES,
+                'isRequirementMet' => $isRequirementMet,
+                'items' => $resumeItems,
             ],
         ]);
     }
 
     public function jadwalSidang(Request $request): Response
     {
+        $resumeItems = $this->resolveResumeItems($request);
+
         return Inertia::render('Mahasiswa/JadwalSidang', [
             'student' => $this->resolveStudentSummary($request),
-            'scheduleGroups' => $this->sampleSchedules(),
+            'scheduleGroups' => $this->sampleSchedulesWithStatus($resumeItems),
             'audienceRules' => [
                 'Ponsel dan alat komunikasi diatur dalam mode senyap.',
                 'Berpakaian rapi, sopan, dan menjaga ketertiban selama sidang berlangsung.',
             ],
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function findSessionById(int $sessionId): ?array
+    {
+        foreach (self::baseSchedules() as $group) {
+            foreach ($group['sessions'] as $session) {
+                if ($session['id'] === $sessionId) {
+                    return $session;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -90,7 +129,53 @@ class DashboardController extends Controller
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function sampleSchedules(): array
+    private function resolveResumeItems(Request $request): array
+    {
+        $baseline = [
+            [
+                'id' => 'sample-approved-1',
+                'defenseSessionId' => 2,
+                'defenseLabel' => 'Khalisya Gladi - Implementasi Algoritma Machine Learning untuk Deteksi Dini Kualitas Air Sungai',
+                'fileName' => 'resume-sidang-khalisya.pdf',
+                'fileSizeLabel' => '412 KB',
+                'uploadedAt' => '12 Mei 2025, 14:10 WIB',
+                'status' => 'approved',
+                'reviewerNote' => null,
+            ],
+        ];
+
+        $uploaded = $request->session()->get('attendance_resumes', []);
+
+        $merged = collect($baseline)->keyBy('defenseSessionId');
+        foreach ($uploaded as $item) {
+            $merged->put($item['defenseSessionId'], $item);
+        }
+
+        return $merged->values()->all();
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $resumeItems
+     * @return array<int, array<string, mixed>>
+     */
+    private function sampleSchedulesWithStatus(array $resumeItems): array
+    {
+        $statusBySession = collect($resumeItems)->pluck('status', 'defenseSessionId');
+
+        return array_map(function (array $group) use ($statusBySession) {
+            $group['sessions'] = array_map(function (array $session) use ($statusBySession) {
+                $session['resumeStatus'] = $statusBySession->get($session['id'], 'none');
+                return $session;
+            }, $group['sessions']);
+
+            return $group;
+        }, self::baseSchedules());
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private static function baseSchedules(): array
     {
         return [
             [
@@ -113,6 +198,7 @@ class DashboardController extends Controller
                             'Rina Wijaya, M.Kom.',
                             'Dedi Kurniawan, S.Pd., M.T.',
                         ],
+                        'resumeDeadlinePassed' => false,
                     ],
                     [
                         'id' => 2,
@@ -130,6 +216,7 @@ class DashboardController extends Controller
                             'Siti Aminah, S.T., M.T.',
                             'Hendra Gunawan, M.Cs.',
                         ],
+                        'resumeDeadlinePassed' => false,
                     ],
                 ],
             ],
@@ -153,6 +240,7 @@ class DashboardController extends Controller
                             'Dr. Budi Santoso, M.Kom.',
                             'Rina Wijaya, M.Kom.',
                         ],
+                        'resumeDeadlinePassed' => true,
                     ],
                 ],
             ],

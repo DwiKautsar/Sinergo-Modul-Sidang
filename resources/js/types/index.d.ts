@@ -24,6 +24,8 @@ export interface StudentSummary {
     roleLabel: string;
 }
 
+export type ResumeVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
 export interface DefenseScheduleItem {
     id: number;
     nim: string;
@@ -35,12 +37,33 @@ export interface DefenseScheduleItem {
     examiners: string[];
     isMine?: boolean;
     isUpdated?: boolean;
+    resumeDeadlinePassed?: boolean;
+    resumeStatus?: ResumeVerificationStatus;
 }
 
 export interface DefenseScheduleGroup {
     dateLabel: string;
     sessionCountLabel: string;
     sessions: DefenseScheduleItem[];
+}
+
+export interface AttendanceResumeItem {
+    id: string;
+    defenseSessionId: number;
+    defenseLabel: string;
+    fileName: string;
+    fileSizeLabel: string;
+    uploadedAt: string;
+    status: 'pending' | 'approved' | 'rejected';
+    reviewerNote?: string | null;
+}
+
+export interface ResumeProgressSummary {
+    approvedCount: number;
+    pendingCount: number;
+    requiredCount: number;
+    isRequirementMet: boolean;
+    items: AttendanceResumeItem[];
 }
 
 export type ThesisStageStatus = 'locked' | 'available' | 'in_progress' | 'passed';

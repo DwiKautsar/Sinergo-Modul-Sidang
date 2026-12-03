@@ -17,6 +17,43 @@ export interface FlashMessages {
     warning?: string | null;
 }
 
+export interface StudentSummary {
+    name: string;
+    nim: string;
+    initials: string;
+    roleLabel: string;
+}
+
+export interface DefenseScheduleItem {
+    id: number;
+    nim: string;
+    studentName: string;
+    timeSlot: string;
+    roomName: string;
+    thesisTitle: string;
+    supervisors: string[];
+    examiners: string[];
+    isMine?: boolean;
+    isUpdated?: boolean;
+}
+
+export interface DefenseScheduleGroup {
+    dateLabel: string;
+    sessionCountLabel: string;
+    sessions: DefenseScheduleItem[];
+}
+
+export type ThesisStageStatus = 'locked' | 'available' | 'in_progress' | 'passed';
+
+export interface ThesisStageCard {
+    orderLabel: string;
+    title: string;
+    slug: 'sempro' | 'kelayakan' | 'sidang-akhir' | 'yudisium';
+    status: ThesisStageStatus;
+    statusMessage: string;
+    href: string | null;
+}
+
 export type SharedPageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
     auth: {
         user: User | null;

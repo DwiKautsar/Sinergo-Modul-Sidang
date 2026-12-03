@@ -11,8 +11,11 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
+                bunny('Lexend', {
                     weights: [400, 500, 600, 700],
+                }),
+                bunny('Plus Jakarta Sans', {
+                    weights: [300, 400, 500, 600, 700],
                 }),
             ],
         }),
@@ -21,7 +24,7 @@ export default defineConfig({
     ],
     resolve: {
         alias: {
-            '@': path.resolve(__dirname, 'resources/js'),
+            '@': path.resolve(import.meta.dirname, 'resources/js'),
         },
     },
     server: {

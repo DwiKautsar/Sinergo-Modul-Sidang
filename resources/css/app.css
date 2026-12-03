@@ -7,6 +7,19 @@
 @source '../js/**/*.tsx';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-display: 'Lexend', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-brand-primary: #0101b7;
+    --color-brand-sidebar: #0300b7;
+    --color-brand-navy: #0b2a4c;
+    --color-brand-deep: #000079;
+    --color-brand-sky: #8dccf1;
+    --color-brand-sky-border: #8fcef3;
+    --color-brand-gold: #ffd166;
+    --color-brand-gold-pill: #ffce55;
+    --color-brand-canvas: #f2f5ff;
+    --color-brand-card: #eff4fc;
+    --color-brand-card-soft: #f7f9ff;
 }

@@ -1,11 +1,15 @@
 <?php
 
-use Illuminate\Foundation\Application;
+use App\Http\Controllers\Mahasiswa\DashboardController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'appVersion' => Application::VERSION,
-    ]);
+Route::get('/', [DashboardController::class, 'beranda'])
+    ->name('mahasiswa.beranda');
+
+Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
+    Route::get('/beranda', [DashboardController::class, 'beranda'])
+        ->name('beranda.alias');
+
+    Route::get('/jadwal-sidang', [DashboardController::class, 'jadwalSidang'])
+        ->name('jadwal-sidang');
 });

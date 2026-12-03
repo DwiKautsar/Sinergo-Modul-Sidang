@@ -1,7 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import type { StudentSummary } from '@/types';
+import type { SharedPageProps, StageSlug, StudentSummary } from '@/types';
 
 interface MahasiswaLayoutProps {
     activeMenu: 'beranda' | 'pendaftaran' | 'jadwal';
@@ -10,12 +10,16 @@ interface MahasiswaLayoutProps {
     children: ReactNode;
 }
 
-const PENDAFTARAN_SUBMENUS = [
-    { label: 'Seminar Proposal', anchor: '/mahasiswa/seminar-proposal' },
-    { label: 'Sidang Kelayakan', anchor: '/mahasiswa/beranda#tahap-kelayakan' },
-    { label: 'Sidang Akhir', anchor: '/mahasiswa/beranda#tahap-sidang-akhir' },
-    { label: 'Yudisium', anchor: '/mahasiswa/beranda#tahap-yudisium' },
-] as const;
+const PENDAFTARAN_SUBMENUS: ReadonlyArray<{
+    key: StageSlug;
+    label: string;
+    href: string;
+}> = [
+    { key: 'sempro', label: 'Seminar Proposal', href: '/mahasiswa/seminar-proposal' },
+    { key: 'kelayakan', label: 'Sidang Kelayakan', href: '/mahasiswa/beranda#tahap-kelayakan' },
+    { key: 'sidang-akhir', label: 'Sidang Akhir', href: '/mahasiswa/beranda#tahap-sidang-akhir' },
+    { key: 'yudisium', label: 'Yudisium', href: '/mahasiswa/beranda#tahap-yudisium' },
+];
 
 export default function MahasiswaLayout({
     activeMenu,
@@ -25,6 +29,7 @@ export default function MahasiswaLayout({
 }: MahasiswaLayoutProps) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [pendaftaranOpen, setPendaftaranOpen] = useState(activeMenu === 'pendaftaran');
+    const { stageAccess } = usePage<SharedPageProps>().props;
 
     const sidebarContent = (
         <div className="flex h-full flex-col justify-between">
@@ -116,16 +121,37 @@ export default function MahasiswaLayout({
 
                             {pendaftaranOpen && (
                                 <div className="mt-1 space-y-1 pl-9 pr-2">
-                                    {PENDAFTARAN_SUBMENUS.map((item) => (
-                                        <Link
-                                            key={item.label}
-                                            href={item.anchor}
-                                            onClick={() => setMobileMenuOpen(false)}
-                                            className="flex min-h-[38px] items-center rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[#6f7a91] transition hover:bg-brand-card hover:text-brand-primary"
-                                        >
-                                            {item.label}
-                                        </Link>
-                                    ))}
+                                    {PENDAFTARAN_SUBMENUS.map((item) => {
+                                        const isUnlocked = Boolean(stageAccess?.[item.key]);
+
+                                        if (!isUnlocked) {
+                                            return (
+                                                <div
+                                                    key={item.key}
+                                                    title="Tahap ini masih terkunci"
+                                                    className="flex min-h-[38px] cursor-not-allowed items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[#9aa5bb]"
+                                                >
+                                                    <span>{item.label}</span>
+                                                    <img
+                                                        src="/images/figma/icons/lock.svg"
+                                                        alt="Terkunci"
+                                                        className="h-3.5 w-auto shrink-0 opacity-70"
+                                                    />
+                                                </div>
+                                            );
+                                        }
+
+                                        return (
+                                            <Link
+                                                key={item.key}
+                                                href={item.href}
+                                                onClick={() => setMobileMenuOpen(false)}
+                                                className="flex min-h-[38px] items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[#6f7a91] transition hover:bg-brand-card hover:text-brand-primary"
+                                            >
+                                                <span>{item.label}</span>
+                                            </Link>
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>

@@ -22,6 +22,9 @@ class ExampleTest extends TestCase
             ->where('resumeProgress.approvedCount', 1)
             ->where('resumeProgress.requiredCount', 2)
             ->where('resumeProgress.isRequirementMet', false)
+            ->where('stages.0.status', 'locked')
+            ->where('stages.0.href', null)
+            ->where('stageAccess.sempro', false)
         );
     }
 
@@ -34,6 +37,7 @@ class ExampleTest extends TestCase
             ->component('Mahasiswa/JadwalSidang')
             ->has('student')
             ->has('scheduleGroups', 2)
+            ->has('resumeProgress')
             ->has('audienceRules', 2)
         );
     }
@@ -61,6 +65,14 @@ class ExampleTest extends TestCase
             ->where('resumeProgress.approvedCount', 2)
             ->where('resumeProgress.isRequirementMet', true)
             ->where('stages.0.status', 'available')
+            ->where('stages.0.href', '/mahasiswa/seminar-proposal')
+            ->where('stageAccess.sempro', true)
+        );
+
+        $jadwalResponse = $this->get('/mahasiswa/jadwal-sidang');
+        $jadwalResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/JadwalSidang')
+            ->where('resumeProgress.isRequirementMet', true)
         );
     }
 

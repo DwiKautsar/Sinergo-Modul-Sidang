@@ -111,10 +111,12 @@ export interface ResumeProgressSummary {
 
 export type ThesisStageStatus = 'locked' | 'available' | 'in_progress' | 'passed';
 
+export type StageSlug = 'sempro' | 'kelayakan' | 'sidang-akhir' | 'yudisium';
+
 export interface ThesisStageCard {
     orderLabel: string;
     title: string;
-    slug: 'sempro' | 'kelayakan' | 'sidang-akhir' | 'yudisium';
+    slug: StageSlug;
     status: ThesisStageStatus;
     statusMessage: string;
     href: string | null;
@@ -125,4 +127,5 @@ export type SharedPageProps<T extends Record<string, unknown> = Record<string, u
         user: User | null;
     };
     flash: FlashMessages;
+    stageAccess?: Record<StageSlug, boolean>;
 };

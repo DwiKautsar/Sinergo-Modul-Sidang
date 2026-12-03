@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { CheckCircle2 } from 'lucide-react';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
     DefenseScheduleItem,
@@ -21,25 +22,21 @@ const RESUME_STEPS = [
         step: 1,
         title: 'Pilih sidang',
         description: 'Cari jadwal tersedia',
-        badgeClass: 'bg-brand-primary text-white',
     },
     {
         step: 2,
         title: 'Unduh template',
         description: 'Format dokumen cetak',
-        badgeClass: 'bg-brand-primary text-white',
     },
     {
         step: 3,
-        title: 'Tulis tangan dan minta tanda tangan Kaprodi',
+        title: 'Tulis tangan & TTD Kaprodi',
         description: 'Isi ringkasan materi',
-        badgeClass: 'bg-[#edc157] text-brand-primary',
     },
     {
         step: 4,
         title: 'Unggah scan',
         description: 'Maksimal 2×24 jam',
-        badgeClass: 'bg-[#e3e8f0] text-brand-primary',
     },
 ] as const;
 
@@ -263,11 +260,18 @@ export default function Beranda({
                                 <>
                                     <div>
                                         <div className="flex items-center justify-between gap-2">
-                                            <img
-                                                src="/images/figma/icons/lock.svg"
-                                                alt=""
-                                                className={`shrink-0 ${isLocked ? 'opacity-100' : 'opacity-45'}`}
-                                            />
+                                            {isLocked ? (
+                                                <img
+                                                    src="/images/figma/icons/lock.svg"
+                                                    alt="Terkunci"
+                                                    className="shrink-0"
+                                                />
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                                    {stage.status === 'in_progress' ? 'Terdaftar' : 'Terbuka'}
+                                                </span>
+                                            )}
                                             <span className="rounded-[4px] border border-brand-sky-border bg-brand-card-soft px-1.5 py-0.5 text-[12px] font-normal text-brand-deep">
                                                 {stage.orderLabel}
                                             </span>
@@ -387,19 +391,20 @@ export default function Beranda({
                                 ALUR PENGUMPULAN RESUME
                             </p>
 
-                            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                                 {RESUME_STEPS.map((item) => (
-                                    <div key={item.step} className="flex items-start gap-2.5">
-                                        <span
-                                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-medium ${item.badgeClass}`}
-                                        >
+                                    <div
+                                        key={item.step}
+                                        className="flex flex-col gap-2.5 rounded-[10px] border border-brand-sky/50 bg-white/80 p-3.5"
+                                    >
+                                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-[13px] font-semibold text-white">
                                             {item.step}
                                         </span>
                                         <div className="min-w-0">
-                                            <p className="text-[13px] font-medium leading-[1.4] text-brand-primary">
+                                            <p className="text-[13px] font-semibold leading-[1.35] text-brand-primary">
                                                 {item.title}
                                             </p>
-                                            <p className="mt-0.5 text-[12px] font-light leading-[1.4] text-[#454555]">
+                                            <p className="mt-1 text-[12px] leading-[1.35] text-[#454555]">
                                                 {item.description}
                                             </p>
                                         </div>
@@ -414,12 +419,19 @@ export default function Beranda({
                             <h3 className="font-display text-[16px] font-medium text-brand-primary">
                                 Riwayat Unggahan Resume ({resumeProgress.items.length})
                             </h3>
-                            <Link
-                                href="/mahasiswa/jadwal-sidang"
-                                className="inline-flex items-center rounded-[8px] bg-brand-primary px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-deep"
-                            >
-                                Unggah Resume di Jadwal Sidang
-                            </Link>
+                            {resumeProgress.isRequirementMet ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[12px] font-semibold text-emerald-700">
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    Syarat 2/2 Terpenuhi
+                                </span>
+                            ) : (
+                                <Link
+                                    href="/mahasiswa/jadwal-sidang"
+                                    className="inline-flex items-center rounded-[8px] bg-brand-primary px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-deep"
+                                >
+                                    Unggah Resume di Jadwal Sidang
+                                </Link>
+                            )}
                         </div>
 
                         {resumeProgress.items.length === 0 ? (

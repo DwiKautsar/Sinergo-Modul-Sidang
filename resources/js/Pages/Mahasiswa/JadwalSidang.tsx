@@ -6,6 +6,7 @@ import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
     DefenseScheduleGroup,
     DefenseScheduleItem,
+    ResumeProgressSummary,
     ResumeVerificationStatus,
     SharedPageProps,
     StudentSummary,
@@ -14,6 +15,7 @@ import type {
 interface JadwalSidangProps extends SharedPageProps {
     student: StudentSummary;
     scheduleGroups: DefenseScheduleGroup[];
+    resumeProgress: ResumeProgressSummary;
     audienceRules: string[];
 }
 
@@ -42,10 +44,12 @@ const RESUME_ACTION_BADGE: Record<
 export default function JadwalSidang({
     student,
     scheduleGroups,
+    resumeProgress,
     audienceRules,
     flash,
 }: JadwalSidangProps) {
     const [selectedSession, setSelectedSession] = useState<DefenseScheduleItem | null>(null);
+    const isResumeComplete = resumeProgress.isRequirementMet;
 
     return (
         <MahasiswaLayout activeMenu="jadwal" student={student} canvasClassName="bg-white">
@@ -114,26 +118,45 @@ export default function JadwalSidang({
                                             >
                                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                                     <div className="flex flex-col items-start gap-2">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSelectedSession(session)}
-                                                            className="group text-left focus:outline-none"
-                                                        >
-                                                            <p className="text-[13px] font-medium text-brand-primary group-hover:underline">
-                                                                NIM {session.nim}
-                                                            </p>
-                                                            <h3 className="mt-1 font-display text-[20px] font-medium leading-tight text-brand-primary group-hover:underline">
-                                                                {session.studentName}
-                                                            </h3>
-                                                        </button>
+                                                        {isResumeComplete ? (
+                                                            <div>
+                                                                <p className="text-[13px] font-medium text-brand-primary">
+                                                                    NIM {session.nim}
+                                                                </p>
+                                                                <h3 className="mt-1 font-display text-[20px] font-medium leading-tight text-brand-primary">
+                                                                    {session.studentName}
+                                                                </h3>
+                                                            </div>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setSelectedSession(session)}
+                                                                className="group text-left focus:outline-none"
+                                                            >
+                                                                <p className="text-[13px] font-medium text-brand-primary group-hover:underline">
+                                                                    NIM {session.nim}
+                                                                </p>
+                                                                <h3 className="mt-1 font-display text-[20px] font-medium leading-tight text-brand-primary group-hover:underline">
+                                                                    {session.studentName}
+                                                                </h3>
+                                                            </button>
+                                                        )}
 
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSelectedSession(session)}
-                                                            className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold transition ${statusBadge.className}`}
-                                                        >
-                                                            {statusBadge.label}
-                                                        </button>
+                                                        {isResumeComplete ? (
+                                                            statusKey === 'approved' && (
+                                                                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                                                                    Resume Sah
+                                                                </span>
+                                                            )
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setSelectedSession(session)}
+                                                                className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold transition ${statusBadge.className}`}
+                                                            >
+                                                                {statusBadge.label}
+                                                            </button>
+                                                        )}
                                                     </div>
 
                                                     <div className="flex flex-wrap items-center gap-2.5 rounded-[8px] border border-brand-sky bg-brand-card-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-navy sm:gap-4 sm:px-4">
@@ -246,7 +269,9 @@ export default function JadwalSidang({
                                     className="mt-0.5 shrink-0"
                                 />
                                 <p>
-                                    Klik nama atau NIM mahasiswa untuk mengirim resume sidang
+                                    {isResumeComplete
+                                        ? 'Syarat 2/2 resume kehadiran sidang telah terpenuhi. Anda sudah dapat mendaftar Seminar Proposal.'
+                                        : 'Klik nama atau NIM mahasiswa untuk mengirim resume sidang'}
                                 </p>
                             </div>
                         </div>

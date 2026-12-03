@@ -41,7 +41,7 @@ class DashboardController extends Controller
                                 $resumeProgress['approvedCount'],
                                 self::REQUIRED_APPROVED_RESUMES
                             )),
-                    'href' => '/mahasiswa/seminar-proposal',
+                    'href' => ($isRequirementMet || $semproRegistration) ? '/mahasiswa/seminar-proposal' : null,
                 ],
                 [
                     'orderLabel' => 'Tahap 02',
@@ -74,16 +74,33 @@ class DashboardController extends Controller
 
     public function jadwalSidang(Request $request): Response
     {
-        $resumeItems = self::resolveResumeItems($request);
+        $resumeProgress = self::buildResumeProgress($request);
 
         return Inertia::render('Mahasiswa/JadwalSidang', [
             'student' => self::resolveStudentSummary($request),
-            'scheduleGroups' => $this->sampleSchedulesWithStatus($resumeItems),
+            'scheduleGroups' => $this->sampleSchedulesWithStatus($resumeProgress['items']),
+            'resumeProgress' => $resumeProgress,
             'audienceRules' => [
                 'Ponsel dan alat komunikasi diatur dalam mode senyap.',
                 'Berpakaian rapi, sopan, dan menjaga ketertiban selama sidang berlangsung.',
             ],
         ]);
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public static function resolveStageAccess(Request $request): array
+    {
+        $resumeProgress = self::buildResumeProgress($request);
+        $hasSempro = $request->session()->get('sempro_registration') !== null;
+
+        return [
+            'sempro' => $resumeProgress['isRequirementMet'] || $hasSempro,
+            'kelayakan' => false,
+            'sidang-akhir' => false,
+            'yudisium' => false,
+        ];
     }
 
     /**

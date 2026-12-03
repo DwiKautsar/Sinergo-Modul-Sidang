@@ -13,30 +13,35 @@ class DashboardController extends Controller
 
     public function beranda(Request $request): Response
     {
-        $resumeItems = $this->resolveResumeItems($request);
-        $approvedCount = collect($resumeItems)->where('status', 'approved')->count();
-        $pendingCount = collect($resumeItems)->where('status', 'pending')->count();
-        $isRequirementMet = $approvedCount >= self::REQUIRED_APPROVED_RESUMES;
+        $resumeProgress = self::buildResumeProgress($request);
+        $isRequirementMet = $resumeProgress['isRequirementMet'];
+        $semproRegistration = $request->session()->get('sempro_registration');
 
         return Inertia::render('Mahasiswa/Beranda', [
-            'student' => $this->resolveStudentSummary($request),
+            'student' => self::resolveStudentSummary($request),
             'featuredScheduleDate' => 'Senin, 12 Mei 2025',
-            'featuredSchedules' => array_slice($this->sampleSchedulesWithStatus($resumeItems)[0]['sessions'], 0, 2),
+            'featuredSchedules' => array_slice(
+                $this->sampleSchedulesWithStatus($resumeProgress['items'])[0]['sessions'],
+                0,
+                2
+            ),
             'stages' => [
                 [
                     'orderLabel' => 'Tahap 01',
                     'title' => 'Seminar Proposal',
                     'slug' => 'sempro',
-                    'status' => $isRequirementMet ? 'available' : 'locked',
-                    'statusMessage' => $isRequirementMet
-                        ? 'Syarat resume terpenuhi, siap daftar Seminar Proposal'
-                        : sprintf(
-                            'Butuh minimal %d resume sah (%d/%d selesai)',
-                            self::REQUIRED_APPROVED_RESUMES,
-                            $approvedCount,
-                            self::REQUIRED_APPROVED_RESUMES
-                        ),
-                    'href' => null,
+                    'status' => $semproRegistration ? 'in_progress' : ($isRequirementMet ? 'available' : 'locked'),
+                    'statusMessage' => $semproRegistration
+                        ? 'Pendaftaran terkirim · Lihat status evaluasi'
+                        : ($isRequirementMet
+                            ? 'Syarat resume terpenuhi, klik untuk daftar'
+                            : sprintf(
+                                'Butuh minimal %d resume sah (%d/%d selesai)',
+                                self::REQUIRED_APPROVED_RESUMES,
+                                $resumeProgress['approvedCount'],
+                                self::REQUIRED_APPROVED_RESUMES
+                            )),
+                    'href' => '/mahasiswa/seminar-proposal',
                 ],
                 [
                     'orderLabel' => 'Tahap 02',
@@ -63,22 +68,16 @@ class DashboardController extends Controller
                     'href' => null,
                 ],
             ],
-            'resumeProgress' => [
-                'approvedCount' => $approvedCount,
-                'pendingCount' => $pendingCount,
-                'requiredCount' => self::REQUIRED_APPROVED_RESUMES,
-                'isRequirementMet' => $isRequirementMet,
-                'items' => $resumeItems,
-            ],
+            'resumeProgress' => $resumeProgress,
         ]);
     }
 
     public function jadwalSidang(Request $request): Response
     {
-        $resumeItems = $this->resolveResumeItems($request);
+        $resumeItems = self::resolveResumeItems($request);
 
         return Inertia::render('Mahasiswa/JadwalSidang', [
-            'student' => $this->resolveStudentSummary($request),
+            'student' => self::resolveStudentSummary($request),
             'scheduleGroups' => $this->sampleSchedulesWithStatus($resumeItems),
             'audienceRules' => [
                 'Ponsel dan alat komunikasi diatur dalam mode senyap.',
@@ -104,9 +103,9 @@ class DashboardController extends Controller
     }
 
     /**
-     * @return array{name: string, nim: string, initials: string, roleLabel: string}
+     * @return array{name: string, nim: string, initials: string, roleLabel: string, faculty: string, studyProgram: string}
      */
-    private function resolveStudentSummary(Request $request): array
+    public static function resolveStudentSummary(Request $request): array
     {
         $user = $request->user();
         $name = $user?->name ?: 'Karina Fauzia Setiadi';
@@ -123,13 +122,33 @@ class DashboardController extends Controller
             'nim' => $nim,
             'initials' => $initials !== '' ? $initials : 'MHS',
             'roleLabel' => 'Mahasiswa',
+            'faculty' => 'G - Kampus Cibiru',
+            'studyProgram' => 'G5051 - Rekayasa Perangkat Lunak - S1',
+        ];
+    }
+
+    /**
+     * @return array{approvedCount: int, pendingCount: int, requiredCount: int, isRequirementMet: bool, items: array<int, array<string, mixed>>}
+     */
+    public static function buildResumeProgress(Request $request): array
+    {
+        $items = self::resolveResumeItems($request);
+        $approvedCount = collect($items)->where('status', 'approved')->count();
+        $pendingCount = collect($items)->where('status', 'pending')->count();
+
+        return [
+            'approvedCount' => $approvedCount,
+            'pendingCount' => $pendingCount,
+            'requiredCount' => self::REQUIRED_APPROVED_RESUMES,
+            'isRequirementMet' => $approvedCount >= self::REQUIRED_APPROVED_RESUMES,
+            'items' => $items,
         ];
     }
 
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function resolveResumeItems(Request $request): array
+    private static function resolveResumeItems(Request $request): array
     {
         $baseline = [
             [

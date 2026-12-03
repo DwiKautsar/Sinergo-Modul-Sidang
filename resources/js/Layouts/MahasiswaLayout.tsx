@@ -11,7 +11,7 @@ interface MahasiswaLayoutProps {
 }
 
 const PENDAFTARAN_SUBMENUS = [
-    { label: 'Seminar Proposal', anchor: '/mahasiswa/beranda#tahap-sempro' },
+    { label: 'Seminar Proposal', anchor: '/mahasiswa/seminar-proposal' },
     { label: 'Sidang Kelayakan', anchor: '/mahasiswa/beranda#tahap-kelayakan' },
     { label: 'Sidang Akhir', anchor: '/mahasiswa/beranda#tahap-sidang-akhir' },
     { label: 'Yudisium', anchor: '/mahasiswa/beranda#tahap-yudisium' },

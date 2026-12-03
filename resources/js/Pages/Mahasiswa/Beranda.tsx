@@ -259,19 +259,14 @@ export default function Beranda({
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                         {stages.map((stage) => {
                             const isLocked = stage.status === 'locked';
-
-                            return (
-                                <article
-                                    key={stage.slug}
-                                    id={`tahap-${stage.slug}`}
-                                    className="flex min-h-[220px] flex-col justify-between rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-6 transition hover:border-brand-primary/50"
-                                >
+                            const cardContent = (
+                                <>
                                     <div>
                                         <div className="flex items-center justify-between gap-2">
                                             <img
                                                 src="/images/figma/icons/lock.svg"
                                                 alt=""
-                                                className={`shrink-0 ${isLocked ? 'opacity-100' : 'opacity-60'}`}
+                                                className={`shrink-0 ${isLocked ? 'opacity-100' : 'opacity-45'}`}
                                             />
                                             <span className="rounded-[4px] border border-brand-sky-border bg-brand-card-soft px-1.5 py-0.5 text-[12px] font-normal text-brand-deep">
                                                 {stage.orderLabel}
@@ -288,6 +283,29 @@ export default function Beranda({
                                             {stage.statusMessage}
                                         </p>
                                     </div>
+                                </>
+                            );
+
+                            if (stage.href) {
+                                return (
+                                    <Link
+                                        key={stage.slug}
+                                        id={`tahap-${stage.slug}`}
+                                        href={stage.href}
+                                        className="flex min-h-[220px] flex-col justify-between rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-6 transition hover:border-brand-primary hover:shadow-md"
+                                    >
+                                        {cardContent}
+                                    </Link>
+                                );
+                            }
+
+                            return (
+                                <article
+                                    key={stage.slug}
+                                    id={`tahap-${stage.slug}`}
+                                    className="flex min-h-[220px] flex-col justify-between rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-6 transition hover:border-brand-primary/50"
+                                >
+                                    {cardContent}
                                 </article>
                             );
                         })}

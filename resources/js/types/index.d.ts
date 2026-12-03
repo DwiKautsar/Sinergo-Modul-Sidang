@@ -22,6 +22,49 @@ export interface StudentSummary {
     nim: string;
     initials: string;
     roleLabel: string;
+    faculty: string;
+    studyProgram: string;
+}
+
+export interface SemproRegistrationData {
+    title: string;
+    researchField: string;
+    submittedAt: string;
+    proposalFileName: string;
+    proposalFileSize: string;
+    turnitinFileName: string;
+    turnitinFileSize: string;
+    siasFileName: string;
+    siasFileSize: string;
+}
+
+export interface SemproStatusStep {
+    number: number;
+    label: string;
+    statusLabel: string;
+    completed: boolean;
+}
+
+export interface SemproExaminerInfo {
+    order: number;
+    name: string;
+    notes: string[];
+}
+
+export interface SemproDownloadItem {
+    sectionTitle: string;
+    fileName: string;
+    subtitle: string;
+    downloadUrl: string;
+}
+
+export interface SemproStatusData {
+    steps: SemproStatusStep[];
+    resultLabel: string;
+    isPassed: boolean;
+    averageScore: string;
+    examiners: SemproExaminerInfo[];
+    downloads: SemproDownloadItem[];
 }
 
 export type ResumeVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';

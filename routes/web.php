@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
+use App\Http\Controllers\Mahasiswa\SeminarProposalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'beranda'])
@@ -19,4 +20,13 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::get('/resume-kehadiran/template', [AttendanceResumeController::class, 'downloadTemplate'])
         ->name('resume.template');
+
+    Route::get('/seminar-proposal', [SeminarProposalController::class, 'index'])
+        ->name('sempro.index');
+
+    Route::post('/seminar-proposal', [SeminarProposalController::class, 'store'])
+        ->name('sempro.store');
+
+    Route::get('/seminar-proposal/dokumen/{type}', [SeminarProposalController::class, 'downloadDocument'])
+        ->name('sempro.download');
 });

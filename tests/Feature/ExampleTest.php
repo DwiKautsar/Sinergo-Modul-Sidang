@@ -107,4 +107,71 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
         $response->assertHeader('Content-Disposition', 'attachment; filename="Template-Resume-Kehadiran-Sidang-RPL.rtf"');
     }
+
+    public function test_mahasiswa_seminar_proposal_page_renders_successfully(): void
+    {
+        $response = $this->get('/mahasiswa/seminar-proposal');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/SeminarProposal/Index')
+            ->has('student')
+            ->has('resumeProgress')
+            ->has('researchFields')
+            ->has('statusData.steps', 5)
+            ->has('statusData.examiners', 2)
+        );
+    }
+
+    public function test_mahasiswa_cannot_submit_sempro_when_resume_requirement_not_met(): void
+    {
+        Storage::fake('local');
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+
+        $response = $this->from('/mahasiswa/seminar-proposal')->post('/mahasiswa/seminar-proposal', [
+            'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang RPL UPI',
+            'research_field' => 'Rekayasa Perangkat Lunak & Web',
+            'proposal_file' => UploadedFile::fake()->create('proposal.pdf', 1024, 'application/pdf'),
+            'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
+            'sias_screenshot' => UploadedFile::fake()->createWithContent('sias.png', $pngBytes),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/seminar-proposal');
+        $response->assertSessionHasErrors('resume');
+        $this->assertCount(0, Storage::disk('local')->files('sempro'));
+    }
+
+    public function test_mahasiswa_can_submit_sempro_after_meeting_2_resumes(): void
+    {
+        Storage::fake('local');
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+
+        $this->post('/mahasiswa/resume-kehadiran', [
+            'defense_session_id' => 1,
+            'defense_label' => 'Rafa Gyieza',
+            'resume_file' => UploadedFile::fake()->create('resume-2.pdf', 300, 'application/pdf'),
+        ]);
+
+        $response = $this->post('/mahasiswa/seminar-proposal', [
+            'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang RPL UPI',
+            'research_field' => 'Rekayasa Perangkat Lunak & Web',
+            'proposal_file' => UploadedFile::fake()->create('proposal.pdf', 1024, 'application/pdf'),
+            'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
+            'sias_screenshot' => UploadedFile::fake()->createWithContent('sias.png', $pngBytes),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/seminar-proposal?tab=status');
+        $response->assertSessionHas('success');
+        $this->assertCount(3, Storage::disk('local')->files('sempro'));
+    }
+
+    public function test_mahasiswa_sempro_document_download_enforces_allowlist(): void
+    {
+        $okResponse = $this->get('/mahasiswa/seminar-proposal/dokumen/kartu-bimbingan');
+        $okResponse->assertStatus(200);
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Template_Kartu_Bimbingan.rtf"');
+
+        $badResponse = $this->get('/mahasiswa/seminar-proposal/dokumen/../../.env');
+        $badResponse->assertStatus(404);
+    }
 }

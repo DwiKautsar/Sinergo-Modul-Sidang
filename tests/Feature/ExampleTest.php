@@ -186,4 +186,77 @@ class ExampleTest extends TestCase
         $badResponse = $this->get('/mahasiswa/seminar-proposal/dokumen/../../.env');
         $badResponse->assertStatus(404);
     }
+
+    public function test_sidang_kelayakan_page_renders_for_mahasiswa(): void
+    {
+        $response = $this->get('/mahasiswa/sidang-kelayakan');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/SidangKelayakan/Index')
+            ->has('student')
+            ->has('requirements', 5)
+            ->has('statusData.steps', 9)
+            ->has('statusData.examiners', 3)
+            ->where('semproCompleted', false)
+        );
+    }
+
+    public function test_sidang_kelayakan_submission_requires_sempro_registration(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->from('/mahasiswa/sidang-kelayakan')->post('/mahasiswa/sidang-kelayakan', [
+            'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
+            'draft_file' => UploadedFile::fake()->create('draft.pdf', 1024, 'application/pdf'),
+            'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
+            'guidance_card_file' => UploadedFile::fake()->create('kartu-bimbingan.pdf', 512, 'application/pdf'),
+            'transcript_file' => UploadedFile::fake()->create('transkrip.pdf', 256, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/sidang-kelayakan');
+        $response->assertSessionHasErrors('sempro');
+        $this->assertCount(0, Storage::disk('local')->files('kelayakan'));
+    }
+
+    public function test_sidang_kelayakan_submission_stores_four_pdfs_and_redirects_to_status(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->withSession([
+            'sempro_registration' => [
+                'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
+                'researchField' => 'Rekayasa Perangkat Lunak & Web',
+            ],
+        ])->post('/mahasiswa/sidang-kelayakan', [
+            'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
+            'draft_file' => UploadedFile::fake()->create('draft.pdf', 1024, 'application/pdf'),
+            'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
+            'guidance_card_file' => UploadedFile::fake()->create('kartu-bimbingan.pdf', 512, 'application/pdf'),
+            'transcript_file' => UploadedFile::fake()->create('transkrip.pdf', 256, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/sidang-kelayakan?tab=status');
+        $response->assertSessionHas('success');
+        $this->assertCount(4, Storage::disk('local')->files('kelayakan'));
+
+        $berandaResponse = $this->get('/');
+        $berandaResponse->assertStatus(200);
+        $berandaResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/Beranda')
+            ->where('stages.1.status', 'in_progress')
+            ->where('stages.1.href', '/mahasiswa/sidang-kelayakan')
+            ->where('stageAccess.kelayakan', true)
+        );
+    }
+
+    public function test_sidang_kelayakan_document_download_enforces_allowlist(): void
+    {
+        $okResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/form-revisi');
+        $okResponse->assertStatus(200);
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Form_Catatan_Perbaikan_Sidang_Kelayakan.rtf"');
+
+        $badResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/invalid-file');
+        $badResponse->assertStatus(404);
+    }
 }

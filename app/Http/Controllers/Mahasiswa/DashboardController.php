@@ -16,6 +16,7 @@ class DashboardController extends Controller
         $resumeProgress = self::buildResumeProgress($request);
         $isRequirementMet = $resumeProgress['isRequirementMet'];
         $semproRegistration = $request->session()->get('sempro_registration');
+        $kelayakanRegistration = $request->session()->get('kelayakan_registration');
 
         return Inertia::render('Mahasiswa/Beranda', [
             'student' => self::resolveStudentSummary($request),
@@ -47,9 +48,13 @@ class DashboardController extends Controller
                     'orderLabel' => 'Tahap 02',
                     'title' => 'Sidang Kelayakan',
                     'slug' => 'kelayakan',
-                    'status' => 'locked',
-                    'statusMessage' => 'Menunggu kelulusan Seminar Proposal dan 8x bimbingan',
-                    'href' => null,
+                    'status' => $kelayakanRegistration ? 'in_progress' : ($semproRegistration ? 'available' : 'locked'),
+                    'statusMessage' => $kelayakanRegistration
+                        ? 'Pendaftaran terkirim · Lihat status & catatan penguji'
+                        : ($semproRegistration
+                            ? 'Syarat Sempro terpenuhi, klik untuk daftar Sidang Kelayakan'
+                            : 'Menunggu kelulusan Seminar Proposal dan 8x bimbingan'),
+                    'href' => ($semproRegistration || $kelayakanRegistration) ? '/mahasiswa/sidang-kelayakan' : null,
                 ],
                 [
                     'orderLabel' => 'Tahap 03',
@@ -94,10 +99,11 @@ class DashboardController extends Controller
     {
         $resumeProgress = self::buildResumeProgress($request);
         $hasSempro = $request->session()->get('sempro_registration') !== null;
+        $hasKelayakan = $request->session()->get('kelayakan_registration') !== null;
 
         return [
             'sempro' => $resumeProgress['isRequirementMet'] || $hasSempro,
-            'kelayakan' => false,
+            'kelayakan' => $hasSempro || $hasKelayakan,
             'sidang-akhir' => false,
             'yudisium' => false,
         ];

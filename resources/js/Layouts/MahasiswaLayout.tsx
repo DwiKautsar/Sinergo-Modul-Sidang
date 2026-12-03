@@ -16,7 +16,7 @@ const PENDAFTARAN_SUBMENUS: ReadonlyArray<{
     href: string;
 }> = [
     { key: 'sempro', label: 'Seminar Proposal', href: '/mahasiswa/seminar-proposal' },
-    { key: 'kelayakan', label: 'Sidang Kelayakan', href: '/mahasiswa/beranda#tahap-kelayakan' },
+    { key: 'kelayakan', label: 'Sidang Kelayakan', href: '/mahasiswa/sidang-kelayakan' },
     { key: 'sidang-akhir', label: 'Sidang Akhir', href: '/mahasiswa/beranda#tahap-sidang-akhir' },
     { key: 'yudisium', label: 'Yudisium', href: '/mahasiswa/beranda#tahap-yudisium' },
 ];

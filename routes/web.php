@@ -3,6 +3,7 @@
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
 use App\Http\Controllers\Mahasiswa\SeminarProposalController;
+use App\Http\Controllers\Mahasiswa\SidangKelayakanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'beranda'])
@@ -29,4 +30,13 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::get('/seminar-proposal/dokumen/{type}', [SeminarProposalController::class, 'downloadDocument'])
         ->name('sempro.download');
+
+    Route::get('/sidang-kelayakan', [SidangKelayakanController::class, 'index'])
+        ->name('kelayakan.index');
+
+    Route::post('/sidang-kelayakan', [SidangKelayakanController::class, 'store'])
+        ->name('kelayakan.store');
+
+    Route::get('/sidang-kelayakan/dokumen/{type}', [SidangKelayakanController::class, 'downloadDocument'])
+        ->name('kelayakan.document');
 });

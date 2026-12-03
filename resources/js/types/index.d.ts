@@ -67,6 +67,61 @@ export interface SemproStatusData {
     downloads: SemproDownloadItem[];
 }
 
+export interface KelayakanRegistrationData {
+    title: string;
+    submittedAt: string;
+    draftFileName: string;
+    draftFileSize: string;
+    turnitinFileName: string;
+    turnitinFileSize: string;
+    guidanceCardFileName: string;
+    guidanceCardFileSize: string;
+    transcriptFileName: string;
+    transcriptFileSize: string;
+}
+
+export interface KelayakanRequirementItem {
+    label: string;
+    met: boolean;
+}
+
+export interface KelayakanStep {
+    number: number;
+    label: string;
+    statusLabel: string;
+    state: 'completed' | 'current' | 'pending';
+}
+
+export interface KelayakanExaminerNote {
+    order: number;
+    name: string;
+    tataTulis: string;
+    penguasaanKonsep: string;
+    substansiPenelitian: string;
+}
+
+export interface KelayakanStatusData {
+    steps: KelayakanStep[];
+    finalScore: string;
+    conclusionLabel: string;
+    conclusionTone: 'passed' | 'revision' | 'failed';
+    canReapply: boolean;
+    schedule: {
+        dateLabel: string;
+        timeSlot: string;
+        roomName: string;
+        mode: string;
+    };
+    supervisors: string[];
+    examiners: KelayakanExaminerNote[];
+    downloads: Array<{
+        sectionTitle: string;
+        fileName: string;
+        subtitle: string;
+        downloadUrl: string;
+    }>;
+}
+
 export type ResumeVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 export interface DefenseScheduleItem {

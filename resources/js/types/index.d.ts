@@ -122,6 +122,71 @@ export interface KelayakanStatusData {
     }>;
 }
 
+export interface SidangAkhirRegistrationData {
+    title: string;
+    submittedAt: string;
+    draftFileName: string;
+    draftFileSize: string;
+    turnitinFileName: string;
+    turnitinFileSize: string;
+    siasFileName: string;
+    siasFileSize: string;
+    ptesolFileName: string;
+    ptesolFileSize: string;
+    competencyFileName: string;
+    competencyFileSize: string;
+}
+
+export interface SidangAkhirRequirementItem {
+    label: string;
+    met: boolean;
+}
+
+export interface SidangAkhirStep {
+    number: number;
+    label: string;
+    statusLabel: string;
+    state: 'completed' | 'current' | 'pending';
+}
+
+export interface SidangAkhirConfirmationItem {
+    roleLabel: string;
+    status: 'done' | 'waiting';
+    statusLabel: string;
+}
+
+export interface SidangAkhirExaminerNote {
+    order: number;
+    name: string;
+    tataTulis: string;
+    penguasaanKonsep: string;
+    substansiPenelitian: string;
+}
+
+export interface SidangAkhirStatusData {
+    steps: SidangAkhirStep[];
+    finalScore: string;
+    gradeLetter: string;
+    conclusionLabel: string;
+    conclusionTone: 'passed' | 'revision' | 'failed';
+    canReapply: boolean;
+    revisionBadge: string;
+    revisionSubmitted: boolean;
+    schedule: {
+        dateLabel: string;
+        timeSlot: string;
+        roomName: string;
+    };
+    confirmations: SidangAkhirConfirmationItem[];
+    examiners: SidangAkhirExaminerNote[];
+    downloads: Array<{
+        sectionTitle: string;
+        fileName: string;
+        subtitle: string;
+        downloadUrl: string;
+    }>;
+}
+
 export type ResumeVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 export interface DefenseScheduleItem {

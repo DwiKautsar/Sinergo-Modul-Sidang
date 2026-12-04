@@ -259,4 +259,88 @@ class ExampleTest extends TestCase
         $badResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/invalid-file');
         $badResponse->assertStatus(404);
     }
+
+    public function test_sidang_akhir_page_renders_for_mahasiswa(): void
+    {
+        $response = $this->get('/mahasiswa/sidang-akhir');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/SidangAkhir/Index')
+            ->has('student')
+            ->has('requirements', 4)
+            ->has('statusData.steps', 9)
+            ->has('statusData.confirmations', 6)
+            ->has('statusData.examiners', 3)
+            ->where('kelayakanCompleted', false)
+        );
+    }
+
+    public function test_sidang_akhir_submission_requires_kelayakan_registration(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->from('/mahasiswa/sidang-akhir')->post('/mahasiswa/sidang-akhir', [
+            'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
+            'draft_file' => UploadedFile::fake()->create('skripsi.pdf', 1024, 'application/pdf'),
+            'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
+            'sias_file' => UploadedFile::fake()->create('sias.pdf', 256, 'application/pdf'),
+            'ptesol_file' => UploadedFile::fake()->create('ptesol.pdf', 256, 'application/pdf'),
+            'competency_file' => UploadedFile::fake()->create('kompetensi.pdf', 256, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/sidang-akhir');
+        $response->assertSessionHasErrors('kelayakan');
+        $this->assertCount(0, Storage::disk('local')->files('sidang-akhir'));
+    }
+
+    public function test_sidang_akhir_submission_stores_five_files_and_redirects_to_status(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->withSession([
+            'kelayakan_registration' => [
+                'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
+            ],
+        ])->post('/mahasiswa/sidang-akhir', [
+            'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
+            'draft_file' => UploadedFile::fake()->create('skripsi.pdf', 1024, 'application/pdf'),
+            'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
+            'sias_file' => UploadedFile::fake()->create('sias.pdf', 256, 'application/pdf'),
+            'ptesol_file' => UploadedFile::fake()->create('ptesol.pdf', 256, 'application/pdf'),
+            'competency_file' => UploadedFile::fake()->create('kompetensi.pdf', 256, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/sidang-akhir?tab=status');
+        $response->assertSessionHas('success');
+        $this->assertCount(5, Storage::disk('local')->files('sidang-akhir'));
+
+        $berandaResponse = $this->get('/');
+        $berandaResponse->assertStatus(200);
+        $berandaResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/Beranda')
+            ->where('stages.2.status', 'in_progress')
+            ->where('stages.2.href', '/mahasiswa/sidang-akhir')
+            ->where('stageAccess.sidang-akhir', true)
+        );
+    }
+
+    public function test_sidang_akhir_revision_confirmation_and_document_allowlist(): void
+    {
+        $confirmResponse = $this->post('/mahasiswa/sidang-akhir/ajukan-konfirmasi');
+        $confirmResponse->assertRedirect('/mahasiswa/sidang-akhir?tab=status');
+        $confirmResponse->assertSessionHas('success');
+
+        $statusPage = $this->get('/mahasiswa/sidang-akhir?tab=status');
+        $statusPage->assertInertia(fn (Assert $page) => $page
+            ->where('statusData.revisionSubmitted', true)
+        );
+
+        $okResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/form-revisi');
+        $okResponse->assertStatus(200);
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Form_Catatan_Perbaikan_Sidang_Akhir.rtf"');
+
+        $badResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/invalid-file');
+        $badResponse->assertStatus(404);
+    }
 }

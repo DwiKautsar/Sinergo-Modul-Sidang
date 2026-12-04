@@ -17,7 +17,7 @@ const PENDAFTARAN_SUBMENUS: ReadonlyArray<{
 }> = [
     { key: 'sempro', label: 'Seminar Proposal', href: '/mahasiswa/seminar-proposal' },
     { key: 'kelayakan', label: 'Sidang Kelayakan', href: '/mahasiswa/sidang-kelayakan' },
-    { key: 'sidang-akhir', label: 'Sidang Akhir', href: '/mahasiswa/beranda#tahap-sidang-akhir' },
+    { key: 'sidang-akhir', label: 'Sidang Akhir', href: '/mahasiswa/sidang-akhir' },
     { key: 'yudisium', label: 'Yudisium', href: '/mahasiswa/beranda#tahap-yudisium' },
 ];
 
@@ -29,7 +29,9 @@ export default function MahasiswaLayout({
 }: MahasiswaLayoutProps) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [pendaftaranOpen, setPendaftaranOpen] = useState(activeMenu === 'pendaftaran');
-    const { stageAccess } = usePage<SharedPageProps>().props;
+    const { url, props } = usePage<SharedPageProps>();
+    const { stageAccess } = props;
+    const currentPath = url.split('?')[0];
 
     const sidebarContent = (
         <div className="flex h-full flex-col justify-between">
@@ -123,13 +125,18 @@ export default function MahasiswaLayout({
                                 <div className="mt-1 space-y-1 pl-9 pr-2">
                                     {PENDAFTARAN_SUBMENUS.map((item) => {
                                         const isUnlocked = Boolean(stageAccess?.[item.key]);
+                                        const isActiveSubmenu = currentPath === item.href;
 
                                         if (!isUnlocked) {
                                             return (
                                                 <div
                                                     key={item.key}
                                                     title="Tahap ini masih terkunci"
-                                                    className="flex min-h-[38px] cursor-not-allowed items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[#9aa5bb]"
+                                                    className={`flex min-h-[38px] cursor-not-allowed items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] ${
+                                                        isActiveSubmenu
+                                                            ? 'bg-brand-card font-semibold text-brand-primary'
+                                                            : 'font-medium text-[#9aa5bb]'
+                                                    }`}
                                                 >
                                                     <span>{item.label}</span>
                                                     <img
@@ -145,8 +152,13 @@ export default function MahasiswaLayout({
                                             <Link
                                                 key={item.key}
                                                 href={item.href}
+                                                aria-current={isActiveSubmenu ? 'page' : undefined}
                                                 onClick={() => setMobileMenuOpen(false)}
-                                                className="flex min-h-[38px] items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[#6f7a91] transition hover:bg-brand-card hover:text-brand-primary"
+                                                className={`flex min-h-[38px] items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] transition ${
+                                                    isActiveSubmenu
+                                                        ? 'bg-brand-card font-semibold text-brand-primary'
+                                                        : 'font-medium text-[#6f7a91] hover:bg-brand-card hover:text-brand-primary'
+                                                }`}
                                             >
                                                 <span>{item.label}</span>
                                             </Link>

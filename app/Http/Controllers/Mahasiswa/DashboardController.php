@@ -17,6 +17,7 @@ class DashboardController extends Controller
         $isRequirementMet = $resumeProgress['isRequirementMet'];
         $semproRegistration = $request->session()->get('sempro_registration');
         $kelayakanRegistration = $request->session()->get('kelayakan_registration');
+        $sidangAkhirRegistration = $request->session()->get('sidang_akhir_registration');
 
         return Inertia::render('Mahasiswa/Beranda', [
             'student' => self::resolveStudentSummary($request),
@@ -60,9 +61,13 @@ class DashboardController extends Controller
                     'orderLabel' => 'Tahap 03',
                     'title' => 'Sidang Akhir',
                     'slug' => 'sidang-akhir',
-                    'status' => 'locked',
-                    'statusMessage' => 'Menunggu kelulusan Sidang Kelayakan',
-                    'href' => null,
+                    'status' => $sidangAkhirRegistration ? 'in_progress' : ($kelayakanRegistration ? 'available' : 'locked'),
+                    'statusMessage' => $sidangAkhirRegistration
+                        ? 'Pendaftaran terkirim · Pantau jadwal & hasil sidang'
+                        : ($kelayakanRegistration
+                            ? 'Syarat Kelayakan terpenuhi, klik untuk daftar Sidang Akhir'
+                            : 'Menunggu kelulusan Sidang Kelayakan'),
+                    'href' => ($kelayakanRegistration || $sidangAkhirRegistration) ? '/mahasiswa/sidang-akhir' : null,
                 ],
                 [
                     'orderLabel' => 'Tahap 04',
@@ -100,11 +105,12 @@ class DashboardController extends Controller
         $resumeProgress = self::buildResumeProgress($request);
         $hasSempro = $request->session()->get('sempro_registration') !== null;
         $hasKelayakan = $request->session()->get('kelayakan_registration') !== null;
+        $hasSidangAkhir = $request->session()->get('sidang_akhir_registration') !== null;
 
         return [
             'sempro' => $resumeProgress['isRequirementMet'] || $hasSempro,
             'kelayakan' => $hasSempro || $hasKelayakan,
-            'sidang-akhir' => false,
+            'sidang-akhir' => $hasKelayakan || $hasSidangAkhir,
             'yudisium' => false,
         ];
     }

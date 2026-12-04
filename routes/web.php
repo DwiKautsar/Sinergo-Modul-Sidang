@@ -3,6 +3,7 @@
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
 use App\Http\Controllers\Mahasiswa\SeminarProposalController;
+use App\Http\Controllers\Mahasiswa\SidangAkhirController;
 use App\Http\Controllers\Mahasiswa\SidangKelayakanController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,4 +40,16 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::get('/sidang-kelayakan/dokumen/{type}', [SidangKelayakanController::class, 'downloadDocument'])
         ->name('kelayakan.document');
+
+    Route::get('/sidang-akhir', [SidangAkhirController::class, 'index'])
+        ->name('sidang-akhir.index');
+
+    Route::post('/sidang-akhir', [SidangAkhirController::class, 'store'])
+        ->name('sidang-akhir.store');
+
+    Route::post('/sidang-akhir/ajukan-konfirmasi', [SidangAkhirController::class, 'submitRevisionConfirmation'])
+        ->name('sidang-akhir.confirm-revision');
+
+    Route::get('/sidang-akhir/dokumen/{type}', [SidangAkhirController::class, 'downloadDocument'])
+        ->name('sidang-akhir.document');
 });

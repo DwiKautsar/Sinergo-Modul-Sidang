@@ -1,0 +1,33 @@
+<?php
+
+namespace Tests\Feature\Dosen;
+
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class DosenBerandaTest extends TestCase
+{
+    public function test_dosen_root_redirects_to_beranda(): void
+    {
+        $response = $this->get('/dosen');
+
+        $response->assertRedirect('/dosen/beranda');
+    }
+
+    public function test_dosen_beranda_page_renders_with_summary_and_schedules(): void
+    {
+        $response = $this->get('/dosen/beranda');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Dosen/Beranda')
+            ->where('lecturer.firstName', 'Yulia Retnowati')
+            ->where('stats.activeGuidanceCount', 3)
+            ->where('stats.pendingEvaluationsCount', 3)
+            ->where('stats.pendingRevisionsCount', 3)
+            ->where('stats.pendingGuidanceLogsCount', 3)
+            ->has('upcomingDefenses', 4)
+            ->has('pendingActions', 6)
+        );
+    }
+}

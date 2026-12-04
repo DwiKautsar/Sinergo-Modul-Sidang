@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
@@ -78,4 +79,11 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::get('/yudisium/dokumen/{type}', [YudisiumController::class, 'downloadDocument'])
         ->name('yudisium.document');
+});
+
+Route::redirect('/dosen', '/dosen/beranda');
+
+Route::prefix('dosen')->name('dosen.')->group(function (): void {
+    Route::get('/beranda', [DosenDashboardController::class, 'beranda'])
+        ->name('beranda');
 });

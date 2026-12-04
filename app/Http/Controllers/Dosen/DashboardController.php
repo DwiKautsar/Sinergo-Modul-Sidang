@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Http\Controllers\Dosen;
+
+use App\Http\Controllers\Controller;
+use App\Services\DosenWorkspaceState;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function beranda(Request $request): Response
+    {
+        $lecturer = DosenWorkspaceState::resolveLecturerSummary();
+        $bimbingan = DosenWorkspaceState::getBimbinganStudents($request);
+        $sempro = DosenWorkspaceState::getSemproAssignments($request);
+        $kelayakan = DosenWorkspaceState::getKelayakanAssignments($request);
+        $sidangAkhir = DosenWorkspaceState::getSidangAkhirAssignments($request);
+
+        $pendingGuidanceLogsCount = array_sum(array_map(
+            fn (array $student): int => (int) ($student['pendingCount'] ?? 0),
+            $bimbingan
+        ));
+
+        $pendingEvaluationsCount = count(array_filter(
+            array_merge($sempro, $kelayakan, $sidangAkhir),
+            fn (array $item): bool => ($item['status'] ?? '') === 'pending'
+        ));
+
+        $pendingRevisionsCount = count(array_filter(
+            array_merge($sempro, $kelayakan, $sidangAkhir),
+            fn (array $item): bool => ($item['status'] ?? '') === 'awaiting_revision'
+        ));
+
+        $upcomingDefenses = [];
+
+        foreach ($kelayakan as $item) {
+            $upcomingDefenses[] = [
+                'id' => 'kelayakan-' . $item['nim'],
+                'stage' => 'Sidang Kelayakan',
+                'studentName' => $item['studentName'],
+                'nim' => $item['nim'],
+                'thesisTitle' => $item['thesisTitle'],
+                'dateLabel' => $item['schedule']['dateLabel'],
+                'timeSlot' => $item['schedule']['timeSlot'],
+                'roomName' => $item['schedule']['roomName'],
+                'roleInDefense' => 'Dewan Penguji II',
+                'status' => $item['status'],
+                'href' => '/dosen/pengujian/sidang-kelayakan/' . $item['nim'],
+            ];
+        }
+
+        foreach ($sidangAkhir as $item) {
+            $upcomingDefenses[] = [
+                'id' => 'akhir-' . $item['nim'],
+                'stage' => 'Sidang Akhir',
+                'studentName' => $item['studentName'],
+                'nim' => $item['nim'],
+                'thesisTitle' => $item['thesisTitle'],
+                'dateLabel' => $item['schedule']['dateLabel'],
+                'timeSlot' => $item['schedule']['timeSlot'],
+                'roomName' => $item['schedule']['roomName'],
+                'roleInDefense' => 'Dewan Penguji II',
+                'status' => $item['status'],
+                'href' => '/dosen/pengujian/sidang-akhir/' . $item['nim'],
+            ];
+        }
+
+        $pendingActions = [];
+
+        foreach ($bimbingan as $student) {
+            if (($student['pendingCount'] ?? 0) > 0) {
+                $pendingActions[] = [
+                    'id' => 'logbook-' . $student['nim'],
+                    'category' => 'Logbook Bimbingan',
+                    'studentName' => $student['studentName'],
+                    'nim' => $student['nim'],
+                    'actionLabel' => 'Sahkan Logbook (' . $student['pendingCount'] . ' Sesi)',
+                    'summary' => 'Progres saat ini ' . $student['approvedCount'] . '/' . $student['requiredSessions'] . ' sesi disahkan.',
+                    'href' => '/dosen/bimbingan/' . $student['nim'],
+                ];
+            } elseif ($student['d04Evaluation'] === null && ($student['approvedCount'] ?? 0) >= ($student['requiredSessions'] ?? 8)) {
+                $pendingActions[] = [
+                    'id' => 'd04-' . $student['nim'],
+                    'category' => 'Logbook Bimbingan',
+                    'studentName' => $student['studentName'],
+                    'nim' => $student['nim'],
+                    'actionLabel' => 'Isi Nilai Pembimbing (D-04)',
+                    'summary' => 'Syarat minimal 8 sesi bimbingan telah terpenuhi.',
+                    'href' => '/dosen/bimbingan/' . $student['nim'],
+                ];
+            }
+        }
+
+        foreach ($sempro as $item) {
+            if ($item['status'] === 'pending') {
+                $pendingActions[] = [
+                    'id' => 'sempro-nilai-' . $item['nim'],
+                    'category' => 'Seminar Proposal',
+                    'studentName' => $item['studentName'],
+                    'nim' => $item['nim'],
+                    'actionLabel' => 'Nilai Desk Evaluation',
+                    'summary' => $item['thesisTitle'],
+                    'href' => '/dosen/pengujian/seminar-proposal/' . $item['nim'],
+                ];
+            } elseif ($item['status'] === 'awaiting_revision') {
+                $pendingActions[] = [
+                    'id' => 'sempro-revisi-' . $item['nim'],
+                    'category' => 'Seminar Proposal',
+                    'studentName' => $item['studentName'],
+                    'nim' => $item['nim'],
+                    'actionLabel' => 'Verifikasi Perbaikan Proposal',
+                    'summary' => 'Mahasiswa telah mengunggah berkas perbaikan pasca-Sempro.',
+                    'href' => '/dosen/pengujian/seminar-proposal/' . $item['nim'],
+                ];
+            }
+        }
+
+        foreach ($kelayakan as $item) {
+            if ($item['status'] === 'awaiting_revision') {
+                $pendingActions[] = [
+                    'id' => 'kelayakan-revisi-' . $item['nim'],
+                    'category' => 'Sidang Kelayakan',
+                    'studentName' => $item['studentName'],
+                    'nim' => $item['nim'],
+                    'actionLabel' => 'Verifikasi Perbaikan Skripsi',
+                    'summary' => 'Berkas revisi Sidang Kelayakan menunggu persetujuan penguji.',
+                    'href' => '/dosen/pengujian/sidang-kelayakan/' . $item['nim'],
+                ];
+            }
+        }
+
+        foreach ($sidangAkhir as $item) {
+            if ($item['status'] === 'awaiting_revision') {
+                $pendingActions[] = [
+                    'id' => 'akhir-revisi-' . $item['nim'],
+                    'category' => 'Sidang Akhir',
+                    'studentName' => $item['studentName'],
+                    'nim' => $item['nim'],
+                    'actionLabel' => 'Verifikasi Perbaikan Final',
+                    'summary' => 'Berkas revisi Sidang Akhir menunggu persetujuan untuk Yudisium.',
+                    'href' => '/dosen/pengujian/sidang-akhir/' . $item['nim'],
+                ];
+            }
+        }
+
+        return Inertia::render('Dosen/Beranda', [
+            'lecturer' => $lecturer,
+            'stats' => [
+                'activeGuidanceCount' => count($bimbingan),
+                'pendingEvaluationsCount' => $pendingEvaluationsCount,
+                'pendingRevisionsCount' => $pendingRevisionsCount,
+                'pendingGuidanceLogsCount' => $pendingGuidanceLogsCount,
+            ],
+            'upcomingDefenses' => array_slice($upcomingDefenses, 0, 4),
+            'pendingActions' => array_slice($pendingActions, 0, 6),
+        ]);
+    }
+}

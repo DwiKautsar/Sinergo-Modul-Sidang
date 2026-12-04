@@ -60,6 +60,9 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
     Route::post('/sidang-akhir', [SidangAkhirController::class, 'store'])
         ->name('sidang-akhir.store');
 
+    Route::post('/sidang-akhir/perbaikan', [SidangAkhirController::class, 'storeRevision'])
+        ->name('sidang-akhir.revision.store');
+
     Route::post('/sidang-akhir/ajukan-konfirmasi', [SidangAkhirController::class, 'submitRevisionConfirmation'])
         ->name('sidang-akhir.confirm-revision');
 

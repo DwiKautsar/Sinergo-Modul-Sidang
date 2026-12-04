@@ -166,12 +166,16 @@ export interface SidangAkhirRegistrationData {
     draftFileSize: string;
     turnitinFileName: string;
     turnitinFileSize: string;
-    siasFileName: string;
-    siasFileSize: string;
     ptesolFileName: string;
     ptesolFileSize: string;
     competencyFileName: string;
     competencyFileSize: string;
+}
+
+export interface SidangAkhirRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
 }
 
 export interface SidangAkhirRequirementItem {
@@ -214,6 +218,7 @@ export interface SidangAkhirStatusData {
         timeSlot: string;
         roomName: string;
     };
+    supervisors: string[];
     confirmations: SidangAkhirConfirmationItem[];
     examiners: SidangAkhirExaminerNote[];
     downloads: Array<{

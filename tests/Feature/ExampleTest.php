@@ -358,10 +358,10 @@ class ExampleTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/SidangAkhir/Index')
             ->has('student')
-            ->has('requirements', 4)
-            ->has('statusData.steps', 9)
-            ->has('statusData.confirmations', 6)
+            ->has('requirements', 3)
+            ->has('statusData.steps', 5)
             ->has('statusData.examiners', 3)
+            ->has('statusData.downloads', 3)
             ->where('kelayakanCompleted', false)
         );
     }
@@ -374,7 +374,6 @@ class ExampleTest extends TestCase
             'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
             'draft_file' => UploadedFile::fake()->create('skripsi.pdf', 1024, 'application/pdf'),
             'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
-            'sias_file' => UploadedFile::fake()->create('sias.pdf', 256, 'application/pdf'),
             'ptesol_file' => UploadedFile::fake()->create('ptesol.pdf', 256, 'application/pdf'),
             'competency_file' => UploadedFile::fake()->create('kompetensi.pdf', 256, 'application/pdf'),
         ]);
@@ -384,7 +383,7 @@ class ExampleTest extends TestCase
         $this->assertCount(0, Storage::disk('local')->files('sidang-akhir'));
     }
 
-    public function test_sidang_akhir_submission_stores_five_files_and_redirects_to_status(): void
+    public function test_sidang_akhir_submission_stores_four_files_and_redirects_to_status(): void
     {
         Storage::fake('local');
 
@@ -396,14 +395,13 @@ class ExampleTest extends TestCase
             'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
             'draft_file' => UploadedFile::fake()->create('skripsi.pdf', 1024, 'application/pdf'),
             'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
-            'sias_file' => UploadedFile::fake()->create('sias.pdf', 256, 'application/pdf'),
             'ptesol_file' => UploadedFile::fake()->create('ptesol.pdf', 256, 'application/pdf'),
             'competency_file' => UploadedFile::fake()->create('kompetensi.pdf', 256, 'application/pdf'),
         ]);
 
         $response->assertRedirect('/mahasiswa/sidang-akhir?tab=status');
         $response->assertSessionHas('success');
-        $this->assertCount(5, Storage::disk('local')->files('sidang-akhir'));
+        $this->assertCount(4, Storage::disk('local')->files('sidang-akhir'));
 
         $berandaResponse = $this->get('/');
         $berandaResponse->assertStatus(200);
@@ -417,18 +415,18 @@ class ExampleTest extends TestCase
 
     public function test_sidang_akhir_revision_confirmation_and_document_allowlist(): void
     {
-        $confirmResponse = $this->post('/mahasiswa/sidang-akhir/ajukan-konfirmasi');
-        $confirmResponse->assertRedirect('/mahasiswa/sidang-akhir?tab=status');
-        $confirmResponse->assertSessionHas('success');
+        Storage::fake('local');
 
-        $statusPage = $this->get('/mahasiswa/sidang-akhir?tab=status');
-        $statusPage->assertInertia(fn (Assert $page) => $page
-            ->where('statusData.revisionSubmitted', true)
-        );
+        $revisionResponse = $this->post('/mahasiswa/sidang-akhir/perbaikan', [
+            'revision_file' => UploadedFile::fake()->create('Skripsi_Final.pdf', 1024, 'application/pdf'),
+        ]);
+        $revisionResponse->assertRedirect('/mahasiswa/sidang-akhir?tab=status');
+        $revisionResponse->assertSessionHas('success');
+        $this->assertCount(1, Storage::disk('local')->files('sidang-akhir/revisions'));
 
-        $okResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/form-revisi');
+        $okResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/revisi-penguji-1');
         $okResponse->assertStatus(200);
-        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Form_Catatan_Perbaikan_Sidang_Akhir.rtf"');
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Revisi_Sidang_Akhir_Penguji_1.rtf"');
 
         $badResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/invalid-file');
         $badResponse->assertStatus(404);

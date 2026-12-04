@@ -28,6 +28,9 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
     Route::post('/seminar-proposal', [SeminarProposalController::class, 'store'])
         ->name('sempro.store');
 
+    Route::post('/seminar-proposal/perbaikan', [SeminarProposalController::class, 'storeRevision'])
+        ->name('sempro.revision.store');
+
     Route::get('/seminar-proposal/dokumen/{type}', [SeminarProposalController::class, 'downloadDocument'])
         ->name('sempro.download');
 

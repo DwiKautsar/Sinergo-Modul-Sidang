@@ -187,6 +187,19 @@ class ExampleTest extends TestCase
         $badResponse->assertStatus(404);
     }
 
+    public function test_mahasiswa_can_upload_sempro_revision_pdf(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->post('/mahasiswa/seminar-proposal/perbaikan', [
+            'revision_file' => UploadedFile::fake()->create('Proposal_fiks.pdf', 1024, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/seminar-proposal?tab=status');
+        $response->assertSessionHas('success');
+        $this->assertCount(1, Storage::disk('local')->files('sempro/revisions'));
+    }
+
     public function test_sidang_kelayakan_page_renders_for_mahasiswa(): void
     {
         $response = $this->get('/mahasiswa/sidang-kelayakan');

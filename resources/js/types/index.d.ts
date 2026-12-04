@@ -67,6 +67,12 @@ export interface SemproStatusData {
     downloads: SemproDownloadItem[];
 }
 
+export interface SemproRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
+}
+
 export interface KelayakanRegistrationData {
     title: string;
     submittedAt: string;

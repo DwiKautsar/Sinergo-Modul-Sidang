@@ -148,7 +148,7 @@ export default function Show({
                             Panduan Pelaksanaan Sidang Akhir
                         </p>
                         <p className="mt-0.5 text-[12px] leading-relaxed text-[#4f5d78]">
-                            Komponen penilaian menguji orisinalitas riset, kematangan produk perangkat lunak, capaian naskah final, serta penguasaan wawasan komputasi secara komprehensif. Nilai akhir diintegrasikan otomatis dari akumulasi nilai pembimbing D-04 (40%) dan dewan penguji (60%).
+                            Komponen penilaian menguji orisinalitas riset, kematangan produk perangkat lunak, capaian naskah final, serta penguasaan wawasan komputasi secara komprehensif. Nilai akhir diintegrasikan otomatis dari akumulasi nilai pembimbing (40%) dan dewan penguji (60%).
                         </p>
                     </div>
                 </div>
@@ -251,7 +251,7 @@ export default function Show({
                                 ))}
                             </div>
                             <p className="mt-3 text-[11px] text-[#6f7a91]">
-                                Rata-rata Nilai Pembimbing D-04 saat ini:{' '}
+                                Rata-rata Nilai Pembimbing saat ini:{' '}
                                 <span className="font-bold text-brand-navy">
                                     {assignment.supervisorScoreAverage.toFixed(2)}
                                 </span>{' '}

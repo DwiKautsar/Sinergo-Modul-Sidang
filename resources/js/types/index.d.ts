@@ -382,6 +382,30 @@ export interface DosenDashboardStats {
     pendingGuidanceLogsCount: number;
 }
 
+export interface DosenDonutSegment {
+    label: string;
+    count: number;
+    color: string;
+    badgeClass: string;
+}
+
+export interface DosenBerandaCharts {
+    bimbingan: {
+        totalStudents: number;
+        pendingLogsCount: number;
+        segments: DosenDonutSegment[];
+    };
+    pengujian: {
+        totalAssignments: number;
+        stageBreakdown: {
+            sempro: number;
+            kelayakan: number;
+            sidangAkhir: number;
+        };
+        segments: DosenDonutSegment[];
+    };
+}
+
 export interface DosenUpcomingDefense {
     id: string;
     stage: 'Sidang Kelayakan' | 'Sidang Akhir';

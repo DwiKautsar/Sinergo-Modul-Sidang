@@ -68,9 +68,13 @@ class DashboardController extends Controller
         }
 
         $pendingActions = [];
+        $bimbinganNeedApproval = 0;
+        $bimbinganReadyScore = 0;
+        $bimbinganDone = 0;
 
         foreach ($bimbingan as $student) {
             if (($student['pendingCount'] ?? 0) > 0) {
+                $bimbinganNeedApproval++;
                 $pendingActions[] = [
                     'id' => 'logbook-' . $student['nim'],
                     'category' => 'Logbook Bimbingan',
@@ -81,17 +85,25 @@ class DashboardController extends Controller
                     'href' => '/dosen/bimbingan/' . $student['nim'],
                 ];
             } elseif ($student['d04Evaluation'] === null && ($student['approvedCount'] ?? 0) >= ($student['requiredSessions'] ?? 8)) {
+                $bimbinganReadyScore++;
                 $pendingActions[] = [
                     'id' => 'd04-' . $student['nim'],
                     'category' => 'Logbook Bimbingan',
                     'studentName' => $student['studentName'],
                     'nim' => $student['nim'],
-                    'actionLabel' => 'Isi Nilai Pembimbing (D-04)',
+                    'actionLabel' => 'Isi Nilai Pembimbing',
                     'summary' => 'Syarat minimal 8 sesi bimbingan telah terpenuhi.',
                     'href' => '/dosen/bimbingan/' . $student['nim'],
                 ];
+            } else {
+                $bimbinganDone++;
             }
         }
+
+        $allExams = array_merge($sempro, $kelayakan, $sidangAkhir);
+        $examPending = count(array_filter($allExams, fn (array $item): bool => ($item['status'] ?? '') === 'pending'));
+        $examRevision = count(array_filter($allExams, fn (array $item): bool => ($item['status'] ?? '') === 'awaiting_revision'));
+        $examCompleted = count(array_filter($allExams, fn (array $item): bool => ($item['status'] ?? '') === 'completed'));
 
         foreach ($sempro as $item) {
             if ($item['status'] === 'pending') {
@@ -152,6 +164,60 @@ class DashboardController extends Controller
                 'pendingEvaluationsCount' => $pendingEvaluationsCount,
                 'pendingRevisionsCount' => $pendingRevisionsCount,
                 'pendingGuidanceLogsCount' => $pendingGuidanceLogsCount,
+            ],
+            'charts' => [
+                'bimbingan' => [
+                    'totalStudents' => count($bimbingan),
+                    'pendingLogsCount' => $pendingGuidanceLogsCount,
+                    'segments' => [
+                        [
+                            'label' => 'Perlu Pengesahan Logbook',
+                            'count' => $bimbinganNeedApproval,
+                            'color' => '#f59e0b',
+                            'badgeClass' => 'bg-amber-500',
+                        ],
+                        [
+                            'label' => 'Siap Nilai Pembimbing',
+                            'count' => $bimbinganReadyScore,
+                            'color' => '#0284c7',
+                            'badgeClass' => 'bg-sky-600',
+                        ],
+                        [
+                            'label' => 'Nilai Pembimbing Selesai',
+                            'count' => $bimbinganDone,
+                            'color' => '#10b981',
+                            'badgeClass' => 'bg-emerald-500',
+                        ],
+                    ],
+                ],
+                'pengujian' => [
+                    'totalAssignments' => count($allExams),
+                    'stageBreakdown' => [
+                        'sempro' => count($sempro),
+                        'kelayakan' => count($kelayakan),
+                        'sidangAkhir' => count($sidangAkhir),
+                    ],
+                    'segments' => [
+                        [
+                            'label' => 'Belum Dinilai',
+                            'count' => $examPending,
+                            'color' => '#f59e0b',
+                            'badgeClass' => 'bg-amber-500',
+                        ],
+                        [
+                            'label' => 'Verifikasi Revisi',
+                            'count' => $examRevision,
+                            'color' => '#0101b7',
+                            'badgeClass' => 'bg-brand-primary',
+                        ],
+                        [
+                            'label' => 'Selesai',
+                            'count' => $examCompleted,
+                            'color' => '#10b981',
+                            'badgeClass' => 'bg-emerald-500',
+                        ],
+                    ],
+                ],
             ],
             'upcomingDefenses' => array_slice($upcomingDefenses, 0, 4),
             'pendingActions' => array_slice($pendingActions, 0, 6),

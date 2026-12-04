@@ -316,12 +316,12 @@ export default function Show({
                     </div>
                 </section>
 
-                {/* Penilaian Akhir Pembimbing (Form D-04) */}
+                {/* Penilaian Akhir Pembimbing */}
                 <section className="rounded-[20px] border border-[#dce6fb] bg-white p-5 shadow-[0_8px_22px_rgba(11,42,76,0.04)] sm:p-6">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <h2 className="font-display text-[17px] font-bold text-brand-navy">
-                                Penilaian Akhir Pembimbing (Form D-04)
+                                Penilaian Akhir Pembimbing
                             </h2>
                             <p className="mt-1 text-[12px] leading-relaxed text-[#5c6a84]">
                                 Penilaian bimbingan berkontribusi 40% pada penentuan kelulusan Sidang Akhir Skripsi mahasiswa. Form penilaian dapat diisi setelah minimal {student.requiredSessions} sesi bimbingan disahkan.
@@ -352,7 +352,7 @@ export default function Show({
 
                         {student.d04Evaluation && (
                             <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand-primary/20 bg-[#eef3ff] px-3 py-1.5 text-[11px] font-bold text-brand-primary">
-                                Nilai D-04: {student.d04Evaluation.finalScore} (Kontribusi 40%: {student.d04Evaluation.weightedContribution})
+                                Nilai Pembimbing: {student.d04Evaluation.finalScore} (Kontribusi 40%: {student.d04Evaluation.weightedContribution})
                             </span>
                         )}
                     </div>
@@ -371,13 +371,13 @@ export default function Show({
                             <FileText className="h-4 w-4" />
                             <span>
                                 {student.d04Evaluation
-                                    ? 'Lihat / Perbarui Form Nilai Pembimbing (D-04)'
-                                    : 'Buka Form Nilai Pembimbing (D-04)'}
+                                    ? 'Lihat / Perbarui Form Nilai Pembimbing'
+                                    : 'Buka Form Nilai Pembimbing'}
                             </span>
                         </button>
                     </div>
 
-                    {/* Panel Form Nilai D-04 */}
+                    {/* Panel Form Nilai Pembimbing */}
                     {d04Open && isD04Unlocked && (
                         <form
                             onSubmit={handleSubmitD04}
@@ -386,7 +386,7 @@ export default function Show({
                             <div className="flex items-center justify-between border-b border-[#e0eafc] pb-3">
                                 <div>
                                     <h3 className="font-display text-[15px] font-bold text-brand-navy">
-                                        Input Form Nilai Pembimbing (D-04)
+                                        Input Form Nilai Pembimbing
                                     </h3>
                                     <p className="text-[11px] text-[#6f7a91]">
                                         Rentang nilai setiap komponen 0–100.
@@ -396,7 +396,7 @@ export default function Show({
                                     type="button"
                                     onClick={() => setD04Open(false)}
                                     className="rounded-lg p-1.5 text-slate-500 hover:bg-white"
-                                    aria-label="Tutup form D-04"
+                                    aria-label="Tutup form nilai pembimbing"
                                 >
                                     <X className="h-4 w-4" />
                                 </button>
@@ -454,7 +454,7 @@ export default function Show({
 
                             <label className="block">
                                 <span className="text-[12px] font-bold text-brand-navy">
-                                    Catatan Evaluasi Pembimbing (D-04)
+                                    Catatan Evaluasi Pembimbing
                                 </span>
                                 <textarea
                                     rows={3}
@@ -466,7 +466,7 @@ export default function Show({
 
                             <div className="flex flex-col gap-3 border-t border-[#e0eafc] pt-3 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="text-[12px] font-semibold text-brand-navy">
-                                    Akumulasi Nilai D-04:{' '}
+                                    Akumulasi Nilai Pembimbing:{' '}
                                     <span className="font-display text-[16px] font-bold text-brand-primary">
                                         {previewD04Final}
                                     </span>{' '}
@@ -481,7 +481,7 @@ export default function Show({
                                     className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] bg-[#2b9b71] px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                                 >
                                     <Save className="h-4 w-4" />
-                                    <span>Simpan Nilai Pembimbing (D-04)</span>
+                                    <span>Simpan Nilai Pembimbing</span>
                                 </button>
                             </div>
                         </form>

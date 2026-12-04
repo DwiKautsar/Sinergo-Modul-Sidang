@@ -604,8 +604,8 @@ class DosenWorkspaceState
                     'competencySize' => '450 KB · BNSP',
                 ],
                 'supervisors' => [
-                    ['order' => 1, 'name' => 'Dr. Hendra Wijaya, M.T.', 'roleLabel' => 'Pembimbing I', 'statusLabel' => 'Nilai D-04 Terkunci'],
-                    ['order' => 2, 'name' => 'Andreas, S.Pd., M.T.', 'roleLabel' => 'Pembimbing II', 'statusLabel' => 'Nilai D-04 Terkunci'],
+                    ['order' => 1, 'name' => 'Dr. Hendra Wijaya, M.T.', 'roleLabel' => 'Pembimbing I', 'statusLabel' => 'Nilai Pembimbing Terkunci'],
+                    ['order' => 2, 'name' => 'Andreas, S.Pd., M.T.', 'roleLabel' => 'Pembimbing II', 'statusLabel' => 'Nilai Pembimbing Terkunci'],
                 ],
                 'examiners' => [
                     ['order' => 1, 'name' => 'Dr. Hendra Wijaya, M.T.', 'roleLabel' => 'Dewan Penguji I', 'statusLabel' => 'Sudah Dinilai'],
@@ -654,8 +654,8 @@ class DosenWorkspaceState
                     'competencySize' => '410 KB · Cloud',
                 ],
                 'supervisors' => [
-                    ['order' => 1, 'name' => 'Rina Fitriyani, M.Kom.', 'roleLabel' => 'Pembimbing I', 'statusLabel' => 'Nilai D-04 Terkunci'],
-                    ['order' => 2, 'name' => 'Andreas, S.Pd., M.T.', 'roleLabel' => 'Pembimbing II', 'statusLabel' => 'Nilai D-04 Terkunci'],
+                    ['order' => 1, 'name' => 'Rina Fitriyani, M.Kom.', 'roleLabel' => 'Pembimbing I', 'statusLabel' => 'Nilai Pembimbing Terkunci'],
+                    ['order' => 2, 'name' => 'Andreas, S.Pd., M.T.', 'roleLabel' => 'Pembimbing II', 'statusLabel' => 'Nilai Pembimbing Terkunci'],
                 ],
                 'examiners' => [
                     ['order' => 1, 'name' => 'Dr. Hendra Wijaya, M.T.', 'roleLabel' => 'Dewan Penguji I', 'statusLabel' => 'Penilaian Terkunci'],
@@ -711,8 +711,8 @@ class DosenWorkspaceState
                     'competencySize' => '470 KB · Security',
                 ],
                 'supervisors' => [
-                    ['order' => 1, 'name' => 'Dr. Hendra Wijaya, M.T.', 'roleLabel' => 'Pembimbing I', 'statusLabel' => 'Nilai D-04 Terkunci'],
-                    ['order' => 2, 'name' => 'Rina Fitriyani, M.Kom.', 'roleLabel' => 'Pembimbing II', 'statusLabel' => 'Nilai D-04 Terkunci'],
+                    ['order' => 1, 'name' => 'Dr. Hendra Wijaya, M.T.', 'roleLabel' => 'Pembimbing I', 'statusLabel' => 'Nilai Pembimbing Terkunci'],
+                    ['order' => 2, 'name' => 'Rina Fitriyani, M.Kom.', 'roleLabel' => 'Pembimbing II', 'statusLabel' => 'Nilai Pembimbing Terkunci'],
                 ],
                 'examiners' => [
                     ['order' => 1, 'name' => 'Andreas, S.Pd., M.T.', 'roleLabel' => 'Dewan Penguji I', 'statusLabel' => 'Selesai'],

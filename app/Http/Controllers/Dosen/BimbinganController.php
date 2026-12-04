@@ -103,7 +103,7 @@ class BimbinganController extends Controller
 
         if ((int) $student['approvedCount'] < (int) $student['requiredSessions']) {
             throw ValidationException::withMessages([
-                'sessions' => "Minimal {$student['requiredSessions']} sesi bimbingan harus disahkan sebelum mengisi Nilai Pembimbing (D-04).",
+                'sessions' => "Minimal {$student['requiredSessions']} sesi bimbingan harus disahkan sebelum mengisi Nilai Pembimbing.",
             ]);
         }
 
@@ -116,7 +116,7 @@ class BimbinganController extends Controller
             'discipline_score.required' => 'Nilai kedisiplinan & proses bimbingan wajib diisi.',
             'methodology_score.required' => 'Nilai penguasaan materi & metodologi wajib diisi.',
             'product_quality_score.required' => 'Nilai kualitas naskah & produk wajib diisi.',
-            'note.required' => 'Catatan evaluasi pembimbing (D-04) wajib diisi.',
+            'note.required' => 'Catatan evaluasi pembimbing wajib diisi.',
         ]);
 
         $discipline = round((float) $validated['discipline_score'], 2);
@@ -146,7 +146,7 @@ class BimbinganController extends Controller
 
         return redirect()
             ->route('dosen.bimbingan.show', ['nim' => $nim])
-            ->with('success', "Nilai Akhir Pembimbing (Form D-04) untuk {$student['studentName']} berhasil disimpan dan dikunci.");
+            ->with('success', "Nilai Akhir Pembimbing untuk {$student['studentName']} berhasil disimpan dan dikunci.");
     }
 
     public function downloadCard(Request $request, string $nim): HttpResponse

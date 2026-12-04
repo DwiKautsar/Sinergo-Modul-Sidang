@@ -45,7 +45,7 @@ export default function Index({
     const resolveStudentStatus = (student: DosenBimbinganStudent) => {
         if (student.d04Evaluation !== null) {
             return {
-                label: 'D-04 Terkirim',
+                label: 'Nilai Terkirim',
                 className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
                 buttonLabel: 'Lihat Detail',
                 buttonVariant: 'secondary' as const,
@@ -54,9 +54,9 @@ export default function Index({
 
         if (student.approvedCount >= student.requiredSessions) {
             return {
-                label: 'Siap Nilai D-04',
+                label: 'Siap Dinilai',
                 className: 'border-sky-200 bg-sky-50 text-sky-700',
-                buttonLabel: 'Isi Nilai D-04',
+                buttonLabel: 'Isi Nilai Pembimbing',
                 buttonVariant: 'primary' as const,
             };
         }
@@ -140,7 +140,7 @@ export default function Index({
                                         Daftar Mahasiswa Bimbingan
                                     </h2>
                                     <p className="mt-0.5 text-[12px] text-[#6f7a91]">
-                                        Periksa logbook bimbingan tiap mahasiswa dan lengkapi Form Nilai Pembimbing (D-04) setelah minimal 8 sesi disahkan.
+                                        Periksa logbook bimbingan tiap mahasiswa dan lengkapi Form Nilai Pembimbing setelah minimal 8 sesi disahkan.
                                     </p>
                                 </div>
                                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#d6e4fb] bg-[#f4f8ff] px-3 py-1.5 text-[11px] font-semibold text-brand-navy">

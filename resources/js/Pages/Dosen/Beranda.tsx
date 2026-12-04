@@ -2,15 +2,12 @@ import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
     Calendar,
-    ClipboardCheck,
-    Clock,
-    FileCheck2,
     MapPin,
-    Users,
 } from 'lucide-react';
+import DonutSummaryCard from '@/Components/Dosen/DonutSummaryCard';
 import DosenLayout from '@/Layouts/DosenLayout';
 import type {
-    DosenDashboardStats,
+    DosenBerandaCharts,
     DosenPendingAction,
     DosenUpcomingDefense,
     LecturerSummary,
@@ -19,7 +16,7 @@ import type {
 
 interface BerandaDosenProps extends SharedPageProps {
     lecturer: LecturerSummary;
-    stats: DosenDashboardStats;
+    charts: DosenBerandaCharts;
     upcomingDefenses: DosenUpcomingDefense[];
     pendingActions: DosenPendingAction[];
 }
@@ -41,45 +38,10 @@ const DEFENSE_STATUS_BADGES = {
 
 export default function Beranda({
     lecturer,
-    stats,
+    charts,
     upcomingDefenses,
     pendingActions,
 }: BerandaDosenProps) {
-    const statCards = [
-        {
-            title: 'Mahasiswa Bimbingan',
-            value: stats.activeGuidanceCount,
-            subtitle: 'Penugasan semester aktif',
-            href: '/dosen/bimbingan',
-            icon: Users,
-            tone: 'bg-[#eef3ff] text-brand-primary',
-        },
-        {
-            title: 'Logbook Perlu Pengesahan',
-            value: stats.pendingGuidanceLogsCount,
-            subtitle: 'Sesi menunggu konfirmasi Anda',
-            href: '/dosen/bimbingan',
-            icon: FileCheck2,
-            tone: 'bg-amber-50 text-amber-700',
-        },
-        {
-            title: 'Pengujian Belum Dinilai',
-            value: stats.pendingEvaluationsCount,
-            subtitle: 'Sempro, Kelayakan, & Sidang Akhir',
-            href: '/dosen/pengujian/seminar-proposal',
-            icon: ClipboardCheck,
-            tone: 'bg-indigo-50 text-indigo-700',
-        },
-        {
-            title: 'Revisi Menunggu Verifikasi',
-            value: stats.pendingRevisionsCount,
-            subtitle: 'Naskah perbaikan telah diunggah',
-            href: '/dosen/pengujian/sidang-kelayakan',
-            icon: Clock,
-            tone: 'bg-emerald-50 text-emerald-700',
-        },
-    ] as const;
-
     return (
         <DosenLayout activeMenu="beranda" lecturer={lecturer} canvasClassName="bg-brand-canvas">
             <Head title="Beranda Dosen" />
@@ -154,33 +116,50 @@ export default function Beranda({
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {statCards.map((card) => {
-                            const Icon = card.icon;
-                            return (
-                                <Link
-                                    key={card.title}
-                                    href={card.href}
-                                    className="group rounded-[18px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] transition hover:-translate-y-0.5 hover:border-brand-sky-border hover:shadow-[0_12px_24px_rgba(3,0,183,0.08)]"
-                                >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${card.tone}`}>
-                                            <Icon className="h-5 w-5" />
-                                        </div>
-                                        <ArrowRight className="h-4 w-4 text-[#9aa5bb] transition group-hover:translate-x-0.5 group-hover:text-brand-primary" />
-                                    </div>
-                                    <p className="mt-4 font-display text-[28px] font-bold leading-none text-brand-navy">
-                                        {card.value}
-                                    </p>
-                                    <p className="mt-2 text-[13px] font-bold text-[#14213d]">
-                                        {card.title}
-                                    </p>
-                                    <p className="mt-1 text-[11px] text-[#71809b]">
-                                        {card.subtitle}
-                                    </p>
-                                </Link>
-                            );
-                        })}
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <DonutSummaryCard
+                            title="Sebaran Mahasiswa Bimbingan"
+                            subtitle="Status progres pengesahan logbook dan penilaian pembimbing."
+                            total={charts.bimbingan.totalStudents}
+                            unitLabel="Mahasiswa"
+                            segments={charts.bimbingan.segments}
+                            footerInfo={
+                                <span>
+                                    <span className="font-bold text-amber-700">
+                                        {charts.bimbingan.pendingLogsCount} sesi logbook
+                                    </span>{' '}
+                                    menunggu pengesahan Anda.
+                                </span>
+                            }
+                            ctaLabel="Kelola Bimbingan"
+                            ctaHref="/dosen/bimbingan"
+                        />
+
+                        <DonutSummaryCard
+                            title="Status Penugasan Pengujian"
+                            subtitle="Akumulasi mahasiswa yang Anda uji di seluruh tahap sidang."
+                            total={charts.pengujian.totalAssignments}
+                            unitLabel="Penugasan"
+                            segments={charts.pengujian.segments}
+                            footerInfo={
+                                <span>
+                                    Sempro:{' '}
+                                    <strong className="text-brand-navy">
+                                        {charts.pengujian.stageBreakdown.sempro}
+                                    </strong>{' '}
+                                    · Kelayakan:{' '}
+                                    <strong className="text-brand-navy">
+                                        {charts.pengujian.stageBreakdown.kelayakan}
+                                    </strong>{' '}
+                                    · Sidang Akhir:{' '}
+                                    <strong className="text-brand-navy">
+                                        {charts.pengujian.stageBreakdown.sidangAkhir}
+                                    </strong>
+                                </span>
+                            }
+                            ctaLabel="Kelola Pengujian"
+                            ctaHref="/dosen/pengujian/seminar-proposal"
+                        />
                     </div>
                 </section>
 

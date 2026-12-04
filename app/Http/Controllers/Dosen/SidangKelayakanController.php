@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Http\Controllers\Dosen;
+
+use App\Http\Controllers\Controller;
+use App\Services\DosenWorkspaceState;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SidangKelayakanController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $lecturer = DosenWorkspaceState::resolveLecturerSummary();
+        $isEmptyPreview = $request->boolean('empty');
+        $search = trim((string) $request->query('q', ''));
+
+        $assignments = $isEmptyPreview
+            ? []
+            : DosenWorkspaceState::getKelayakanAssignments($request);
+
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $assignments = array_values(array_filter(
+                $assignments,
+                fn (array $item): bool => str_contains(mb_strtolower($item['studentName']), $needle)
+                    || str_contains(mb_strtolower($item['nim']), $needle)
+                    || str_contains(mb_strtolower($item['thesisTitle']), $needle)
+            ));
+        }
+
+        return Inertia::render('Dosen/Pengujian/SidangKelayakan/Index', [
+            'lecturer' => $lecturer,
+            'assignments' => $assignments,
+            'search' => $search,
+            'isEmptyState' => $isEmptyPreview,
+        ]);
+    }
+
+    public function show(Request $request, string $nim): Response
+    {
+        $lecturer = DosenWorkspaceState::resolveLecturerSummary();
+        $assignment = $this->findAssignmentOrFail($request, $nim);
+
+        return Inertia::render('Dosen/Pengujian/SidangKelayakan/Show', [
+            'lecturer' => $lecturer,
+            'assignment' => $assignment,
+        ]);
+    }
+
+    public function storeEvaluation(Request $request, string $nim): RedirectResponse
+    {
+        $this->findAssignmentOrFail($request, $nim);
+
+        $validated = $request->validate([
+            'tata_tulis' => ['required', 'numeric', 'min:0', 'max:100'],
+            'penguasaan_konsep' => ['required', 'numeric', 'min:0', 'max:100'],
+            'substansi_penelitian' => ['required', 'numeric', 'min:0', 'max:100'],
+            'note_tata_tulis' => ['required', 'string', 'min:5', 'max:2000'],
+            'note_penguasaan_konsep' => ['required', 'string', 'min:5', 'max:2000'],
+            'note_substansi_penelitian' => ['required', 'string', 'min:5', 'max:2000'],
+            'decision' => [
+                'required',
+                'in:layak_tanpa_perbaikan,layak_perbaikan_minor,layak_perbaikan_mayor,tidak_layak',
+            ],
+        ], [
+            'note_tata_tulis.required' => 'Catatan Tata Tulis wajib diisi.',
+            'note_penguasaan_konsep.required' => 'Catatan Penguasaan Konsep/Teori Dasar wajib diisi.',
+            'note_substansi_penelitian.required' => 'Catatan Substansi Penelitian wajib diisi.',
+            'decision.required' => 'Keputusan rekomendasi kelayakan wajib dipilih.',
+        ]);
+
+        $scores = [
+            'tataTulis' => round((float) $validated['tata_tulis'], 2),
+            'penguasaanKonsep' => round((float) $validated['penguasaan_konsep'], 2),
+            'substansiPenelitian' => round((float) $validated['substansi_penelitian'], 2),
+        ];
+        $finalScore = DosenWorkspaceState::calculateKelayakanScore($scores);
+        $needsRevision = in_array(
+            $validated['decision'],
+            ['layak_perbaikan_minor', 'layak_perbaikan_mayor'],
+            true
+        );
+
+        $assignments = DosenWorkspaceState::getKelayakanAssignments($request);
+        foreach ($assignments as &$item) {
+            if ($item['nim'] !== $nim) {
+                continue;
+            }
+
+            $item['scores'] = $scores;
+            $item['finalScore'] = $finalScore;
+            $item['notes'] = [
+                'tataTulis' => $validated['note_tata_tulis'],
+                'penguasaanKonsep' => $validated['note_penguasaan_konsep'],
+                'substansiPenelitian' => $validated['note_substansi_penelitian'],
+            ];
+            $item['decision'] = $validated['decision'];
+            $item['submittedAt'] = now()->format('d M Y · H.i') . ' WIB';
+            $item['examiners'] = array_map(function (array $examiner): array {
+                if (! empty($examiner['isCurrentUser'])) {
+                    $examiner['statusLabel'] = 'Penilaian Terkunci';
+                }
+
+                return $examiner;
+            }, $item['examiners']);
+
+            if ($needsRevision) {
+                $item['status'] = 'awaiting_revision';
+                if ($item['revision'] === null) {
+                    $item['revision'] = [
+                        'fileName' => 'Perbaikan_Kelayakan_' . $item['nim'] . '.rtf',
+                        'fileSize' => '4.4 MB · PDF',
+                        'uploadedAt' => now()->format('d M Y · H.i') . ' WIB',
+                        'studentNote' => 'Draft perbaikan pasca Sidang Kelayakan telah diunggah sesuai catatan 3 aspek penguji.',
+                        'verificationStatus' => 'pending',
+                        'lecturerFeedback' => '',
+                    ];
+                }
+            } else {
+                $item['status'] = 'completed';
+            }
+            break;
+        }
+        unset($item);
+
+        DosenWorkspaceState::saveKelayakanAssignments($request, $assignments);
+
+        return redirect()
+            ->route('dosen.pengujian.kelayakan.show', ['nim' => $nim])
+            ->with('success', 'Penilaian Sidang Kelayakan berhasil disimpan dan dikunci. Hasil kini dapat ditinjau mahasiswa.');
+    }
+
+    public function verifyRevision(Request $request, string $nim): RedirectResponse
+    {
+        $assignment = $this->findAssignmentOrFail($request, $nim);
+
+        if ($assignment['revision'] === null) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+            'lecturer_feedback' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $assignments = DosenWorkspaceState::getKelayakanAssignments($request);
+        foreach ($assignments as &$item) {
+            if ($item['nim'] !== $nim) {
+                continue;
+            }
+
+            $item['revision']['verificationStatus'] = $validated['decision'];
+            $item['revision']['lecturerFeedback'] = $validated['lecturer_feedback'];
+            $item['status'] = $validated['decision'] === 'approved' ? 'completed' : 'awaiting_revision';
+            break;
+        }
+        unset($item);
+
+        DosenWorkspaceState::saveKelayakanAssignments($request, $assignments);
+
+        $message = $validated['decision'] === 'approved'
+            ? 'Berkas perbaikan Sidang Kelayakan disetujui. Akses Sidang Akhir mahasiswa siap dibuka.'
+            : 'Permintaan perbaikan ulang Sidang Kelayakan telah dikirim ke mahasiswa.';
+
+        return redirect()
+            ->route('dosen.pengujian.kelayakan.show', ['nim' => $nim])
+            ->with('success', $message);
+    }
+
+    public function downloadDocument(Request $request, string $nim, string $type): HttpResponse
+    {
+        $assignment = $this->findAssignmentOrFail($request, $nim);
+
+        $allowed = [
+            'draft' => [
+                'filename' => $assignment['files']['draftName'],
+                'title' => 'DRAFT SKRIPSI — SIDANG KELAYAKAN',
+                'lines' => [
+                    "Mahasiswa : {$assignment['studentName']} ({$assignment['nim']})",
+                    "Judul : {$assignment['thesisTitle']}",
+                ],
+            ],
+            'turnitin' => [
+                'filename' => $assignment['files']['turnitinName'],
+                'title' => 'LAPORAN SIMILARITY TURNITIN — SIDANG KELAYAKAN',
+                'lines' => [
+                    "Mahasiswa : {$assignment['studentName']} ({$assignment['nim']})",
+                    "Berkas : {$assignment['files']['turnitinName']} ({$assignment['files']['turnitinSize']})",
+                ],
+            ],
+            'kartu-bimbingan' => [
+                'filename' => $assignment['files']['guidanceCardName'],
+                'title' => 'KARTU BIMBINGAN — SYARAT SIDANG KELAYAKAN',
+                'lines' => [
+                    "Mahasiswa : {$assignment['studentName']} ({$assignment['nim']})",
+                    "Status Bimbingan : {$assignment['files']['guidanceCardSize']}",
+                ],
+            ],
+            'transkrip' => [
+                'filename' => $assignment['files']['transcriptName'],
+                'title' => 'TRANSKRIP NILAI SEMENTARA',
+                'lines' => [
+                    "Mahasiswa : {$assignment['studentName']} ({$assignment['nim']})",
+                    "Berkas : {$assignment['files']['transcriptName']} ({$assignment['files']['transcriptSize']})",
+                ],
+            ],
+            'revisi' => [
+                'filename' => $assignment['revision']['fileName'] ?? ('Perbaikan_Kelayakan_' . $nim . '.rtf'),
+                'title' => 'BERKAS PERBAIKAN SKRIPSI — SIDANG KELAYAKAN',
+                'lines' => [
+                    "Mahasiswa : {$assignment['studentName']} ({$assignment['nim']})",
+                    'Catatan Mahasiswa : ' . ($assignment['revision']['studentNote'] ?? 'Telah melakukan revisi sesuai catatan dewan penguji.'),
+                ],
+            ],
+        ];
+
+        if (! isset($allowed[$type])) {
+            abort(404);
+        }
+
+        if ($type === 'revisi' && $assignment['revision'] === null) {
+            abort(404);
+        }
+
+        $doc = $allowed[$type];
+        $content = DosenWorkspaceState::buildRtfDocument($doc['title'], $doc['lines']);
+
+        return response($content, 200, [
+            'Content-Type' => 'application/rtf',
+            'Content-Disposition' => 'attachment; filename="' . $doc['filename'] . '"',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function findAssignmentOrFail(Request $request, string $nim): array
+    {
+        foreach (DosenWorkspaceState::getKelayakanAssignments($request) as $item) {
+            if ($item['nim'] === $nim) {
+                return $item;
+            }
+        }
+
+        abort(404);
+    }
+}

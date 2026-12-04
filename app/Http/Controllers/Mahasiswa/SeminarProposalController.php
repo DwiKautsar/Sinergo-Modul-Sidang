@@ -30,6 +30,7 @@ class SeminarProposalController extends Controller
         $student = DashboardController::resolveStudentSummary($request);
         $resumeProgress = DashboardController::buildResumeProgress($request);
         $registration = $request->session()->get('sempro_registration');
+        $revisionSubmission = $request->session()->get('sempro_revision');
 
         $requestedView = $request->query('tab');
         $initialView = ($requestedView === 'status' || ($requestedView !== 'form' && $registration !== null))
@@ -41,6 +42,7 @@ class SeminarProposalController extends Controller
             'resumeProgress' => $resumeProgress,
             'researchFields' => self::RESEARCH_FIELDS,
             'registration' => $registration,
+            'revisionSubmission' => $revisionSubmission,
             'initialView' => $initialView,
             'statusData' => [
                 'steps' => [
@@ -50,9 +52,9 @@ class SeminarProposalController extends Controller
                     ['number' => 4, 'label' => 'Desk Evaluation', 'statusLabel' => 'Selesai', 'completed' => true],
                     ['number' => 5, 'label' => 'Hasil', 'statusLabel' => 'Selesai', 'completed' => true],
                 ],
-                'resultLabel' => 'Lulus',
+                'resultLabel' => 'Layak dengan perbaikan kecil/minor',
                 'isPassed' => true,
-                'averageScore' => '78,5',
+                'averageScore' => '85,3',
                 'examiners' => [
                     [
                         'order' => 1,
@@ -159,6 +161,34 @@ class SeminarProposalController extends Controller
         return redirect()
             ->route('mahasiswa.sempro.index', ['tab' => 'status'])
             ->with('success', 'Pendaftaran Seminar Proposal berhasil dikirim.');
+    }
+
+    public function storeRevision(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
+        ], [
+            'revision_file.required' => 'File perbaikan proposal (PDF) wajib diunggah.',
+            'revision_file.mimes' => 'File perbaikan proposal harus berformat PDF.',
+        ]);
+
+        $revisionFile = $request->file('revision_file');
+        $revisionPath = Storage::disk('local')->putFileAs(
+            'sempro/revisions',
+            $revisionFile,
+            Str::uuid()->toString().'.'.($revisionFile->extension() ?: 'pdf')
+        );
+
+        $request->session()->put('sempro_revision', [
+            'fileName' => $revisionFile->getClientOriginalName(),
+            'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
+            'submittedAt' => now()->format('d M Y, H:i').' WIB',
+            'filePath' => $revisionPath,
+        ]);
+
+        return redirect()
+            ->route('mahasiswa.sempro.index', ['tab' => 'status'])
+            ->with('success', 'Berkas perbaikan proposal berhasil dikirim.');
     }
 
     public function downloadDocument(Request $request, string $type): HttpResponse

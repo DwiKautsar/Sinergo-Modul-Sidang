@@ -67,6 +67,37 @@ export interface SemproStatusData {
     downloads: SemproDownloadItem[];
 }
 
+export interface SemproRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
+}
+
+export interface GuidanceSessionItem {
+    id: string;
+    supervisorSlot: 1 | 2;
+    supervisorName: string;
+    sessionDate: string;
+    topic: string;
+    notes: string;
+    status: string;
+}
+
+export interface GuidanceSupervisorOption {
+    slot: 1 | 2;
+    label: string;
+    name: string;
+}
+
+export interface GuidanceSummary {
+    p1Count: number;
+    p2Count: number;
+    requiredCount: number;
+    isRequirementMet: boolean;
+    supervisors: GuidanceSupervisorOption[];
+    sessions: GuidanceSessionItem[];
+}
+
 export interface KelayakanRegistrationData {
     title: string;
     submittedAt: string;
@@ -78,6 +109,12 @@ export interface KelayakanRegistrationData {
     guidanceCardFileSize: string;
     transcriptFileName: string;
     transcriptFileSize: string;
+}
+
+export interface KelayakanRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
 }
 
 export interface KelayakanRequirementItem {
@@ -120,6 +157,150 @@ export interface KelayakanStatusData {
         subtitle: string;
         downloadUrl: string;
     }>;
+}
+
+export interface SidangAkhirRegistrationData {
+    title: string;
+    submittedAt: string;
+    draftFileName: string;
+    draftFileSize: string;
+    turnitinFileName: string;
+    turnitinFileSize: string;
+    ptesolFileName: string;
+    ptesolFileSize: string;
+    competencyFileName: string;
+    competencyFileSize: string;
+}
+
+export interface SidangAkhirRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
+}
+
+export interface SidangAkhirRequirementItem {
+    label: string;
+    met: boolean;
+}
+
+export interface SidangAkhirStep {
+    number: number;
+    label: string;
+    statusLabel: string;
+    state: 'completed' | 'current' | 'pending';
+}
+
+export interface SidangAkhirConfirmationItem {
+    roleLabel: string;
+    status: 'done' | 'waiting';
+    statusLabel: string;
+}
+
+export interface SidangAkhirExaminerNote {
+    order: number;
+    name: string;
+    tataTulis: string;
+    penguasaanKonsep: string;
+    substansiPenelitian: string;
+}
+
+export interface SidangAkhirStatusData {
+    steps: SidangAkhirStep[];
+    finalScore: string;
+    gradeLetter: string;
+    conclusionLabel: string;
+    conclusionTone: 'passed' | 'revision' | 'failed';
+    canReapply: boolean;
+    revisionBadge: string;
+    revisionSubmitted: boolean;
+    schedule: {
+        dateLabel: string;
+        timeSlot: string;
+        roomName: string;
+    };
+    supervisors: string[];
+    confirmations: SidangAkhirConfirmationItem[];
+    examiners: SidangAkhirExaminerNote[];
+    downloads: Array<{
+        sectionTitle: string;
+        fileName: string;
+        subtitle: string;
+        downloadUrl: string;
+    }>;
+}
+
+export interface YudisiumRegistrationData {
+    submittedAt: string;
+    gitRepoUrl: string;
+    finalThesisFileName: string;
+    finalThesisFileSize: string;
+    repositoryReceiptFileName: string;
+    repositoryReceiptFileSize: string;
+    libraryClearanceFileName: string;
+    libraryClearanceFileSize: string;
+    diplomaBirthCertFileName: string;
+    diplomaBirthCertFileSize: string;
+    graduationPhotoFileName: string;
+    graduationPhotoFileSize: string;
+    financeClearanceFileName: string;
+    financeClearanceFileSize: string;
+}
+
+export interface YudisiumRequirementItem {
+    label: string;
+    met: boolean;
+}
+
+export interface YudisiumBoardMember {
+    role: string;
+    name: string;
+    nip: string;
+    statusLabel: string;
+}
+
+export interface YudisiumStep {
+    number: number;
+    label: string;
+    statusLabel: string;
+    completed: boolean;
+}
+
+export interface YudisiumOfficialDocument {
+    key: string;
+    title: string;
+    badgeLabel: string;
+    badgeTone: 'primary' | 'warning';
+    description: string;
+    meta: string;
+    available: boolean;
+    buttonLabel: string;
+    downloadUrl: string | null;
+}
+
+export interface YudisiumStatusData {
+    steps: YudisiumStep[];
+    graduationStatus: string;
+    predicateLabel: string;
+    yudisiumWave: string;
+    gpa: string;
+    gpaNote: string;
+    totalCredits: string;
+    creditsNote: string;
+    registrationNumber: string;
+    submittedAt: string;
+    studyDuration: string;
+    skNumber: string;
+    ceremony: {
+        monthShort: string;
+        day: string;
+        title: string;
+        location: string;
+        sessionTime: string;
+        togaInfo: string;
+        parentQuota: string;
+        guideUrl: string;
+    };
+    documents: YudisiumOfficialDocument[];
 }
 
 export type ResumeVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
@@ -182,5 +363,282 @@ export type SharedPageProps<T extends Record<string, unknown> = Record<string, u
         user: User | null;
     };
     flash: FlashMessages;
-    stageAccess?: Record<StageSlug, boolean>;
+    stageAccess?: Record<StageSlug, boolean> & { bimbingan?: boolean };
 };
+
+export interface LecturerSummary {
+    name: string;
+    firstName: string;
+    nip: string;
+    initials: string;
+    roleLabel: string;
+    studyProgram: string;
+}
+
+export interface DosenDashboardStats {
+    activeGuidanceCount: number;
+    pendingEvaluationsCount: number;
+    pendingRevisionsCount: number;
+    pendingGuidanceLogsCount: number;
+}
+
+export interface DosenDonutSegment {
+    label: string;
+    count: number;
+    color: string;
+    badgeClass: string;
+}
+
+export interface DosenExamStageLink {
+    key: 'sempro' | 'kelayakan' | 'sidang-akhir';
+    label: string;
+    href: string;
+    total: number;
+    pendingCount: number;
+    revisionCount: number;
+    completedCount: number;
+}
+
+export interface DosenGuidanceQuickLink {
+    nim: string;
+    studentName: string;
+    approvedCount: number;
+    requiredSessions: number;
+    pendingCount: number;
+    hasEvaluation: boolean;
+    href: string;
+}
+
+export interface DosenBerandaCharts {
+    bimbingan: {
+        totalStudents: number;
+        pendingLogsCount: number;
+        students: DosenGuidanceQuickLink[];
+        segments: DosenDonutSegment[];
+    };
+    pengujian: {
+        totalAssignments: number;
+        stageBreakdown: {
+            sempro: number;
+            kelayakan: number;
+            sidangAkhir: number;
+        };
+        stages: DosenExamStageLink[];
+        segments: DosenDonutSegment[];
+    };
+}
+
+export interface DosenUpcomingDefense {
+    id: string;
+    stage: 'Sidang Kelayakan' | 'Sidang Akhir';
+    studentName: string;
+    nim: string;
+    thesisTitle: string;
+    dateLabel: string;
+    timeSlot: string;
+    roomName: string;
+    roleInDefense: string;
+    status: 'pending' | 'awaiting_revision' | 'completed';
+    href: string;
+}
+
+export interface DosenPendingAction {
+    id: string;
+    category: 'Logbook Bimbingan' | 'Seminar Proposal' | 'Sidang Kelayakan' | 'Sidang Akhir';
+    studentName: string;
+    nim: string;
+    actionLabel: string;
+    summary: string;
+    href: string;
+}
+
+export type DosenBimbinganSessionStatus = 'pending' | 'approved' | 'revision';
+
+export interface DosenBimbinganSession {
+    sessionNumber: number;
+    sessionDate: string;
+    studentMaterial: string;
+    lecturerNote: string;
+    status: DosenBimbinganSessionStatus;
+}
+
+export interface DosenD04Evaluation {
+    disciplineScore: number;
+    methodologyScore: number;
+    productQualityScore: number;
+    finalScore: number;
+    weightedContribution: number;
+    note: string;
+    submittedAt: string;
+}
+
+export interface DosenBimbinganStudent {
+    nim: string;
+    studentName: string;
+    studyProgram: string;
+    supervisorRole: string;
+    coSupervisorInfo: string;
+    skNumber: string;
+    defenseDeadline: string;
+    thesisTitle: string;
+    researchField: string;
+    requiredSessions: number;
+    approvedCount: number;
+    pendingCount: number;
+    guidanceCardFileName: string;
+    guidanceCardFileSize: string;
+    sessions: DosenBimbinganSession[];
+    d04Evaluation: DosenD04Evaluation | null;
+}
+
+export type DosenEvaluationStageStatus = 'pending' | 'awaiting_revision' | 'completed';
+
+export interface DosenRevisionSubmission {
+    fileName: string;
+    fileSize: string;
+    uploadedAt: string;
+    studentNote: string;
+    verificationStatus: 'pending' | 'approved' | 'rejected';
+    lecturerFeedback: string;
+}
+
+export interface DosenBoardMemberStatus {
+    order: number;
+    name: string;
+    roleLabel: string;
+    statusLabel: string;
+    isCurrentUser?: boolean;
+}
+
+export interface DosenSemproRubricScores {
+    relevance: number;
+    problemAnalysis: number;
+    literatureGap: number;
+    methodology: number;
+    writingQuality: number;
+}
+
+export type SemproDecision = 'pass_no_revision' | 'pass_with_revision' | 'fail_reapply';
+
+export interface DosenSemproAssignment {
+    nim: string;
+    studentName: string;
+    studyProgram: string;
+    thesisTitle: string;
+    researchField: string;
+    status: DosenEvaluationStageStatus;
+    proposalFileName: string;
+    proposalFileSize: string;
+    turnitinFileName: string;
+    turnitinFileSize: string;
+    examiners: DosenBoardMemberStatus[];
+    scores: DosenSemproRubricScores;
+    finalScore: number;
+    note: string;
+    decision: SemproDecision | null;
+    submittedAt: string | null;
+    revision: DosenRevisionSubmission | null;
+}
+
+export interface DosenKelayakanRubricScores {
+    tataTulis: number;
+    penguasaanKonsep: number;
+    substansiPenelitian: number;
+}
+
+export interface DosenKelayakanNotes {
+    tataTulis: string;
+    penguasaanKonsep: string;
+    substansiPenelitian: string;
+}
+
+export type KelayakanDecision =
+    | 'layak_tanpa_perbaikan'
+    | 'layak_perbaikan_minor'
+    | 'layak_perbaikan_mayor'
+    | 'tidak_layak';
+
+export interface DosenKelayakanAssignment {
+    nim: string;
+    studentName: string;
+    studyProgram: string;
+    thesisTitle: string;
+    researchField: string;
+    status: DosenEvaluationStageStatus;
+    schedule: {
+        dateLabel: string;
+        timeSlot: string;
+        roomName: string;
+    };
+    files: {
+        draftName: string;
+        draftSize: string;
+        turnitinName: string;
+        turnitinSize: string;
+        guidanceCardName: string;
+        guidanceCardSize: string;
+        transcriptName: string;
+        transcriptSize: string;
+    };
+    supervisors: DosenBoardMemberStatus[];
+    examiners: DosenBoardMemberStatus[];
+    scores: DosenKelayakanRubricScores;
+    finalScore: number;
+    notes: DosenKelayakanNotes;
+    decision: KelayakanDecision | null;
+    submittedAt: string | null;
+    revision: DosenRevisionSubmission | null;
+}
+
+export interface DosenSidangAkhirRubricScores {
+    perbaikanIsi: number;
+    penyajian: number;
+    mempertahankan: number;
+    etikaBahasa: number;
+}
+
+export interface DosenSidangAkhirNotes {
+    tataTulis: string;
+    penguasaanKonsep: string;
+    substansiPenelitian: string;
+}
+
+export type SidangAkhirDecision =
+    | 'lulus_tanpa_perbaikan'
+    | 'lulus_dengan_perbaikan'
+    | 'tidak_lulus';
+
+export interface DosenSidangAkhirAssignment {
+    nim: string;
+    studentName: string;
+    studyProgram: string;
+    thesisTitle: string;
+    researchField: string;
+    status: DosenEvaluationStageStatus;
+    schedule: {
+        dateLabel: string;
+        timeSlot: string;
+        roomName: string;
+    };
+    files: {
+        thesisName: string;
+        thesisSize: string;
+        turnitinName: string;
+        turnitinSize: string;
+        ptesolName: string;
+        ptesolSize: string;
+        competencyName: string;
+        competencySize: string;
+    };
+    supervisors: DosenBoardMemberStatus[];
+    examiners: DosenBoardMemberStatus[];
+    supervisorScoreAverage: number;
+    scores: DosenSidangAkhirRubricScores;
+    examinerScoreAverage: number;
+    integratedFinalScore: number;
+    gradeLetter: string;
+    notes: DosenSidangAkhirNotes;
+    decision: SidangAkhirDecision | null;
+    submittedAt: string | null;
+    revision: DosenRevisionSubmission | null;
+}

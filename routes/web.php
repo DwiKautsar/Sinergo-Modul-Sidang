@@ -1,9 +1,17 @@
 <?php
 
+use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
+use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
+use App\Http\Controllers\Dosen\SeminarProposalController as DosenSeminarProposalController;
+use App\Http\Controllers\Dosen\SidangAkhirController as DosenSidangAkhirController;
+use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakanController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
+use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
 use App\Http\Controllers\Mahasiswa\SeminarProposalController;
+use App\Http\Controllers\Mahasiswa\SidangAkhirController;
 use App\Http\Controllers\Mahasiswa\SidangKelayakanController;
+use App\Http\Controllers\Mahasiswa\YudisiumController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'beranda'])
@@ -15,6 +23,12 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::get('/jadwal-sidang', [DashboardController::class, 'jadwalSidang'])
         ->name('jadwal-sidang');
+
+    Route::get('/bimbingan', [BimbinganController::class, 'index'])
+        ->name('bimbingan.index');
+
+    Route::post('/bimbingan', [BimbinganController::class, 'store'])
+        ->name('bimbingan.store');
 
     Route::post('/resume-kehadiran', [AttendanceResumeController::class, 'store'])
         ->name('resume.store');
@@ -28,6 +42,9 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
     Route::post('/seminar-proposal', [SeminarProposalController::class, 'store'])
         ->name('sempro.store');
 
+    Route::post('/seminar-proposal/perbaikan', [SeminarProposalController::class, 'storeRevision'])
+        ->name('sempro.revision.store');
+
     Route::get('/seminar-proposal/dokumen/{type}', [SeminarProposalController::class, 'downloadDocument'])
         ->name('sempro.download');
 
@@ -37,6 +54,101 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
     Route::post('/sidang-kelayakan', [SidangKelayakanController::class, 'store'])
         ->name('kelayakan.store');
 
+    Route::post('/sidang-kelayakan/perbaikan', [SidangKelayakanController::class, 'storeRevision'])
+        ->name('kelayakan.revision.store');
+
     Route::get('/sidang-kelayakan/dokumen/{type}', [SidangKelayakanController::class, 'downloadDocument'])
         ->name('kelayakan.document');
+
+    Route::get('/sidang-akhir', [SidangAkhirController::class, 'index'])
+        ->name('sidang-akhir.index');
+
+    Route::post('/sidang-akhir', [SidangAkhirController::class, 'store'])
+        ->name('sidang-akhir.store');
+
+    Route::post('/sidang-akhir/perbaikan', [SidangAkhirController::class, 'storeRevision'])
+        ->name('sidang-akhir.revision.store');
+
+    Route::post('/sidang-akhir/ajukan-konfirmasi', [SidangAkhirController::class, 'submitRevisionConfirmation'])
+        ->name('sidang-akhir.confirm-revision');
+
+    Route::get('/sidang-akhir/dokumen/{type}', [SidangAkhirController::class, 'downloadDocument'])
+        ->name('sidang-akhir.document');
+
+    Route::get('/yudisium', [YudisiumController::class, 'index'])
+        ->name('yudisium.index');
+
+    Route::post('/yudisium', [YudisiumController::class, 'store'])
+        ->name('yudisium.store');
+
+    Route::get('/yudisium/dokumen/{type}', [YudisiumController::class, 'downloadDocument'])
+        ->name('yudisium.document');
+});
+
+Route::redirect('/dosen', '/dosen/beranda');
+
+Route::prefix('dosen')->name('dosen.')->group(function (): void {
+    Route::get('/beranda', [DosenDashboardController::class, 'beranda'])
+        ->name('beranda');
+
+    Route::get('/bimbingan', [DosenBimbinganController::class, 'index'])
+        ->name('bimbingan.index');
+
+    Route::get('/bimbingan/{nim}', [DosenBimbinganController::class, 'show'])
+        ->name('bimbingan.show');
+
+    Route::post('/bimbingan/{nim}/sesi/{sessionNumber}', [DosenBimbinganController::class, 'reviewSession'])
+        ->whereNumber('sessionNumber')
+        ->name('bimbingan.session.review');
+
+    Route::post('/bimbingan/{nim}/nilai-d04', [DosenBimbinganController::class, 'storeEvaluation'])
+        ->name('bimbingan.d04.store');
+
+    Route::get('/bimbingan/{nim}/kartu-bimbingan', [DosenBimbinganController::class, 'downloadCard'])
+        ->name('bimbingan.card.download');
+
+    Route::get('/pengujian/seminar-proposal', [DosenSeminarProposalController::class, 'index'])
+        ->name('pengujian.sempro.index');
+
+    Route::get('/pengujian/seminar-proposal/{nim}', [DosenSeminarProposalController::class, 'show'])
+        ->name('pengujian.sempro.show');
+
+    Route::post('/pengujian/seminar-proposal/{nim}/nilai', [DosenSeminarProposalController::class, 'storeEvaluation'])
+        ->name('pengujian.sempro.store');
+
+    Route::post('/pengujian/seminar-proposal/{nim}/verifikasi-revisi', [DosenSeminarProposalController::class, 'verifyRevision'])
+        ->name('pengujian.sempro.revision.verify');
+
+    Route::get('/pengujian/seminar-proposal/{nim}/dokumen/{type}', [DosenSeminarProposalController::class, 'downloadDocument'])
+        ->name('pengujian.sempro.download');
+
+    Route::get('/pengujian/sidang-kelayakan', [DosenSidangKelayakanController::class, 'index'])
+        ->name('pengujian.kelayakan.index');
+
+    Route::get('/pengujian/sidang-kelayakan/{nim}', [DosenSidangKelayakanController::class, 'show'])
+        ->name('pengujian.kelayakan.show');
+
+    Route::post('/pengujian/sidang-kelayakan/{nim}/nilai', [DosenSidangKelayakanController::class, 'storeEvaluation'])
+        ->name('pengujian.kelayakan.store');
+
+    Route::post('/pengujian/sidang-kelayakan/{nim}/verifikasi-revisi', [DosenSidangKelayakanController::class, 'verifyRevision'])
+        ->name('pengujian.kelayakan.revision.verify');
+
+    Route::get('/pengujian/sidang-kelayakan/{nim}/dokumen/{type}', [DosenSidangKelayakanController::class, 'downloadDocument'])
+        ->name('pengujian.kelayakan.download');
+
+    Route::get('/pengujian/sidang-akhir', [DosenSidangAkhirController::class, 'index'])
+        ->name('pengujian.akhir.index');
+
+    Route::get('/pengujian/sidang-akhir/{nim}', [DosenSidangAkhirController::class, 'show'])
+        ->name('pengujian.akhir.show');
+
+    Route::post('/pengujian/sidang-akhir/{nim}/nilai', [DosenSidangAkhirController::class, 'storeEvaluation'])
+        ->name('pengujian.akhir.store');
+
+    Route::post('/pengujian/sidang-akhir/{nim}/verifikasi-revisi', [DosenSidangAkhirController::class, 'verifyRevision'])
+        ->name('pengujian.akhir.revision.verify');
+
+    Route::get('/pengujian/sidang-akhir/{nim}/dokumen/{type}', [DosenSidangAkhirController::class, 'downloadDocument'])
+        ->name('pengujian.akhir.download');
 });

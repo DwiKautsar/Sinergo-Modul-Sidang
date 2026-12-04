@@ -1,0 +1,75 @@
+<?php
+
+namespace Tests\Feature\Dosen;
+
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class DosenBimbinganTest extends TestCase
+{
+    public function test_dosen_bimbingan_list_and_empty_state_render_correctly(): void
+    {
+        $response = $this->get('/dosen/bimbingan');
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Dosen/Bimbingan/Index')
+            ->has('students', 3)
+            ->where('isEmptyState', false)
+        );
+
+        $emptyResponse = $this->get('/dosen/bimbingan?empty=1');
+        $emptyResponse->assertStatus(200);
+        $emptyResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Dosen/Bimbingan/Index')
+            ->has('students', 0)
+            ->where('isEmptyState', true)
+        );
+    }
+
+    public function test_dosen_cannot_submit_d04_before_8_sessions_approved_and_succeeds_after_approvals(): void
+    {
+        $blockedResponse = $this->from('/dosen/bimbingan/2300010')->post('/dosen/bimbingan/2300010/nilai-d04', [
+            'discipline_score' => 90,
+            'methodology_score' => 88,
+            'product_quality_score' => 86,
+            'note' => 'Evaluasi awal sebelum 8 sesi.',
+        ]);
+        $blockedResponse->assertRedirect('/dosen/bimbingan/2300010');
+        $blockedResponse->assertSessionHasErrors('sessions');
+
+        foreach ([6, 7, 8] as $sessionNumber) {
+            $approveResponse = $this->post("/dosen/bimbingan/2300010/sesi/{$sessionNumber}", [
+                'decision' => 'approved',
+                'lecturer_note' => "Sesi #{$sessionNumber} telah diverifikasi dan disahkan.",
+            ]);
+            $approveResponse->assertRedirect('/dosen/bimbingan/2300010');
+        }
+
+        $submitResponse = $this->post('/dosen/bimbingan/2300010/nilai-d04', [
+            'discipline_score' => 90,
+            'methodology_score' => 88,
+            'product_quality_score' => 86,
+            'note' => 'Seluruh 8 sesi bimbingan telah tuntas dan kualitas produk memuaskan.',
+        ]);
+        $submitResponse->assertRedirect('/dosen/bimbingan/2300010');
+        $submitResponse->assertSessionHas('success');
+
+        $detailResponse = $this->get('/dosen/bimbingan/2300010');
+        $detailResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Dosen/Bimbingan/Show')
+            ->where('student.approvedCount', 8)
+            ->where('student.d04Evaluation.finalScore', 87.9)
+            ->where('student.d04Evaluation.weightedContribution', 35.16)
+        );
+    }
+
+    public function test_dosen_can_download_kartu_bimbingan_for_assigned_student(): void
+    {
+        $okResponse = $this->get('/dosen/bimbingan/2300010/kartu-bimbingan');
+        $okResponse->assertStatus(200);
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Bagas_Kartu_Bimbingan.rtf"');
+
+        $missingResponse = $this->get('/dosen/bimbingan/9999999/kartu-bimbingan');
+        $missingResponse->assertStatus(404);
+    }
+}

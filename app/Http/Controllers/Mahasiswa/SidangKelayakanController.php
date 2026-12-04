@@ -19,52 +19,60 @@ class SidangKelayakanController extends Controller
         $student = DashboardController::resolveStudentSummary($request);
         $semproRegistration = $request->session()->get('sempro_registration');
         $semproCompleted = $semproRegistration !== null;
+        $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
         $registration = $request->session()->get('kelayakan_registration');
+        $revisionSubmission = $request->session()->get('kelayakan_revision');
 
         $requestedView = $request->query('tab');
         $initialView = ($requestedView === 'status' || ($requestedView !== 'form' && $registration !== null))
             ? 'status'
             : 'form';
 
+        $supervisors = array_map(
+            fn (array $sup): string => $sup['name'],
+            $guidanceSummary['supervisors']
+        );
+
         return Inertia::render('Mahasiswa/SidangKelayakan/Index', [
             'student' => $student,
             'semproCompleted' => $semproCompleted,
             'semproTitle' => is_array($semproRegistration) ? ($semproRegistration['title'] ?? null) : null,
+            'guidanceSummary' => $guidanceSummary,
+            'supervisors' => $supervisors,
             'registration' => $registration,
+            'revisionSubmission' => $revisionSubmission,
             'initialView' => $initialView,
             'requirements' => [
-                ['label' => 'Sempro lulus', 'met' => $semproCompleted],
-                ['label' => 'SK pembimbing terbit', 'met' => true],
-                ['label' => 'Bimbingan P1 8/8', 'met' => true],
-                ['label' => 'Bimbingan P2 8/8', 'met' => true],
-                ['label' => 'Periode dibuka', 'met' => true],
+                ['label' => 'Periode Pendaftaran dibuka', 'met' => true],
+                ['label' => 'Seminar Proposal lulus', 'met' => $semproCompleted],
+                [
+                    'label' => sprintf('Bimbingan Pembimbing 1: %d dari %d', $guidanceSummary['p1Count'], $guidanceSummary['requiredCount']),
+                    'met' => $guidanceSummary['p1Count'] >= $guidanceSummary['requiredCount'],
+                ],
+                [
+                    'label' => sprintf('Bimbingan Pembimbing 2: %d dari %d', $guidanceSummary['p2Count'], $guidanceSummary['requiredCount']),
+                    'met' => $guidanceSummary['p2Count'] >= $guidanceSummary['requiredCount'],
+                ],
             ],
             'statusData' => [
                 'steps' => [
                     ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'state' => 'completed'],
                     ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Selesai', 'state' => 'completed'],
                     ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 4, 'label' => 'Jadwal ditetapkan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 5, 'label' => 'Pelaksanaan dan Penilaian', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 6, 'label' => 'Hasil dan revisi', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 7, 'label' => 'Perbaikan', 'statusLabel' => 'Sedang Berjalan', 'state' => 'current'],
-                    ['number' => 8, 'label' => 'Konfirmasi Pembimbing', 'statusLabel' => 'Belum', 'state' => 'pending'],
-                    ['number' => 9, 'label' => 'Konfirmasi Penguji', 'statusLabel' => 'Belum', 'state' => 'pending'],
+                    ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                    ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
                 ],
-                'finalScore' => '78,5',
-                'conclusionLabel' => 'Layak dengan Perbaikan Minor',
-                'conclusionTone' => 'revision',
+                'finalScore' => '85,3',
+                'conclusionLabel' => 'Layak dengan perbaikan kecil/minor',
+                'conclusionTone' => 'passed',
                 'canReapply' => false,
                 'schedule' => [
-                    'dateLabel' => 'Kamis, 19 Juni 2025',
-                    'timeSlot' => '09:00 - 10:30 WIB (90 Menit)',
-                    'roomName' => 'Ruang Sidang 1 (Gd. C Lt. 2)',
+                    'dateLabel' => 'Senin, 12 Mei 2025',
+                    'timeSlot' => '08:30 - 10:00 WIB',
+                    'roomName' => 'Ruang Sidang 1 (Gd. C lt. 2)',
                     'mode' => 'Tatap Muka (Offline)',
                 ],
-                'supervisors' => [
-                    'Dr. Budi Santoso, M.Kom.',
-                    'Siti Aminah, S.T., M.T.',
-                ],
+                'supervisors' => $supervisors,
                 'examiners' => [
                     [
                         'order' => 1,
@@ -90,10 +98,22 @@ class SidangKelayakanController extends Controller
                 ],
                 'downloads' => [
                     [
-                        'sectionTitle' => 'Form Catatan Perbaikan Sidang Kelayakan',
-                        'fileName' => 'Form_Catatan_Perbaikan_Sidang_Kelayakan.rtf',
-                        'subtitle' => 'Dokumen resmi catatan perbaikan 3 penguji',
-                        'downloadUrl' => '/mahasiswa/sidang-kelayakan/dokumen/form-revisi',
+                        'sectionTitle' => 'Hasil Revisi Penguji 1',
+                        'fileName' => 'Revisi_Kelayakan_Penguji_1.rtf',
+                        'subtitle' => '1.1 MB · Laporan resmi',
+                        'downloadUrl' => '/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-1',
+                    ],
+                    [
+                        'sectionTitle' => 'Hasil Revisi Penguji 2',
+                        'fileName' => 'Revisi_Kelayakan_Penguji_2.rtf',
+                        'subtitle' => '1.1 MB · Laporan resmi',
+                        'downloadUrl' => '/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-2',
+                    ],
+                    [
+                        'sectionTitle' => 'Hasil Revisi Penguji 3',
+                        'fileName' => 'Revisi_Kelayakan_Penguji_3.rtf',
+                        'subtitle' => '1.1 MB · Laporan resmi',
+                        'downloadUrl' => '/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-3',
                     ],
                 ],
             ],
@@ -108,29 +128,36 @@ class SidangKelayakanController extends Controller
             ]);
         }
 
+        $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
+        if (! $guidanceSummary['isRequirementMet']) {
+            throw ValidationException::withMessages([
+                'bimbingan' => 'Minimal 8 sesi bimbingan bersama Pembimbing 1 dan Pembimbing 2 wajib dipenuhi.',
+            ]);
+        }
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'min:10', 'max:255'],
             'draft_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
             'turnitin_file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
-            'guidance_card_file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
             'transcript_file' => ['required', 'file', 'mimes:pdf', 'max:5120'],
+            'guidance_card_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ], [
             'title.required' => 'Judul skripsi wajib diisi.',
             'title.min' => 'Judul skripsi minimal 10 karakter.',
-            'draft_file.required' => 'Softfile Draft Skripsi & Persetujuan Pembimbing (PDF) wajib diunggah.',
-            'draft_file.mimes' => 'Draft Skripsi harus berformat PDF.',
-            'turnitin_file.required' => 'Laporan Turnitin Skripsi (< 20%) wajib diunggah.',
+            'draft_file.required' => 'Softfile Skripsi (PDF) wajib diunggah.',
+            'draft_file.mimes' => 'Softfile Skripsi harus berformat PDF.',
+            'turnitin_file.required' => 'Laporan Turnitin (PDF) wajib diunggah.',
             'turnitin_file.mimes' => 'Laporan Turnitin harus berformat PDF.',
-            'guidance_card_file.required' => 'Scan Kartu Bimbingan (min. 8x P1 & 8x P2) wajib diunggah.',
-            'guidance_card_file.mimes' => 'Scan Kartu Bimbingan harus berformat PDF.',
-            'transcript_file.required' => 'Softfile Transkrip Nilai SIAK (PDF) wajib diunggah.',
+            'transcript_file.required' => 'Transkrip Nilai SIAK (PDF) wajib diunggah.',
             'transcript_file.mimes' => 'Transkrip Nilai harus berformat PDF.',
+            'guidance_card_file.required' => 'Scan Kartu Bimbingan Lengkap wajib diunggah.',
+            'guidance_card_file.mimes' => 'Scan Kartu Bimbingan harus berformat PDF, JPG, JPEG, atau PNG.',
         ]);
 
         $draftFile = $request->file('draft_file');
         $turnitinFile = $request->file('turnitin_file');
-        $guidanceCardFile = $request->file('guidance_card_file');
         $transcriptFile = $request->file('transcript_file');
+        $guidanceCardFile = $request->file('guidance_card_file');
 
         $draftPath = Storage::disk('local')->putFileAs(
             'kelayakan',
@@ -142,15 +169,15 @@ class SidangKelayakanController extends Controller
             $turnitinFile,
             Str::uuid()->toString().'.'.($turnitinFile->extension() ?: 'pdf')
         );
-        $guidanceCardPath = Storage::disk('local')->putFileAs(
-            'kelayakan',
-            $guidanceCardFile,
-            Str::uuid()->toString().'.'.($guidanceCardFile->extension() ?: 'pdf')
-        );
         $transcriptPath = Storage::disk('local')->putFileAs(
             'kelayakan',
             $transcriptFile,
             Str::uuid()->toString().'.'.($transcriptFile->extension() ?: 'pdf')
+        );
+        $guidanceCardPath = Storage::disk('local')->putFileAs(
+            'kelayakan',
+            $guidanceCardFile,
+            Str::uuid()->toString().'.'.($guidanceCardFile->extension() ?: 'pdf')
         );
 
         $request->session()->put('kelayakan_registration', [
@@ -175,12 +202,64 @@ class SidangKelayakanController extends Controller
             ->with('success', 'Pendaftaran Sidang Kelayakan berhasil dikirim.');
     }
 
+    public function storeRevision(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
+        ], [
+            'revision_file.required' => 'File perbaikan skripsi (PDF) wajib diunggah.',
+            'revision_file.mimes' => 'File perbaikan skripsi harus berformat PDF.',
+        ]);
+
+        $revisionFile = $request->file('revision_file');
+        $revisionPath = Storage::disk('local')->putFileAs(
+            'kelayakan/revisions',
+            $revisionFile,
+            Str::uuid()->toString().'.'.($revisionFile->extension() ?: 'pdf')
+        );
+
+        $request->session()->put('kelayakan_revision', [
+            'fileName' => $revisionFile->getClientOriginalName(),
+            'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
+            'submittedAt' => now()->format('d M Y, H:i').' WIB',
+            'filePath' => $revisionPath,
+        ]);
+
+        return redirect()
+            ->route('mahasiswa.kelayakan.index', ['tab' => 'status'])
+            ->with('success', 'Berkas perbaikan skripsi Sidang Kelayakan berhasil dikirim.');
+    }
+
     public function downloadDocument(Request $request, string $type): HttpResponse
     {
-        if ($type !== 'form-revisi') {
+        $contentMap = [
+            'revisi-penguji-1' => [
+                'filename' => 'Revisi_Kelayakan_Penguji_1.rtf',
+                'heading' => 'FORM CATATAN PERBAIKAN SIDANG KELAYAKAN - PENGUJI 1',
+                'body' => 'Tata Tulis: Perbaiki penomoran tabel Bab III. Penguasaan Konsep: Pertegas landasan teori pengujian. Substansi: Tambahkan batasan skenario uji.',
+            ],
+            'revisi-penguji-2' => [
+                'filename' => 'Revisi_Kelayakan_Penguji_2.rtf',
+                'heading' => 'FORM CATATAN PERBAIKAN SIDANG KELAYAKAN - PENGUJI 2',
+                'body' => 'Tata Tulis: Konsistensi istilah asing. Penguasaan Konsep: Alur data jelas. Substansi: Perjelas metrik evaluasi performa.',
+            ],
+            'revisi-penguji-3' => [
+                'filename' => 'Revisi_Kelayakan_Penguji_3.rtf',
+                'heading' => 'FORM CATATAN PERBAIKAN SIDANG KELAYAKAN - PENGUJI 3',
+                'body' => 'Tata Tulis: Rapikan resolusi diagram alir. Penguasaan Konsep: Baik. Substansi: Lampirkan instrumen validasi pengguna.',
+            ],
+            'form-revisi' => [
+                'filename' => 'Form_Catatan_Perbaikan_Sidang_Kelayakan.rtf',
+                'heading' => 'REKAP CATATAN PERBAIKAN SIDANG KELAYAKAN (3 PENGUJI)',
+                'body' => 'Meliputi aspek Tata Tulis, Penguasaan Konsep/Teori Dasar, dan Substansi Penelitian.',
+            ],
+        ];
+
+        if (! array_key_exists($type, $contentMap)) {
             abort(404);
         }
 
+        $doc = $contentMap[$type];
         $student = DashboardController::resolveStudentSummary($request);
         $registration = $request->session()->get('kelayakan_registration');
         $title = is_array($registration) && isset($registration['title'])
@@ -195,28 +274,21 @@ class SidangKelayakanController extends Controller
 {\\rtf1\\ansi\\deff0
 {\\fonttbl{\\f0 Times New Roman;}}
 \\fs24
-\\qc\\b FORM CATATAN PERBAIKAN SIDANG KELAYAKAN\\b0\\par
+\\qc\\b {$doc['heading']}\\b0\\par
 \\qc Program Studi Rekayasa Perangkat Lunak - UPI Kampus Cibiru\\par
 \\par
 \\ql Nama  : {$safeName}\\par
 NIM   : {$safeNim}\\par
 Judul : {$safeTitle}\\par
 \\par
-\\b Aspek Tata Tulis:\\b0\\par
-- Perbaiki penomoran tabel pada Bab III dan sesuaikan format sitasi daftar pustaka dengan pedoman terbaru.\\par
-- Konsistensi istilah teknis bahasa asing perlu dimiringkan di seluruh naskah Bab I hingga Bab III.\\par
-\\par
-\\b Aspek Penguasaan Konsep/Teori Dasar:\\b0\\par
-- Pertegas kembali landasan teori pemilihan metode pengujian pada Bab II dan Bab III.\\par
-\\par
-\\b Aspek Substansi Penelitian:\\b0\\par
-- Tambahkan batasan skenario uji pada metodologi dan perjelas metrik evaluasi performa implementasi.\\par
+\\b Catatan:\\b0\\par
+{$doc['body']}\\par
 }
 RTF;
 
         return response($rtf, 200, [
             'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="Form_Catatan_Perbaikan_Sidang_Kelayakan.rtf"',
+            'Content-Disposition' => 'attachment; filename="'.$doc['filename'].'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

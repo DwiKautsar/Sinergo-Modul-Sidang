@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
 use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
@@ -86,4 +87,20 @@ Route::redirect('/dosen', '/dosen/beranda');
 Route::prefix('dosen')->name('dosen.')->group(function (): void {
     Route::get('/beranda', [DosenDashboardController::class, 'beranda'])
         ->name('beranda');
+
+    Route::get('/bimbingan', [DosenBimbinganController::class, 'index'])
+        ->name('bimbingan.index');
+
+    Route::get('/bimbingan/{nim}', [DosenBimbinganController::class, 'show'])
+        ->name('bimbingan.show');
+
+    Route::post('/bimbingan/{nim}/sesi/{sessionNumber}', [DosenBimbinganController::class, 'reviewSession'])
+        ->whereNumber('sessionNumber')
+        ->name('bimbingan.session.review');
+
+    Route::post('/bimbingan/{nim}/nilai-d04', [DosenBimbinganController::class, 'storeEvaluation'])
+        ->name('bimbingan.d04.store');
+
+    Route::get('/bimbingan/{nim}/kartu-bimbingan', [DosenBimbinganController::class, 'downloadCard'])
+        ->name('bimbingan.card.download');
 });

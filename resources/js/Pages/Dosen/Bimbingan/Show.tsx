@@ -1,0 +1,493 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    Calendar,
+    CheckCircle2,
+    Clock,
+    Download,
+    FileText,
+    Info,
+    Lock,
+    RotateCcw,
+    Save,
+    X,
+} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import DosenLayout from '@/Layouts/DosenLayout';
+import type {
+    DosenBimbinganSession,
+    DosenBimbinganStudent,
+    LecturerSummary,
+    SharedPageProps,
+} from '@/types';
+
+interface BimbinganShowProps extends SharedPageProps {
+    lecturer: LecturerSummary;
+    student: DosenBimbinganStudent;
+    errors?: Record<string, string>;
+}
+
+const SESSION_BADGES = {
+    approved: {
+        label: 'Disahkan',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    },
+    pending: {
+        label: 'Menunggu Pengesahan',
+        className: 'border-amber-200 bg-amber-50 text-amber-800',
+    },
+    revision: {
+        label: 'Perlu Revisi',
+        className: 'border-rose-200 bg-rose-50 text-rose-700',
+    },
+} as const;
+
+export default function Show({
+    lecturer,
+    student,
+    flash,
+    errors,
+}: BimbinganShowProps) {
+    const [sessionNotes, setSessionNotes] = useState<Record<number, string>>(() => {
+        const initial: Record<number, string> = {};
+        student.sessions.forEach((s) => {
+            initial[s.sessionNumber] = s.lecturerNote;
+        });
+        return initial;
+    });
+    const [d04Open, setD04Open] = useState(false);
+
+    const d04Form = useForm({
+        discipline_score: student.d04Evaluation?.disciplineScore ?? 88,
+        methodology_score: student.d04Evaluation?.methodologyScore ?? 86,
+        product_quality_score: student.d04Evaluation?.productQualityScore ?? 87,
+        note:
+            student.d04Evaluation?.note ??
+            'Mahasiswa menunjukkan kemandirian dan progres implementasi skripsi yang konsisten sepanjang sesi bimbingan.',
+    });
+
+    const isD04Unlocked = student.approvedCount >= student.requiredSessions;
+
+    const previewD04Final = (
+        Number(d04Form.data.discipline_score || 0) * 0.3 +
+        Number(d04Form.data.methodology_score || 0) * 0.35 +
+        Number(d04Form.data.product_quality_score || 0) * 0.35
+    ).toFixed(2);
+    const previewContribution = (Number(previewD04Final) * 0.4).toFixed(2);
+
+    const handleSessionDecision = (
+        session: DosenBimbinganSession,
+        decision: 'approved' | 'revision',
+    ) => {
+        const noteText =
+            (sessionNotes[session.sessionNumber] ?? session.lecturerNote).trim() ||
+            session.lecturerNote;
+
+        router.post(
+            `/dosen/bimbingan/${student.nim}/sesi/${session.sessionNumber}`,
+            {
+                decision,
+                lecturer_note: noteText,
+            },
+            { preserveScroll: true },
+        );
+    };
+
+    const handleSubmitD04 = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        d04Form.post(`/dosen/bimbingan/${student.nim}/nilai-d04`, {
+            preserveScroll: true,
+            onSuccess: () => setD04Open(false),
+        });
+    };
+
+    return (
+        <DosenLayout activeMenu="bimbingan" lecturer={lecturer} canvasClassName="bg-brand-canvas">
+            <Head title={`Logbook Bimbingan — ${student.studentName}`} />
+
+            <div className="space-y-6">
+                <div>
+                    <Link
+                        href="/dosen/bimbingan"
+                        className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-primary transition hover:underline"
+                    >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Kembali ke Daftar Bimbingan</span>
+                    </Link>
+
+                    <h1 className="mt-3 font-display text-[26px] font-bold tracking-[-0.02em] text-brand-sidebar sm:text-[30px]">
+                        Bimbingan Saya
+                    </h1>
+                    <p className="mt-1 text-[13px] text-[#5c6a84]">
+                        Kelola pembimbingan pasca-Seminar Proposal hingga Sidang Akhir, verifikasi berkas naskah, dan pengesahan sesi logbook mahasiswa bimbingan Anda.
+                    </p>
+                </div>
+
+                {flash.success && (
+                    <div className="rounded-[14px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-[12px] font-semibold text-emerald-800">
+                        {flash.success}
+                    </div>
+                )}
+
+                {errors?.sessions && (
+                    <div className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-semibold text-rose-700">
+                        {errors.sessions}
+                    </div>
+                )}
+
+                {/* Banner Kebijakan Pemisahan Logbook */}
+                <div className="flex items-start gap-3 rounded-[16px] border border-[#cde0fc] bg-[#eef5ff] p-4 text-[12px] leading-relaxed text-[#2c446b]">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" />
+                    <p>
+                        <span className="font-bold text-brand-navy">Informasi: </span>
+                        {student.coSupervisorInfo}
+                    </p>
+                </div>
+
+                {/* Kartu Identitas Mahasiswa */}
+                <section className="rounded-[20px] border border-[#dce6fb] bg-white p-5 shadow-[0_8px_22px_rgba(11,42,76,0.04)] sm:p-6">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-md bg-brand-primary px-2.5 py-1 text-[11px] font-bold text-white">
+                                    {student.supervisorRole}
+                                </span>
+                                <span className="text-[12px] font-bold text-brand-navy">
+                                    · NIM {student.nim}
+                                </span>
+                            </div>
+                            <h2 className="mt-2 font-display text-[22px] font-bold text-brand-navy">
+                                {student.studentName}
+                            </h2>
+                            <p className="text-[12px] text-[#6f7a91]">{student.studyProgram}</p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-[#5c6a84]">
+                            <span className="inline-flex items-center gap-1.5">
+                                <Calendar className="h-3.5 w-3.5 text-brand-primary" />
+                                {student.skNumber}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <Clock className="h-3.5 w-3.5 text-brand-primary" />
+                                Tenggat Sidang: {student.defenseDeadline}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="mt-4 rounded-[14px] border border-[#dce6fb] bg-brand-card-soft p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#5c6a84]">
+                            JUDUL NASKAH SKRIPSI
+                        </p>
+                        <p className="mt-1 text-[14px] font-bold leading-snug text-brand-navy">
+                            &ldquo;{student.thesisTitle}&rdquo;
+                        </p>
+                    </div>
+                </section>
+
+                {/* Daftar Sesi Bimbingan */}
+                <section className="overflow-hidden rounded-[20px] border border-[#d9e5fa] bg-white shadow-[0_8px_22px_rgba(11,42,76,0.04)]">
+                    <div className="flex flex-col gap-2 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                        <div>
+                            <h2 className="font-display text-[17px] font-bold text-brand-navy">
+                                Daftar Sesi Bimbingan
+                            </h2>
+                            <p className="mt-0.5 text-[12px] text-[#6f7a91]">
+                                Tinjau rangkuman materi mahasiswa, sesuaikan catatan bimbingan, lalu klik <span className="font-semibold text-brand-navy">Sahkan Sesi</span>.
+                            </p>
+                        </div>
+                        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#d6e4fb] bg-[#f4f8ff] px-3 py-1 text-[11px] font-bold text-brand-primary">
+                            {student.approvedCount}/{student.requiredSessions} Sesi Disahkan
+                        </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[820px] text-left">
+                            <thead>
+                                <tr className="bg-[#96d2f5] text-[11px] font-bold uppercase tracking-[0.06em] text-[#082442]">
+                                    <th className="w-12 px-4 py-3.5 text-center">No</th>
+                                    <th className="w-32 px-4 py-3.5">Tanggal</th>
+                                    <th className="px-4 py-3.5">Materi Bimbingan (Mahasiswa)</th>
+                                    <th className="w-[260px] px-4 py-3.5">Saran / Catatan Dosen</th>
+                                    <th className="w-48 px-5 py-3.5 text-right">Status &amp; Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#e6eefc] text-[12px]">
+                                {student.sessions.map((session) => {
+                                    const badge = SESSION_BADGES[session.status];
+                                    return (
+                                        <tr key={session.sessionNumber} className="align-top hover:bg-[#f9fbff]">
+                                            <td className="px-4 py-4 text-center font-bold text-brand-navy">
+                                                {session.sessionNumber}
+                                            </td>
+                                            <td className="px-4 py-4 font-semibold text-[#14213d] whitespace-nowrap">
+                                                {session.sessionDate}
+                                            </td>
+                                            <td className="px-4 py-4 leading-relaxed text-[#2c3c5c]">
+                                                {session.studentMaterial}
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                {session.status === 'approved' ? (
+                                                    <p className="italic leading-relaxed text-[#4f5d78]">
+                                                        &ldquo;{session.lecturerNote}&rdquo;
+                                                    </p>
+                                                ) : (
+                                                    <textarea
+                                                        rows={2}
+                                                        value={sessionNotes[session.sessionNumber] ?? ''}
+                                                        onChange={(e) =>
+                                                            setSessionNotes((prev) => ({
+                                                                ...prev,
+                                                                [session.sessionNumber]: e.target.value,
+                                                            }))
+                                                        }
+                                                        aria-label={`Catatan sesi ${session.sessionNumber}`}
+                                                        className="w-full rounded-lg border border-[#cad8f5] bg-white px-2.5 py-1.5 text-[11px] text-brand-navy focus:border-brand-primary focus:outline-none"
+                                                    />
+                                                )}
+                                            </td>
+                                            <td className="px-5 py-4 text-right">
+                                                <span
+                                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${badge.className}`}
+                                                >
+                                                    {session.status === 'approved' ? (
+                                                        <CheckCircle2 className="h-3 w-3" />
+                                                    ) : (
+                                                        <Clock className="h-3 w-3" />
+                                                    )}
+                                                    <span>{badge.label}</span>
+                                                </span>
+
+                                                {session.status !== 'approved' && (
+                                                    <div className="mt-2 flex justify-end gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSessionDecision(session, 'revision')}
+                                                            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50"
+                                                        >
+                                                            <RotateCcw className="h-3 w-3" />
+                                                            <span>Revisi</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSessionDecision(session, 'approved')}
+                                                            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[#2b9b71] px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-emerald-700"
+                                                        >
+                                                            <CheckCircle2 className="h-3 w-3" />
+                                                            <span>Sahkan Sesi</span>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {/* Kartu Bimbingan Download */}
+                <section className="rounded-[18px] border border-[#dce6fb] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.03)]">
+                    <p className="text-[13px] font-bold text-brand-navy">
+                        Periksa Kartu Bimbingan
+                    </p>
+                    <div className="mt-3 flex flex-col gap-3 rounded-[14px] border border-dashed border-[#c7daf8] bg-brand-card-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dce9ff] text-brand-primary">
+                                <FileText className="h-5 w-5" />
+                            </div>
+                            <div>
+                                <p className="text-[13px] font-bold text-brand-navy">
+                                    {student.guidanceCardFileName}
+                                </p>
+                                <p className="text-[11px] text-[#6f7a91]">
+                                    {student.guidanceCardFileSize}
+                                </p>
+                            </div>
+                        </div>
+
+                        <a
+                            href={`/dosen/bimbingan/${student.nim}/kartu-bimbingan`}
+                            className="inline-flex min-h-[38px] w-fit items-center gap-1.5 rounded-xl border border-[#cfdcf4] bg-white px-3.5 py-2 text-[12px] font-semibold text-brand-navy transition hover:bg-slate-50"
+                        >
+                            <Download className="h-4 w-4 text-brand-primary" />
+                            <span>Unduh Kartu</span>
+                        </a>
+                    </div>
+                </section>
+
+                {/* Penilaian Akhir Pembimbing (Form D-04) */}
+                <section className="rounded-[20px] border border-[#dce6fb] bg-white p-5 shadow-[0_8px_22px_rgba(11,42,76,0.04)] sm:p-6">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                            <h2 className="font-display text-[17px] font-bold text-brand-navy">
+                                Penilaian Akhir Pembimbing (Form D-04)
+                            </h2>
+                            <p className="mt-1 text-[12px] leading-relaxed text-[#5c6a84]">
+                                Penilaian bimbingan berkontribusi 40% pada penentuan kelulusan Sidang Akhir Skripsi mahasiswa. Form penilaian dapat diisi setelah minimal {student.requiredSessions} sesi bimbingan disahkan.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <span
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
+                                isD04Unlocked
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                    : 'border-[#c8daf8] bg-[#f4f8ff] text-brand-navy'
+                            }`}
+                        >
+                            {isD04Unlocked ? (
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                            ) : (
+                                <Lock className="h-3.5 w-3.5" />
+                            )}
+                            <span>
+                                Progres Sesi: {student.approvedCount}/{student.requiredSessions}{' '}
+                                {isD04Unlocked
+                                    ? '(Memenuhi Syarat Minimal 8 Sesi)'
+                                    : '(Belum Memenuhi Syarat Minimal 8 Sesi)'}
+                            </span>
+                        </span>
+
+                        {student.d04Evaluation && (
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand-primary/20 bg-[#eef3ff] px-3 py-1.5 text-[11px] font-bold text-brand-primary">
+                                Nilai D-04: {student.d04Evaluation.finalScore} (Kontribusi 40%: {student.d04Evaluation.weightedContribution})
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="mt-4">
+                        <button
+                            type="button"
+                            disabled={!isD04Unlocked}
+                            onClick={() => setD04Open((prev) => !prev)}
+                            className={`inline-flex min-h-[42px] items-center gap-2 rounded-[10px] px-4 py-2 text-[12px] font-semibold transition ${
+                                isD04Unlocked
+                                    ? 'border border-brand-primary bg-brand-primary text-white hover:bg-brand-sidebar'
+                                    : 'cursor-not-allowed border border-[#cfdcf4] bg-slate-100 text-[#8b98b1]'
+                            }`}
+                        >
+                            <FileText className="h-4 w-4" />
+                            <span>
+                                {student.d04Evaluation
+                                    ? 'Lihat / Perbarui Form Nilai Pembimbing (D-04)'
+                                    : 'Buka Form Nilai Pembimbing (D-04)'}
+                            </span>
+                        </button>
+                    </div>
+
+                    {/* Panel Form Nilai D-04 */}
+                    {d04Open && isD04Unlocked && (
+                        <form
+                            onSubmit={handleSubmitD04}
+                            className="mt-6 space-y-4 rounded-[16px] border border-[#cfe0fa] bg-[#f8faff] p-5"
+                        >
+                            <div className="flex items-center justify-between border-b border-[#e0eafc] pb-3">
+                                <div>
+                                    <h3 className="font-display text-[15px] font-bold text-brand-navy">
+                                        Input Form Nilai Pembimbing (D-04)
+                                    </h3>
+                                    <p className="text-[11px] text-[#6f7a91]">
+                                        Rentang nilai setiap komponen 0–100.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setD04Open(false)}
+                                    className="rounded-lg p-1.5 text-slate-500 hover:bg-white"
+                                    aria-label="Tutup form D-04"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                <label className="block rounded-xl border border-[#dce6fb] bg-white p-3.5">
+                                    <span className="text-[11px] font-bold text-brand-navy">
+                                        1. Kedisiplinan &amp; Proses (30%)
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={100}
+                                        value={d04Form.data.discipline_score}
+                                        onChange={(e) =>
+                                            d04Form.setData('discipline_score', Number(e.target.value))
+                                        }
+                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy focus:border-brand-primary focus:outline-none"
+                                    />
+                                </label>
+
+                                <label className="block rounded-xl border border-[#dce6fb] bg-white p-3.5">
+                                    <span className="text-[11px] font-bold text-brand-navy">
+                                        2. Penguasaan Metodologi (35%)
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={100}
+                                        value={d04Form.data.methodology_score}
+                                        onChange={(e) =>
+                                            d04Form.setData('methodology_score', Number(e.target.value))
+                                        }
+                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy focus:border-brand-primary focus:outline-none"
+                                    />
+                                </label>
+
+                                <label className="block rounded-xl border border-[#dce6fb] bg-white p-3.5">
+                                    <span className="text-[11px] font-bold text-brand-navy">
+                                        3. Kualitas Naskah &amp; Produk (35%)
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={100}
+                                        value={d04Form.data.product_quality_score}
+                                        onChange={(e) =>
+                                            d04Form.setData('product_quality_score', Number(e.target.value))
+                                        }
+                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy focus:border-brand-primary focus:outline-none"
+                                    />
+                                </label>
+                            </div>
+
+                            <label className="block">
+                                <span className="text-[12px] font-bold text-brand-navy">
+                                    Catatan Evaluasi Pembimbing (D-04)
+                                </span>
+                                <textarea
+                                    rows={3}
+                                    value={d04Form.data.note}
+                                    onChange={(e) => d04Form.setData('note', e.target.value)}
+                                    className="mt-1.5 w-full rounded-xl border border-[#cfdcf4] bg-white p-3 text-[12px] text-brand-navy focus:border-brand-primary focus:outline-none"
+                                />
+                            </label>
+
+                            <div className="flex flex-col gap-3 border-t border-[#e0eafc] pt-3 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="text-[12px] font-semibold text-brand-navy">
+                                    Akumulasi Nilai D-04:{' '}
+                                    <span className="font-display text-[16px] font-bold text-brand-primary">
+                                        {previewD04Final}
+                                    </span>{' '}
+                                    <span className="text-[#6f7a91]">
+                                        (Kontribusi 40% Sidang Akhir: {previewContribution})
+                                    </span>
+                                </p>
+
+                                <button
+                                    type="submit"
+                                    disabled={d04Form.processing}
+                                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] bg-[#2b9b71] px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                                >
+                                    <Save className="h-4 w-4" />
+                                    <span>Simpan Nilai Pembimbing (D-04)</span>
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                </section>
+            </div>
+        </DosenLayout>
+    );
+}

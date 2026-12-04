@@ -251,9 +251,10 @@ class ExampleTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/SidangKelayakan/Index')
             ->has('student')
-            ->has('requirements', 5)
-            ->has('statusData.steps', 9)
+            ->has('requirements', 4)
+            ->has('statusData.steps', 5)
             ->has('statusData.examiners', 3)
+            ->has('statusData.downloads', 3)
             ->where('semproCompleted', false)
         );
     }
@@ -272,6 +273,26 @@ class ExampleTest extends TestCase
 
         $response->assertRedirect('/mahasiswa/sidang-kelayakan');
         $response->assertSessionHasErrors('sempro');
+        $this->assertCount(0, Storage::disk('local')->files('kelayakan'));
+    }
+
+    public function test_sidang_kelayakan_requires_8_guidance_sessions(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->withSession([
+            'sempro_registration' => ['title' => 'Sistem Informasi Sidang'],
+            'guidance_sessions_override' => [],
+        ])->from('/mahasiswa/sidang-kelayakan')->post('/mahasiswa/sidang-kelayakan', [
+            'title' => 'Rancang Bangun Sistem Informasi Pengelolaan Sidang Tugas Akhir RPL',
+            'draft_file' => UploadedFile::fake()->create('draft.pdf', 1024, 'application/pdf'),
+            'turnitin_file' => UploadedFile::fake()->create('turnitin.pdf', 512, 'application/pdf'),
+            'guidance_card_file' => UploadedFile::fake()->create('kartu-bimbingan.pdf', 512, 'application/pdf'),
+            'transcript_file' => UploadedFile::fake()->create('transkrip.pdf', 256, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/sidang-kelayakan');
+        $response->assertSessionHasErrors('bimbingan');
         $this->assertCount(0, Storage::disk('local')->files('kelayakan'));
     }
 
@@ -306,11 +327,24 @@ class ExampleTest extends TestCase
         );
     }
 
+    public function test_sidang_kelayakan_revision_upload(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->post('/mahasiswa/sidang-kelayakan/perbaikan', [
+            'revision_file' => UploadedFile::fake()->create('Skripsi_fiks.pdf', 1024, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/sidang-kelayakan?tab=status');
+        $response->assertSessionHas('success');
+        $this->assertCount(1, Storage::disk('local')->files('kelayakan/revisions'));
+    }
+
     public function test_sidang_kelayakan_document_download_enforces_allowlist(): void
     {
-        $okResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/form-revisi');
+        $okResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-1');
         $okResponse->assertStatus(200);
-        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Form_Catatan_Perbaikan_Sidang_Kelayakan.rtf"');
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Revisi_Kelayakan_Penguji_1.rtf"');
 
         $badResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/invalid-file');
         $badResponse->assertStatus(404);

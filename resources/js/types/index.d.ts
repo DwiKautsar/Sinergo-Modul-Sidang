@@ -111,6 +111,12 @@ export interface KelayakanRegistrationData {
     transcriptFileSize: string;
 }
 
+export interface KelayakanRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
+}
+
 export interface KelayakanRequirementItem {
     label: string;
     met: boolean;

@@ -47,6 +47,9 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
     Route::post('/sidang-kelayakan', [SidangKelayakanController::class, 'store'])
         ->name('kelayakan.store');
 
+    Route::post('/sidang-kelayakan/perbaikan', [SidangKelayakanController::class, 'storeRevision'])
+        ->name('kelayakan.revision.store');
+
     Route::get('/sidang-kelayakan/dokumen/{type}', [SidangKelayakanController::class, 'downloadDocument'])
         ->name('kelayakan.document');
 });

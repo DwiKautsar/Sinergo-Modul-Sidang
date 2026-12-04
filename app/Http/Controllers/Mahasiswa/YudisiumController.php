@@ -43,12 +43,9 @@ class YudisiumController extends Controller
             'registration' => $registration,
             'initialView' => $initialView,
             'requirements' => [
-                ['label' => 'Sidang Akhir lulus', 'met' => $sidangAkhirCompleted],
-                ['label' => 'Bebas Tunggakan Finansial', 'met' => true],
-                ['label' => 'Pengesahan Naskah Selesai', 'met' => $sidangAkhirCompleted],
                 ['label' => 'Periode Pendaftaran dibuka', 'met' => true],
-                ['label' => 'Bebas Perpustakaan dan Repositori', 'met' => true],
-                ['label' => 'Pengisian Data Alumni dan SKPI', 'met' => true],
+                ['label' => 'Sidang Akhir lulus', 'met' => $sidangAkhirCompleted],
+                ['label' => 'Konfirmasi Penguji dan Pembimbing', 'met' => $sidangAkhirCompleted],
             ],
             'thesisSummary' => [
                 'title' => $thesisTitle,
@@ -66,10 +63,9 @@ class YudisiumController extends Controller
                 'steps' => [
                     ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'completed' => true],
                     ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 3, 'label' => 'Verifikasi Fakultas dan Prodi', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 4, 'label' => 'Rapat Pleno Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 5, 'label' => 'SK Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 6, 'label' => 'Ujian dan Wisuda', 'statusLabel' => 'Selesai', 'completed' => true],
+                    ['number' => 3, 'label' => 'Rapat Pleno Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
+                    ['number' => 4, 'label' => 'SK Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
+                    ['number' => 5, 'label' => 'Ujian dan Wisuda', 'statusLabel' => 'Selesai', 'completed' => true],
                 ],
                 'graduationStatus' => 'Lulus Sidang & Yudisium Sah',
                 'predicateLabel' => 'Dengan Pujian (Cum Laude)',

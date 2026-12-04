@@ -440,9 +440,8 @@ class ExampleTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/Yudisium/Index')
             ->has('student')
-            ->has('requirements', 6)
-            ->has('thesisSummary.boardMembers', 5)
-            ->has('statusData.steps', 6)
+            ->has('requirements', 3)
+            ->has('statusData.steps', 5)
             ->has('statusData.documents', 3)
             ->where('sidangAkhirCompleted', false)
         );

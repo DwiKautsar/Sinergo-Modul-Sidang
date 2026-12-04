@@ -67,6 +67,37 @@ export interface SemproStatusData {
     downloads: SemproDownloadItem[];
 }
 
+export interface SemproRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
+}
+
+export interface GuidanceSessionItem {
+    id: string;
+    supervisorSlot: 1 | 2;
+    supervisorName: string;
+    sessionDate: string;
+    topic: string;
+    notes: string;
+    status: string;
+}
+
+export interface GuidanceSupervisorOption {
+    slot: 1 | 2;
+    label: string;
+    name: string;
+}
+
+export interface GuidanceSummary {
+    p1Count: number;
+    p2Count: number;
+    requiredCount: number;
+    isRequirementMet: boolean;
+    supervisors: GuidanceSupervisorOption[];
+    sessions: GuidanceSessionItem[];
+}
+
 export interface KelayakanRegistrationData {
     title: string;
     submittedAt: string;
@@ -78,6 +109,12 @@ export interface KelayakanRegistrationData {
     guidanceCardFileSize: string;
     transcriptFileName: string;
     transcriptFileSize: string;
+}
+
+export interface KelayakanRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
 }
 
 export interface KelayakanRequirementItem {
@@ -129,12 +166,16 @@ export interface SidangAkhirRegistrationData {
     draftFileSize: string;
     turnitinFileName: string;
     turnitinFileSize: string;
-    siasFileName: string;
-    siasFileSize: string;
     ptesolFileName: string;
     ptesolFileSize: string;
     competencyFileName: string;
     competencyFileSize: string;
+}
+
+export interface SidangAkhirRevisionData {
+    fileName: string;
+    fileSize: string;
+    submittedAt: string;
 }
 
 export interface SidangAkhirRequirementItem {
@@ -177,6 +218,7 @@ export interface SidangAkhirStatusData {
         timeSlot: string;
         roomName: string;
     };
+    supervisors: string[];
     confirmations: SidangAkhirConfirmationItem[];
     examiners: SidangAkhirExaminerNote[];
     downloads: Array<{
@@ -321,5 +363,5 @@ export type SharedPageProps<T extends Record<string, unknown> = Record<string, u
         user: User | null;
     };
     flash: FlashMessages;
-    stageAccess?: Record<StageSlug, boolean>;
+    stageAccess?: Record<StageSlug, boolean> & { bimbingan?: boolean };
 };

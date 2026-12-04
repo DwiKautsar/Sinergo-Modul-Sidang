@@ -20,7 +20,14 @@ class SidangAkhirController extends Controller
         $kelayakanRegistration = $request->session()->get('kelayakan_registration');
         $semproRegistration = $request->session()->get('sempro_registration');
         $registration = $request->session()->get('sidang_akhir_registration');
+        $revisionSubmission = $request->session()->get('sidang_akhir_revision');
         $revisionSubmitted = (bool) $request->session()->get('sidang_akhir_revision_submitted', false);
+        $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
+
+        $supervisors = array_map(
+            fn (array $sup): string => $sup['name'],
+            $guidanceSummary['supervisors']
+        );
 
         $kelayakanCompleted = $kelayakanRegistration !== null;
         $requestedView = $request->query('tab');
@@ -41,31 +48,24 @@ class SidangAkhirController extends Controller
             'student' => $student,
             'kelayakanCompleted' => $kelayakanCompleted,
             'prefilledTitle' => $prefilledTitle,
-            'supervisors' => [
-                'Dr. Budi Santoso, M.Kom.',
-                'Siti Aminah, S.T., M.T.',
-            ],
+            'supervisors' => $supervisors,
             'registration' => $registration,
+            'revisionSubmission' => $revisionSubmission,
             'initialView' => $initialView,
             'requirements' => [
-                ['label' => 'Sidang Kelayakan lulus', 'met' => $kelayakanCompleted],
                 ['label' => 'Periode Pendaftaran dibuka', 'met' => true],
-                ['label' => 'Konfirmasi Pembimbing Selesai', 'met' => $kelayakanCompleted],
-                ['label' => 'Konfirmasi Penguji Selesai', 'met' => $kelayakanCompleted],
+                ['label' => 'Sidang Kelayakan lulus', 'met' => $kelayakanCompleted],
+                ['label' => 'Konfirmasi Penguji dan Pembimbing', 'met' => $kelayakanCompleted],
             ],
             'statusData' => [
                 'steps' => [
                     ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'state' => 'completed'],
                     ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Selesai', 'state' => 'completed'],
                     ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 4, 'label' => 'Jadwal ditetapkan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 5, 'label' => 'Pelaksanaan dan Penilaian', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 6, 'label' => 'Hasil dan revisi', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 7, 'label' => 'Perbaikan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 8, 'label' => 'Konfirmasi Pembimbing', 'statusLabel' => 'Menunggu', 'state' => 'current'],
-                    ['number' => 9, 'label' => 'Konfirmasi Penguji', 'statusLabel' => 'Belum', 'state' => 'pending'],
+                    ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                    ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
                 ],
-                'finalScore' => '89,2',
+                'finalScore' => '85,3',
                 'gradeLetter' => 'A-',
                 'conclusionLabel' => 'Lulus dengan perbaikan kecil/minor',
                 'conclusionTone' => 'passed',
@@ -73,10 +73,11 @@ class SidangAkhirController extends Controller
                 'revisionBadge' => $revisionSubmitted ? 'Konfirmasi perbaikan diajukan' : 'Revisi minor, sisa 9 hari',
                 'revisionSubmitted' => $revisionSubmitted,
                 'schedule' => [
-                    'dateLabel' => 'Kamis, 15 Mei 2025',
-                    'timeSlot' => '09.00 – 10.30 WIB',
-                    'roomName' => 'Ruang Sidang 204 · Gedung A',
+                    'dateLabel' => 'Senin, 12 Juni 2025',
+                    'timeSlot' => '08:30 - 10:00 WIB',
+                    'roomName' => 'Ruang Sidang 1 (Gd. C lt. 2)',
                 ],
+                'supervisors' => $supervisors,
                 'confirmations' => [
                     ['roleLabel' => 'Pembimbing 1', 'status' => 'done', 'statusLabel' => 'Selesai'],
                     ['roleLabel' => 'Pembimbing 2', 'status' => 'waiting', 'statusLabel' => 'Menunggu'],
@@ -105,15 +106,27 @@ class SidangAkhirController extends Controller
                         'name' => 'Nama Dosen 3',
                         'tataTulis' => 'Struktur penulisan rapi, hanya perlu merapikan resolusi diagram alir agar lebih terbaca.',
                         'penguasaanKonsep' => 'Cukup menguasai konsep dasar rekayasa perangkat lunak yang diterapkan pada rancangan sistem.',
-                        'substansiPenelitian' => 'Lampirkan contoh instrumen validasi pengguna secara ringkas pada bagian lampiran proposal.',
+                        'substansiPenelitian' => 'Lampirkan contoh instrumen validasi pengguna secara ringkas pada bagian lampiran skripsi.',
                     ],
                 ],
                 'downloads' => [
                     [
-                        'sectionTitle' => 'Form Catatan Perbaikan Sidang Akhir',
-                        'fileName' => 'Form_Catatan_Perbaikan_Sidang_Akhir.rtf',
-                        'subtitle' => 'Dokumen resmi catatan perbaikan 3 penguji',
-                        'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/form-revisi',
+                        'sectionTitle' => 'Hasil Revisi Penguji 1',
+                        'fileName' => 'Revisi_Sidang_Akhir_Penguji_1.rtf',
+                        'subtitle' => '1.1 MB · Laporan resmi',
+                        'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-1',
+                    ],
+                    [
+                        'sectionTitle' => 'Hasil Revisi Penguji 2',
+                        'fileName' => 'Revisi_Sidang_Akhir_Penguji_2.rtf',
+                        'subtitle' => '1.1 MB · Laporan resmi',
+                        'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-2',
+                    ],
+                    [
+                        'sectionTitle' => 'Hasil Revisi Penguji 3',
+                        'fileName' => 'Revisi_Sidang_Akhir_Penguji_3.rtf',
+                        'subtitle' => '1.1 MB · Laporan resmi',
+                        'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-3',
                     ],
                 ],
             ],
@@ -132,9 +145,8 @@ class SidangAkhirController extends Controller
             'title' => ['required', 'string', 'min:10', 'max:255'],
             'draft_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
             'turnitin_file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
-            'sias_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'ptesol_file' => ['required', 'file', 'mimes:pdf', 'max:5120'],
-            'competency_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'competency_file' => ['required', 'file', 'mimes:pdf', 'max:5120'],
         ], [
             'title.required' => 'Judul skripsi wajib diisi.',
             'title.min' => 'Judul skripsi minimal 10 karakter.',
@@ -142,17 +154,14 @@ class SidangAkhirController extends Controller
             'draft_file.mimes' => 'Softfile Skripsi harus berformat PDF.',
             'turnitin_file.required' => 'Laporan Turnitin (PDF) wajib diunggah.',
             'turnitin_file.mimes' => 'Laporan Turnitin harus berformat PDF.',
-            'sias_file.required' => 'Screenshot Pendaftaran SIAS wajib diunggah.',
-            'sias_file.mimes' => 'Screenshot SIAS harus berformat PDF, JPG, JPEG, atau PNG.',
-            'ptesol_file.required' => 'Sertifikat PTESOL/TOEFL (PDF) wajib diunggah.',
-            'ptesol_file.mimes' => 'Sertifikat PTESOL/TOEFL harus berformat PDF.',
-            'competency_file.required' => 'Sertifikat Kompetensi wajib diunggah.',
-            'competency_file.mimes' => 'Sertifikat Kompetensi harus berformat PDF, JPG, JPEG, atau PNG.',
+            'ptesol_file.required' => 'Sertifikat TOEFL atau PTESOL (PDF) wajib diunggah.',
+            'ptesol_file.mimes' => 'Sertifikat TOEFL atau PTESOL harus berformat PDF.',
+            'competency_file.required' => 'Sertifikat Kompetensi (PDF) wajib diunggah.',
+            'competency_file.mimes' => 'Sertifikat Kompetensi harus berformat PDF.',
         ]);
 
         $draftFile = $request->file('draft_file');
         $turnitinFile = $request->file('turnitin_file');
-        $siasFile = $request->file('sias_file');
         $ptesolFile = $request->file('ptesol_file');
         $competencyFile = $request->file('competency_file');
 
@@ -165,11 +174,6 @@ class SidangAkhirController extends Controller
             'sidang-akhir',
             $turnitinFile,
             Str::uuid()->toString().'.'.($turnitinFile->extension() ?: 'pdf')
-        );
-        $siasPath = Storage::disk('local')->putFileAs(
-            'sidang-akhir',
-            $siasFile,
-            Str::uuid()->toString().'.'.($siasFile->extension() ?: 'pdf')
         );
         $ptesolPath = Storage::disk('local')->putFileAs(
             'sidang-akhir',
@@ -191,9 +195,6 @@ class SidangAkhirController extends Controller
             'turnitinFileName' => $turnitinFile->getClientOriginalName(),
             'turnitinFileSize' => $this->formatBytes((int) $turnitinFile->getSize()),
             'turnitinPath' => $turnitinPath,
-            'siasFileName' => $siasFile->getClientOriginalName(),
-            'siasFileSize' => $this->formatBytes((int) $siasFile->getSize()),
-            'siasPath' => $siasPath,
             'ptesolFileName' => $ptesolFile->getClientOriginalName(),
             'ptesolFileSize' => $this->formatBytes((int) $ptesolFile->getSize()),
             'ptesolPath' => $ptesolPath,
@@ -207,6 +208,34 @@ class SidangAkhirController extends Controller
             ->with('success', 'Pendaftaran Sidang Akhir berhasil dikirim.');
     }
 
+    public function storeRevision(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
+        ], [
+            'revision_file.required' => 'File perbaikan skripsi (PDF) wajib diunggah.',
+            'revision_file.mimes' => 'File perbaikan skripsi harus berformat PDF.',
+        ]);
+
+        $revisionFile = $request->file('revision_file');
+        $revisionPath = Storage::disk('local')->putFileAs(
+            'sidang-akhir/revisions',
+            $revisionFile,
+            Str::uuid()->toString().'.'.($revisionFile->extension() ?: 'pdf')
+        );
+
+        $request->session()->put('sidang_akhir_revision', [
+            'fileName' => $revisionFile->getClientOriginalName(),
+            'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
+            'submittedAt' => now()->format('d M Y, H:i').' WIB',
+            'filePath' => $revisionPath,
+        ]);
+
+        return redirect()
+            ->route('mahasiswa.sidang-akhir.index', ['tab' => 'status'])
+            ->with('success', 'Berkas perbaikan skripsi Sidang Akhir berhasil dikirim.');
+    }
+
     public function submitRevisionConfirmation(Request $request): RedirectResponse
     {
         $request->session()->put('sidang_akhir_revision_submitted', true);
@@ -218,10 +247,34 @@ class SidangAkhirController extends Controller
 
     public function downloadDocument(Request $request, string $type): HttpResponse
     {
-        if ($type !== 'form-revisi') {
+        $contentMap = [
+            'revisi-penguji-1' => [
+                'filename' => 'Revisi_Sidang_Akhir_Penguji_1.rtf',
+                'heading' => 'FORM CATATAN PERBAIKAN SIDANG AKHIR - PENGUJI 1',
+                'body' => 'Tata Tulis: Perbaiki penomoran tabel Bab III. Penguasaan Konsep: Pertegas landasan teori pengujian. Substansi: Tambahkan batasan skenario uji.',
+            ],
+            'revisi-penguji-2' => [
+                'filename' => 'Revisi_Sidang_Akhir_Penguji_2.rtf',
+                'heading' => 'FORM CATATAN PERBAIKAN SIDANG AKHIR - PENGUJI 2',
+                'body' => 'Tata Tulis: Konsistensi istilah asing. Penguasaan Konsep: Alur data jelas. Substansi: Perjelas metrik evaluasi performa.',
+            ],
+            'revisi-penguji-3' => [
+                'filename' => 'Revisi_Sidang_Akhir_Penguji_3.rtf',
+                'heading' => 'FORM CATATAN PERBAIKAN SIDANG AKHIR - PENGUJI 3',
+                'body' => 'Tata Tulis: Rapikan resolusi diagram alir. Penguasaan Konsep: Baik. Substansi: Lampirkan instrumen validasi pengguna.',
+            ],
+            'form-revisi' => [
+                'filename' => 'Form_Catatan_Perbaikan_Sidang_Akhir.rtf',
+                'heading' => 'REKAP CATATAN PERBAIKAN SIDANG AKHIR (3 PENGUJI)',
+                'body' => 'Meliputi aspek Tata Tulis, Penguasaan Konsep/Teori Dasar, dan Substansi Penelitian.',
+            ],
+        ];
+
+        if (! array_key_exists($type, $contentMap)) {
             abort(404);
         }
 
+        $doc = $contentMap[$type];
         $student = DashboardController::resolveStudentSummary($request);
         $registration = $request->session()->get('sidang_akhir_registration');
         $title = is_array($registration) && isset($registration['title'])
@@ -236,28 +289,21 @@ class SidangAkhirController extends Controller
 {\\rtf1\\ansi\\deff0
 {\\fonttbl{\\f0 Times New Roman;}}
 \\fs24
-\\qc\\b FORM CATATAN PERBAIKAN SIDANG AKHIR\\b0\\par
+\\qc\\b {$doc['heading']}\\b0\\par
 \\qc Program Studi Rekayasa Perangkat Lunak - UPI Kampus Cibiru\\par
 \\par
 \\ql Nama  : {$safeName}\\par
 NIM   : {$safeNim}\\par
 Judul : {$safeTitle}\\par
 \\par
-\\b Aspek Tata Tulis:\\b0\\par
-- Perbaiki penomoran tabel pada Bab III dan sesuaikan format sitasi daftar pustaka dengan pedoman terbaru.\\par
-- Konsistensi istilah teknis bahasa asing perlu dimiringkan di seluruh naskah Bab I hingga Bab III.\\par
-\\par
-\\b Aspek Penguasaan Konsep/Teori Dasar:\\b0\\par
-- Pertegas kembali landasan teori pemilihan metode pengujian pada Bab II dan Bab III.\\par
-\\par
-\\b Aspek Substansi Penelitian:\\b0\\par
-- Tambahkan batasan skenario uji pada metodologi dan perjelas metrik evaluasi performa implementasi.\\par
+\\b Catatan:\\b0\\par
+{$doc['body']}\\par
 }
 RTF;
 
         return response($rtf, 200, [
             'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="Form_Catatan_Perbaikan_Sidang_Akhir.rtf"',
+            'Content-Disposition' => 'attachment; filename="'.$doc['filename'].'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

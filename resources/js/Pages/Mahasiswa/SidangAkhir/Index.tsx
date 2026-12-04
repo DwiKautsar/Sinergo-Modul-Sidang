@@ -1,15 +1,12 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import {
     AlertCircle,
     Calendar,
     CheckCircle2,
     Clock,
     MapPin,
-    PencilLine,
     RotateCcw,
-    Send,
     User,
-    Users,
 } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
@@ -17,6 +14,7 @@ import type {
     SharedPageProps,
     SidangAkhirRegistrationData,
     SidangAkhirRequirementItem,
+    SidangAkhirRevisionData,
     SidangAkhirStatusData,
     StudentSummary,
 } from '@/types';
@@ -27,6 +25,7 @@ interface SidangAkhirProps extends SharedPageProps {
     prefilledTitle: string;
     supervisors: string[];
     registration: SidangAkhirRegistrationData | null;
+    revisionSubmission: SidangAkhirRevisionData | null;
     requirements: SidangAkhirRequirementItem[];
     statusData: SidangAkhirStatusData;
     initialView: 'form' | 'status';
@@ -45,32 +44,37 @@ export default function SidangAkhirIndex({
     prefilledTitle,
     supervisors,
     registration,
+    revisionSubmission,
     requirements,
     statusData,
     initialView,
     flash,
 }: SidangAkhirProps) {
     const [activeView, setActiveView] = useState<'form' | 'status'>(initialView);
-    const [confirmingRevision, setConfirmingRevision] = useState(false);
+    const [statusPhase, setStatusPhase] = useState<'schedule' | 'result' | 'failed'>('schedule');
 
     const { data, setData, post, processing, progress, errors, clearErrors } = useForm<{
         title: string;
         draft_file: File | null;
         turnitin_file: File | null;
-        sias_file: File | null;
         ptesol_file: File | null;
         competency_file: File | null;
     }>({
         title: registration?.title ?? prefilledTitle,
         draft_file: null,
         turnitin_file: null,
-        sias_file: null,
         ptesol_file: null,
         competency_file: null,
     });
 
+    const revisionForm = useForm<{
+        revision_file: File | null;
+    }>({
+        revision_file: null,
+    });
+
     const handleFilePick = (
-        field: 'draft_file' | 'turnitin_file' | 'sias_file' | 'ptesol_file' | 'competency_file',
+        field: 'draft_file' | 'turnitin_file' | 'ptesol_file' | 'competency_file',
         event: ChangeEvent<HTMLInputElement>,
     ) => {
         clearErrors(field);
@@ -85,38 +89,31 @@ export default function SidangAkhirIndex({
             preserveScroll: true,
             onSuccess: () => {
                 setActiveView('status');
+                setStatusPhase('schedule');
             },
         });
     };
 
-    const handleRequestConfirmation = () => {
-        router.post(
-            '/mahasiswa/sidang-akhir/ajukan-konfirmasi',
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setConfirmingRevision(true),
-                onFinish: () => setConfirmingRevision(false),
-            },
-        );
+    const handleRevisionSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        revisionForm.post('/mahasiswa/sidang-akhir/perbaikan', {
+            forceFormData: true,
+            preserveScroll: true,
+        });
     };
 
-    const allRequirementsMet = requirements.every((item) => item.met);
     const kelayakanError = (errors as Record<string, string | undefined>).kelayakan;
-
-    const conclusionBadgeClass =
-        statusData.conclusionTone === 'passed'
-            ? 'bg-[#1bb354] text-white'
-            : statusData.conclusionTone === 'revision'
-              ? 'bg-amber-500 text-white'
-              : 'bg-[#b3261e] text-white';
+    const displayedTitle =
+        registration?.title ??
+        prefilledTitle ??
+        'Judul Skripsi Contoh: Rancang Bangun Sistem Informasi Manajemen Tugas Akhir Berbasis Web';
 
     return (
-        <MahasiswaLayout activeMenu="pendaftaran" student={student} canvasClassName="bg-white">
+        <MahasiswaLayout activeMenu="pendaftaran" student={student} canvasClassName="bg-brand-canvas">
             <Head title="Sidang Akhir" />
 
             <div className="space-y-7">
-                {/* Breadcrumb & Page Header */}
+                {/* Breadcrumb & Header (seragam dengan Sempro & Kelayakan) */}
                 <div className="space-y-5 border-b border-brand-sky pb-6 pt-2">
                     <Link
                         href="/mahasiswa/beranda"
@@ -130,19 +127,12 @@ export default function SidangAkhirIndex({
                         <span>Kembali ke Beranda</span>
                     </Link>
 
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h1 className="font-display text-[28px] font-semibold leading-tight text-brand-primary sm:text-[32px]">
-                                {activeView === 'form'
-                                    ? 'Pendaftaran Sidang Akhir'
-                                    : 'Status Sidang Akhir'}
-                            </h1>
-                            <p className="mt-1.5 text-[15px] text-brand-navy">
-                                Pantau kemajuan status dan setiap perbaikan
-                            </p>
-                        </div>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <h1 className="font-display text-[28px] font-semibold leading-tight text-brand-primary sm:text-[32px]">
+                            Sidang Akhir
+                        </h1>
 
-                        <div className="inline-flex self-start rounded-[10px] border border-brand-sky bg-[#f2f7ff] p-1 shadow-2xs">
+                        <div className="inline-flex self-start rounded-[10px] border border-brand-sky bg-white p-1 shadow-2xs">
                             <button
                                 type="button"
                                 onClick={() => setActiveView('form')}
@@ -194,117 +184,61 @@ export default function SidangAkhirIndex({
                     </div>
                 )}
 
+                {/* Shared Top Cards: Data Mahasiswa (left) + Syarat Pendaftaran (right) */}
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                    <section className="rounded-[12px] border border-brand-sky bg-[#f2f7ff] px-6 py-5 lg:col-span-7">
+                        <h2 className="font-display text-[20px] font-semibold leading-snug text-brand-primary">
+                            Data Mahasiswa
+                        </h2>
+
+                        <dl className="mt-4 grid grid-cols-[120px_1fr] gap-y-2.5 text-[14px] text-brand-navy sm:grid-cols-[140px_1fr] sm:text-[15px]">
+                            <dt className="font-medium">NIM</dt>
+                            <dd className="font-medium">: {student.nim}</dd>
+
+                            <dt className="font-medium">Nama</dt>
+                            <dd className="font-medium">: {student.name}</dd>
+
+                            <dt className="font-medium">Fakultas</dt>
+                            <dd className="font-medium">: {student.faculty}</dd>
+
+                            <dt className="font-medium">Program Studi</dt>
+                            <dd className="font-medium">: {student.studyProgram}</dd>
+                        </dl>
+                    </section>
+
+                    <section className="rounded-[12px] border border-brand-sky-border bg-brand-card px-6 py-5 shadow-2xs lg:col-span-5">
+                        <h2 className="font-display text-[20px] font-medium leading-snug text-brand-primary">
+                            Syarat Pendaftaran
+                        </h2>
+
+                        <ul className="mt-4 space-y-2.5 text-[14px] text-brand-navy sm:text-[15px]">
+                            {requirements.map((item) => (
+                                <li key={item.label} className="flex items-center gap-2.5">
+                                    {item.met ? (
+                                        <img
+                                            src="/images/figma/icons/check-circle-green.svg"
+                                            alt=""
+                                            className="shrink-0"
+                                        />
+                                    ) : (
+                                        <AlertCircle className="h-[17px] w-[17px] shrink-0 text-amber-600" />
+                                    )}
+                                    <span>{item.label}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                </div>
+
                 {activeView === 'form' ? (
                     <form onSubmit={handleSubmit} className="space-y-6">
-                        {/* Card 1: Syarat Pendaftaran */}
-                        <section className="rounded-[12px] border border-brand-sky-border bg-brand-card p-6 shadow-2xs">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <h2 className="font-display text-[20px] font-semibold text-brand-primary">
-                                    Syarat Pendaftaran
-                                </h2>
+                        <p className="text-[15px] text-brand-navy">
+                            Lengkapi pengisian berkas dibawah ini untuk mendaftar sidang Sidang Akhir
+                        </p>
 
-                                {allRequirementsMet ? (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1bb354] px-3.5 py-1 text-[12px] font-semibold text-white">
-                                        <img
-                                            src="/images/figma/icons/check-white.svg"
-                                            alt=""
-                                            className="h-3.5 w-3.5 shrink-0"
-                                        />
-                                        <span>Semua Terpenuhi</span>
-                                    </span>
-                                ) : (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3.5 py-1 text-[12px] font-semibold text-white">
-                                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                        <span>Menunggu Kelayakan</span>
-                                    </span>
-                                )}
-                            </div>
-
-                            <ul className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                                {requirements.map((item) => (
-                                    <li
-                                        key={item.label}
-                                        className="flex items-center gap-2.5 text-[14px] text-brand-navy sm:text-[15px]"
-                                    >
-                                        {item.met ? (
-                                            <img
-                                                src="/images/figma/icons/check-circle-green.svg"
-                                                alt=""
-                                                className="shrink-0"
-                                            />
-                                        ) : (
-                                            <AlertCircle className="h-[17px] w-[17px] shrink-0 text-amber-600" />
-                                        )}
-                                        <span>{item.label}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-
-                        {/* Card 2: Data Mahasiswa (5-Column Horizontal Card) */}
-                        <section className="rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6">
-                            <h2 className="font-display text-[20px] font-semibold text-brand-primary">
-                                Data Mahasiswa
-                            </h2>
-
-                            <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                                <div>
-                                    <dt className="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#6f7a91]">
-                                        NIM
-                                    </dt>
-                                    <dd className="mt-1 text-[15px] font-medium text-brand-navy">
-                                        {student.nim}
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt className="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#6f7a91]">
-                                        NAMA
-                                    </dt>
-                                    <dd className="mt-1 text-[15px] font-medium text-brand-navy">
-                                        {student.name}
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt className="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#6f7a91]">
-                                        PROGRAM STUDI
-                                    </dt>
-                                    <dd className="mt-1 text-[15px] font-medium text-brand-navy">
-                                        Rekayasa Perangkat Lunak
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt className="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#6f7a91]">
-                                        ANGKATAN
-                                    </dt>
-                                    <dd className="mt-1 text-[15px] font-medium text-brand-navy">
-                                        2024
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt className="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#6f7a91]">
-                                        STATUS AKADEMIK
-                                    </dt>
-                                    <dd className="mt-1.5">
-                                        <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#1bb354] px-2.5 py-0.5 text-[12px] font-semibold text-white">
-                                            <img
-                                                src="/images/figma/icons/check-white.svg"
-                                                alt=""
-                                                className="h-3 w-3 shrink-0"
-                                            />
-                                            <span>Aktif</span>
-                                        </span>
-                                    </dd>
-                                </div>
-                            </dl>
-                        </section>
-
-                        {/* Card 3: Data Pendaftaran */}
-                        <section className="space-y-5 rounded-[12px] border border-brand-sky-border bg-brand-card p-6 shadow-2xs">
-                            <h2 className="font-display text-[20px] font-semibold text-brand-primary">
+                        {/* Data Pendaftaran (Figma 1575:13242) */}
+                        <section className="space-y-5 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6">
+                            <h2 className="font-display text-[22px] font-semibold text-brand-primary sm:text-[24px]">
                                 Data Pendaftaran
                             </h2>
 
@@ -315,16 +249,16 @@ export default function SidangAkhirIndex({
                                 >
                                     Judul Skripsi <span className="text-brand-primary">*</span>
                                 </label>
-                                <textarea
+                                <input
                                     id="sidang-akhir-title"
-                                    rows={2}
+                                    type="text"
                                     value={data.title}
                                     onChange={(e) => {
                                         clearErrors('title');
                                         setData('title', e.target.value);
                                     }}
                                     placeholder="Masukkan judul akhir skripsi..."
-                                    className="w-full rounded-[8px] border border-brand-sky-border bg-white px-4 py-2.5 text-[15px] text-brand-navy placeholder:text-[#9ca3af] focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                                    className="w-full rounded-[8px] border border-brand-sky bg-[#eff4fc] px-4 py-2.5 text-[15px] text-brand-navy placeholder:text-[#9ca3af] focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                                 />
                                 <p className="text-[13px] font-light text-[#7d8590]">
                                     Terisi otomatis dari SK Pembimbing, dapat disesuaikan apabila terdapat perubahan minor.
@@ -337,22 +271,22 @@ export default function SidangAkhirIndex({
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div className="space-y-1.5">
                                     <p className="text-[13px] font-medium text-brand-navy">Pembimbing 1</p>
-                                    <div className="rounded-[8px] border border-brand-sky-border bg-brand-card-soft px-4 py-2.5 text-[15px] text-brand-navy">
-                                        {supervisors[0] ?? 'Nama Dosen 1'}
+                                    <div className="rounded-[8px] border border-brand-sky bg-brand-card-soft px-4 py-2.5 text-[15px] text-brand-navy">
+                                        {supervisors[0] ?? 'Yulia Retnowati, M.Kom.'}
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <p className="text-[13px] font-medium text-brand-navy">Pembimbing 2</p>
-                                    <div className="rounded-[8px] border border-brand-sky-border bg-brand-card-soft px-4 py-2.5 text-[15px] text-brand-navy">
-                                        {supervisors[1] ?? 'Nama Dosen 2'}
+                                    <div className="rounded-[8px] border border-brand-sky bg-brand-card-soft px-4 py-2.5 text-[15px] text-brand-navy">
+                                        {supervisors[1] ?? 'Siti Aminah, S.T., M.T.'}
                                     </div>
                                 </div>
                             </div>
                         </section>
 
-                        {/* Card 4: Berkas Pendaftaran */}
-                        <section className="space-y-5 rounded-[12px] border border-brand-sky-border bg-brand-card p-6 shadow-2xs">
-                            <h2 className="font-display text-[20px] font-semibold text-brand-navy">
+                        {/* Berkas Pendaftaran: 4 Berkas (Figma 1575:13242) */}
+                        <section className="space-y-5 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6">
+                            <h2 className="font-display text-[22px] font-semibold text-brand-primary sm:text-[24px]">
                                 Berkas Pendaftaran
                             </h2>
 
@@ -392,25 +326,8 @@ export default function SidangAkhirIndex({
                                 />
 
                                 <FileUploadRow
-                                    id="sidang-akhir-sias"
-                                    label="Screenshot Pendaftaran SIAS (PDF / JPG / PNG)"
-                                    required
-                                    accept=".pdf,.jpg,.jpeg,.png"
-                                    iconSrc="/images/figma/icons/file-search.svg"
-                                    file={data.sias_file}
-                                    existingName={registration?.siasFileName}
-                                    existingSubtitle={
-                                        registration
-                                            ? `${registration.siasFileSize} · Bukti pendaftaran SIAS`
-                                            : 'Pilih berkas PDF, JPG, atau PNG (maksimal 5 MB)'
-                                    }
-                                    error={errors.sias_file}
-                                    onChange={(e) => handleFilePick('sias_file', e)}
-                                />
-
-                                <FileUploadRow
                                     id="sidang-akhir-ptesol"
-                                    label="Sertifikat PTESOL atau TOEFL yang diakui UPI (PDF)"
+                                    label="Sertifikat TOEFL atau PTESOL (PDF)"
                                     required
                                     accept=".pdf"
                                     iconSrc="/images/figma/icons/file-doc.svg"
@@ -427,26 +344,25 @@ export default function SidangAkhirIndex({
 
                                 <FileUploadRow
                                     id="sidang-akhir-competency"
-                                    label="Sertifikat Kompetensi"
+                                    label="Sertifikat Kompetensi (PDF)"
                                     required
-                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    accept=".pdf"
                                     iconSrc="/images/figma/icons/file-doc.svg"
                                     file={data.competency_file}
                                     existingName={registration?.competencyFileName}
                                     existingSubtitle={
                                         registration
                                             ? `${registration.competencyFileSize} · Sertifikat kompetensi bidang`
-                                            : 'PDF, JPG, atau PNG, maksimal 5 MB'
+                                            : 'Pilih berkas PDF (maksimal 5 MB)'
                                     }
-                                    helperNote="Baris Disetujui untuk ujian Sidang Kelayakan harus ditandatangani kedua pembimbing."
                                     error={errors.competency_file}
                                     onChange={(e) => handleFilePick('competency_file', e)}
                                 />
                             </div>
                         </section>
 
-                        {/* Card 5: Verifikasi Otomatis Revisi Sidang Kelayakan */}
-                        <section className="flex flex-col gap-3 rounded-[12px] border border-brand-sky-border bg-brand-card p-6 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+                        {/* Indikator Otomatis Revisi Sidang Kelayakan */}
+                        <section className="flex flex-col gap-3 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-start gap-3">
                                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-brand-sky/70">
                                     <img
@@ -456,7 +372,7 @@ export default function SidangAkhirIndex({
                                     />
                                 </div>
                                 <div>
-                                    <h2 className="font-display text-[18px] font-medium text-brand-navy sm:text-[20px]">
+                                    <h2 className="font-display text-[18px] font-semibold text-brand-navy sm:text-[20px]">
                                         Revisi Sidang Kelayakan
                                     </h2>
                                     <p className="mt-0.5 text-[13px] text-[#7d8590]">
@@ -484,7 +400,7 @@ export default function SidangAkhirIndex({
 
                         {progress && (
                             <div className="space-y-1">
-                                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                                <div className="h-2 w-full overflow-hidden rounded-full bg-white">
                                     <div
                                         className="h-full bg-[#1bb354] transition-all"
                                         style={{ width: `${progress.percentage ?? 0}%` }}
@@ -499,14 +415,14 @@ export default function SidangAkhirIndex({
                         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                             <Link
                                 href="/mahasiswa/beranda"
-                                className="inline-flex h-[48px] items-center justify-center rounded-[8px] border border-[#c9d3e6] bg-brand-card px-8 text-[15px] font-medium text-[#7d8590] transition hover:bg-slate-100"
+                                className="inline-flex h-[48px] items-center justify-center rounded-[8px] border border-[#c9d3e6] bg-white px-8 text-[15px] font-medium text-[#7d8590] transition hover:bg-slate-50"
                             >
                                 Batal
                             </Link>
                             <button
                                 type="submit"
                                 disabled={processing || !kelayakanCompleted}
-                                className="inline-flex h-[48px] items-center justify-center rounded-[8px] bg-[#1bb354] px-8 text-[15px] font-medium text-white transition hover:bg-[#179948] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex h-[48px] items-center justify-center rounded-[8px] bg-[#1bb354] px-8 text-[15px] font-medium text-[#f2f7ff] transition hover:bg-[#179948] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {processing ? 'Mengirim...' : 'Kirim Pendaftaran'}
                             </button>
@@ -514,330 +430,384 @@ export default function SidangAkhirIndex({
                     </form>
                 ) : (
                     <div className="space-y-6">
-                        {/* 9-Step Horizontal Tracker */}
-                        <section className="rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-5 sm:p-6">
-                            <div className="overflow-x-auto pb-2">
-                                <div className="grid min-w-[820px] grid-cols-9 gap-2">
-                                    {statusData.steps.map((step, idx) => {
-                                        const isCompleted = step.state === 'completed';
-                                        const isCurrent = step.state === 'current';
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-[15px] text-brand-navy">
+                                Pantau tahapan status sidang akhirmu disini!
+                            </p>
 
-                                        return (
-                                            <div
-                                                key={step.number}
-                                                className="relative flex flex-col items-center text-center"
-                                            >
-                                                {idx < statusData.steps.length - 1 && (
-                                                    <div
-                                                        className={`absolute left-[58%] right-[-42%] top-[20px] h-[2px] ${
-                                                            isCompleted ? 'bg-[#1bb354]' : 'bg-[#bfd8ea]'
-                                                        }`}
-                                                        aria-hidden="true"
-                                                    />
-                                                )}
+                            {/* Pratinjau 2 Fase Status (Fase 1 Jadwal -> Fase 2 Hasil dari Role Dosen) */}
+                            <div className="inline-flex flex-wrap self-start rounded-[8px] border border-brand-sky bg-white p-1 text-[12px] shadow-2xs">
+                                <button
+                                    type="button"
+                                    onClick={() => setStatusPhase('schedule')}
+                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
+                                        statusPhase === 'schedule'
+                                            ? 'bg-brand-primary text-white'
+                                            : 'text-[#6f7a91] hover:text-brand-primary'
+                                    }`}
+                                >
+                                    1. Jadwal Sidang
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setStatusPhase('result')}
+                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
+                                        statusPhase === 'result'
+                                            ? 'bg-[#1bb354] text-white'
+                                            : 'text-[#6f7a91] hover:text-[#1bb354]'
+                                    }`}
+                                >
+                                    2. Hasil &amp; Perbaikan
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setStatusPhase('failed')}
+                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
+                                        statusPhase === 'failed'
+                                            ? 'bg-[#b3261e] text-white'
+                                            : 'text-[#6f7a91] hover:text-[#b3261e]'
+                                    }`}
+                                >
+                                    Tidak Lulus
+                                </button>
+                            </div>
+                        </div>
 
+                        {/* Stepper 5 Tahap Seragam */}
+                        <section className="rounded-[12px] border border-brand-sky bg-white p-6">
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+                                {statusData.steps.map((step, idx) => {
+                                    const completed =
+                                        statusPhase !== 'schedule' || step.number <= 4;
+
+                                    return (
+                                        <div
+                                            key={step.number}
+                                            className="relative flex flex-row items-center gap-3 lg:flex-col lg:text-center"
+                                        >
+                                            {idx < statusData.steps.length - 1 && (
                                                 <div
-                                                    className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[13px] ${
-                                                        isCompleted
-                                                            ? 'bg-[#1bb354] text-white'
-                                                            : isCurrent
-                                                              ? 'border-2 border-brand-navy bg-brand-gold font-bold text-brand-navy'
-                                                              : 'border border-brand-sky bg-white font-medium text-brand-navy'
+                                                    className={`hidden h-[2px] lg:block lg:absolute lg:left-[58%] lg:right-[-42%] lg:top-[20px] ${
+                                                        completed ? 'bg-[#1bb354]' : 'bg-slate-200'
                                                     }`}
-                                                >
-                                                    {isCompleted ? (
-                                                        <img
-                                                            src="/images/figma/icons/check-white.svg"
-                                                            alt=""
-                                                            className="h-4 w-4 shrink-0"
-                                                        />
-                                                    ) : (
-                                                        <span>{step.number}</span>
-                                                    )}
-                                                </div>
+                                                    aria-hidden="true"
+                                                />
+                                            )}
 
-                                                <p className="mt-2.5 text-[12px] font-medium leading-[1.35] text-brand-navy">
+                                            <div
+                                                className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                                                    completed
+                                                        ? 'bg-[#1bb354] text-white'
+                                                        : 'border border-brand-sky bg-[#f2f7ff] text-brand-primary'
+                                                }`}
+                                            >
+                                                {completed ? (
+                                                    <img
+                                                        src="/images/figma/icons/check-white.svg"
+                                                        alt=""
+                                                        className="shrink-0"
+                                                    />
+                                                ) : (
+                                                    <span className="text-[13px] font-semibold">
+                                                        {step.number}
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <div>
+                                                <p className="text-[13px] font-medium text-brand-navy">
                                                     {step.number}. {step.label}
                                                 </p>
-                                                <p
-                                                    className={`mt-1 text-[11px] font-medium ${
-                                                        isCurrent ? 'text-amber-700' : 'text-[#6f7a91]'
-                                                    }`}
-                                                >
-                                                    {step.statusLabel}
+                                                <p className="text-[12px] text-brand-navy/80">
+                                                    {completed ? 'Selesai' : 'Menunggu Pelaksanaan'}
                                                 </p>
                                             </div>
-                                        );
-                                    })}
-                                </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </section>
 
-                        {/* Main 12-Column Grid: Left Column (Jadwal, Perbaikan, Konfirmasi) + Right Column (Hasil) */}
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            {/* Left Column (4 cols) */}
-                            <div className="space-y-6 lg:col-span-4">
-                                {/* Jadwal Card */}
-                                <section className="space-y-4 rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-6 shadow-2xs">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h2 className="font-display text-[22px] font-semibold text-brand-primary">
-                                            Jadwal
-                                        </h2>
-                                        <Calendar className="h-5 w-5 shrink-0 text-brand-primary" />
-                                    </div>
+                        {statusPhase === 'schedule' ? (
+                            /* Fase 1: Jadwal Sidang Full-Width (Figma 1577:13471) */
+                            <section className="space-y-4">
+                                <div className="flex items-center gap-2.5 rounded-[10px] bg-brand-sky px-5 py-3 text-[15px] font-semibold text-brand-navy">
+                                    <Calendar className="h-4 w-4 shrink-0" />
+                                    <span>{statusData.schedule.dateLabel}</span>
+                                </div>
 
-                                    <div className="space-y-3 border-t border-brand-sky-border pt-4 text-[14px] text-brand-navy">
-                                        <div className="flex items-start gap-2.5">
-                                            <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" />
-                                            <div>
-                                                <p className="text-[12px] font-light text-[#6f7a91]">Tanggal</p>
-                                                <p className="font-medium">{statusData.schedule.dateLabel}</p>
-                                            </div>
+                                <div className="space-y-4 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                        <div>
+                                            <p className="text-[12px] font-semibold text-brand-primary">
+                                                NIM {student.nim}
+                                            </p>
+                                            <h2 className="mt-0.5 font-display text-[20px] font-semibold text-brand-navy">
+                                                {student.name}
+                                            </h2>
                                         </div>
 
-                                        <div className="flex items-start gap-2.5">
-                                            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" />
-                                            <div>
-                                                <p className="text-[12px] font-light text-[#6f7a91]">Jam</p>
-                                                <p className="font-medium">{statusData.schedule.timeSlot}</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-start gap-2.5">
-                                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" />
-                                            <div>
-                                                <p className="text-[12px] font-light text-[#6f7a91]">Ruang</p>
-                                                <p className="font-medium">{statusData.schedule.roomName}</p>
-                                            </div>
+                                        <div className="inline-flex flex-wrap items-center gap-3 rounded-[8px] border border-brand-sky bg-white px-4 py-2 text-[13px] font-medium text-brand-navy">
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <Clock className="h-4 w-4 text-brand-primary" />
+                                                {statusData.schedule.timeSlot}
+                                            </span>
+                                            <span className="hidden h-4 w-px bg-brand-sky sm:block" />
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <MapPin className="h-4 w-4 text-brand-primary" />
+                                                {statusData.schedule.roomName}
+                                            </span>
                                         </div>
                                     </div>
 
-                                    <div className="space-y-2 border-t border-brand-sky-border pt-3">
-                                        <p className="text-[13px] font-medium text-brand-navy">
-                                            Tim Penguji
+                                    <div className="rounded-[10px] border border-brand-sky bg-white p-4">
+                                        <p className="text-[12px] font-medium text-[#6f7a91]">
+                                            Judul Skripsi
                                         </p>
-                                        <ul className="space-y-1.5 text-[13px] text-brand-navy">
-                                            {statusData.examiners.map((examiner) => (
-                                                <li
-                                                    key={examiner.order}
-                                                    className="flex items-center gap-2"
-                                                >
-                                                    <Users className="h-3.5 w-3.5 shrink-0 text-brand-primary" />
-                                                    <span>{examiner.name}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
+                                        <p className="mt-1 text-[15px] font-semibold text-brand-navy">
+                                            &ldquo;{displayedTitle}&rdquo;
+                                        </p>
                                     </div>
-                                </section>
 
-                                {/* Perbaikan Card */}
-                                <section className="space-y-4 rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-6 shadow-2xs">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h2 className="font-display text-[22px] font-semibold text-brand-primary">
-                                            Perbaikan
+                                    <div className="grid grid-cols-1 gap-4 pt-1 text-[13px] text-brand-navy md:grid-cols-2">
+                                        <div>
+                                            <p className="font-semibold">Dosen Pembimbing</p>
+                                            <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-brand-navy/90">
+                                                {statusData.supervisors.map((sup, i) => (
+                                                    <li key={i}>Pembimbing {i + 1}: {sup}</li>
+                                                ))}
+                                            </ol>
+                                        </div>
+
+                                        <div>
+                                            <p className="font-semibold">Tim Penguji</p>
+                                            <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-brand-navy/90">
+                                                {statusData.examiners.map((ex) => (
+                                                    <li key={ex.order}>Penguji {ex.order}: {ex.name}</li>
+                                                ))}
+                                            </ol>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        ) : (
+                            /* Fase 2: Hasil, 3 Unduhan Revisi & Perbaikan Skripsi / Daftar Ulang (Figma 1577:13723 & 1577:14083) */
+                            <div className="space-y-6">
+                                <section className="space-y-5 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <h2 className="font-display text-[22px] font-semibold text-brand-primary sm:text-[24px]">
+                                            Hasil
                                         </h2>
-                                        <PencilLine className="h-5 w-5 shrink-0 text-brand-primary" />
+                                        <img
+                                            src="/images/figma/icons/info.svg"
+                                            alt=""
+                                            className="h-4 w-4 shrink-0"
+                                        />
                                     </div>
 
-                                    <div>
-                                        <span
-                                            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium ${
-                                                statusData.revisionSubmitted
-                                                    ? 'bg-[#1bb354] text-white'
-                                                    : 'bg-brand-gold text-brand-navy'
-                                            }`}
-                                        >
-                                            <Clock className="h-3.5 w-3.5 shrink-0" />
-                                            <span>{statusData.revisionBadge}</span>
-                                        </span>
-                                    </div>
+                                    <div className="grid grid-cols-1 gap-4 rounded-[12px] border border-brand-sky bg-[#f7f9ff] p-4 sm:grid-cols-12 sm:items-center">
+                                        <div className="sm:col-span-3">
+                                            <p className="text-[13px] font-medium text-[#6f7a91]">
+                                                Skor akhir
+                                            </p>
+                                            <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
+                                                {statusPhase === 'failed' ? '54,0' : statusData.finalScore}
+                                            </p>
+                                        </div>
 
-                                    <p className="text-[13px] leading-[1.5] text-brand-navy/90">
-                                        Selesaikan seluruh catatan perbaikan dari penguji dan ajukan konfirmasi kepada pembimbing serta tim penguji sebelum batas waktu berakhir.
-                                    </p>
+                                        <div className="sm:col-span-3">
+                                            <p className="text-[13px] font-medium text-[#6f7a91]">
+                                                Nilai Mutu
+                                            </p>
+                                            <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
+                                                {statusPhase === 'failed' ? 'D' : statusData.gradeLetter}
+                                            </p>
+                                        </div>
 
-                                    <button
-                                        type="button"
-                                        disabled={confirmingRevision || statusData.revisionSubmitted}
-                                        onClick={handleRequestConfirmation}
-                                        className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-[#1bb354] px-4 py-2.5 text-[15px] font-medium text-white transition hover:bg-[#179948] disabled:cursor-not-allowed disabled:opacity-70"
-                                    >
-                                        <Send className="h-4 w-4 shrink-0" />
-                                        <span>
-                                            {confirmingRevision
-                                                ? 'Mengirim...'
-                                                : statusData.revisionSubmitted
-                                                  ? 'Konfirmasi Sudah Diajukan'
-                                                  : 'Ajukan konfirmasi'}
-                                        </span>
-                                    </button>
-                                </section>
-
-                                {/* Konfirmasi Card */}
-                                <section className="space-y-3 rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-6 shadow-2xs">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h2 className="font-display text-[22px] font-semibold text-brand-navy">
-                                            Konfirmasi
-                                        </h2>
-                                        <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-primary" />
-                                    </div>
-
-                                    <div className="divide-y divide-brand-sky-border">
-                                        {statusData.confirmations.map((item) => (
-                                            <div
-                                                key={item.roleLabel}
-                                                className="flex items-center justify-between gap-3 py-2.5"
+                                        <div className="space-y-1.5 sm:col-span-6 sm:text-right">
+                                            <p className="text-[13px] font-medium text-[#6f7a91]">
+                                                Kesimpulan
+                                            </p>
+                                            <span
+                                                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-[13px] font-medium text-white ${
+                                                    statusPhase === 'failed' ? 'bg-[#b3261e]' : 'bg-[#1bb354]'
+                                                }`}
                                             >
-                                                <span className="text-[15px] text-brand-navy">
-                                                    {item.roleLabel}
-                                                </span>
-
-                                                {item.status === 'done' ? (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#1bb354] px-2.5 py-0.5 text-[12px] font-medium text-white">
-                                                        <img
-                                                            src="/images/figma/icons/check-white.svg"
-                                                            alt=""
-                                                            className="h-3 w-3 shrink-0"
-                                                        />
-                                                        <span>{item.statusLabel}</span>
-                                                    </span>
+                                                {statusPhase === 'failed' ? (
+                                                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 rounded-full border border-brand-navy bg-brand-gold px-2.5 py-0.5 text-[12px] font-medium text-brand-navy">
-                                                        <Clock className="h-3 w-3 shrink-0" />
-                                                        <span>{item.statusLabel}</span>
-                                                    </span>
+                                                    <img
+                                                        src="/images/figma/icons/check-white.svg"
+                                                        alt=""
+                                                        className="h-3.5 w-3.5 shrink-0"
+                                                    />
                                                 )}
-                                            </div>
-                                        ))}
+                                                <span>
+                                                    {statusPhase === 'failed'
+                                                        ? 'Tidak Lulus'
+                                                        : statusData.conclusionLabel}
+                                                </span>
+                                            </span>
+                                        </div>
                                     </div>
-                                </section>
-                            </div>
-
-                            {/* Right Column (8 cols): Hasil & Catatan Penguji */}
-                            <section className="space-y-5 self-start rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-6 shadow-2xs lg:col-span-8">
-                                <div className="flex items-center justify-between gap-3">
-                                    <h2 className="font-display text-[22px] font-semibold text-brand-primary sm:text-[24px]">
-                                        Hasil
-                                    </h2>
-                                    <img
-                                        src="/images/figma/icons/info.svg"
-                                        alt=""
-                                        className="h-4 w-4 shrink-0"
-                                    />
-                                </div>
-
-                                <div className="grid grid-cols-1 gap-4 rounded-[12px] border border-brand-sky-border bg-white/80 p-4 sm:grid-cols-12 sm:items-center">
-                                    <div className="sm:col-span-3">
-                                        <p className="text-[13px] font-medium text-[#6f7a91]">Skor akhir</p>
-                                        <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
-                                            {statusData.finalScore}
-                                        </p>
-                                    </div>
-
-                                    <div className="sm:col-span-3">
-                                        <p className="text-[13px] font-medium text-[#6f7a91]">Nilai Mutu</p>
-                                        <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
-                                            {statusData.gradeLetter}
-                                        </p>
-                                    </div>
-
-                                    <div className="space-y-1.5 sm:col-span-6 sm:text-right">
-                                        <p className="text-[13px] font-medium text-[#6f7a91]">Kesimpulan</p>
-                                        <span
-                                            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-[13px] font-medium ${conclusionBadgeClass}`}
-                                        >
-                                            <img
-                                                src="/images/figma/icons/check-white.svg"
-                                                alt=""
-                                                className="h-3.5 w-3.5 shrink-0"
-                                            />
-                                            <span>{statusData.conclusionLabel}</span>
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <h3 className="font-display text-[20px] font-medium text-brand-primary">
-                                        Catatan Penguji
-                                    </h3>
 
                                     <div className="space-y-4">
-                                        {statusData.examiners.map((examiner) => (
-                                            <article
-                                                key={examiner.order}
-                                                className="rounded-[12px] border border-brand-sky-border bg-white p-4 sm:p-5"
-                                            >
-                                                <header className="flex items-center gap-2 border-b border-brand-sky-border/70 pb-2.5">
-                                                    <User className="h-4 w-4 shrink-0 text-brand-primary" />
-                                                    <h4 className="text-[16px] font-medium text-brand-navy">
-                                                        {examiner.name}
-                                                    </h4>
-                                                </header>
+                                        <h3 className="font-display text-[20px] font-medium text-brand-primary">
+                                            Catatan Penguji
+                                        </h3>
 
-                                                <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
-                                                    <div>
-                                                        <p className="text-[13px] font-semibold text-brand-navy">
-                                                            Tata tulis
-                                                        </p>
-                                                        <p className="mt-1 text-[13px] leading-[1.5] text-brand-navy/85">
-                                                            {examiner.tataTulis}
-                                                        </p>
+                                        <div className="space-y-4">
+                                            {statusData.examiners.map((examiner) => (
+                                                <article
+                                                    key={examiner.order}
+                                                    className="rounded-[12px] border border-brand-sky bg-white p-4 sm:p-5"
+                                                >
+                                                    <header className="flex items-center gap-2 border-b border-brand-sky/70 pb-2.5">
+                                                        <User className="h-4 w-4 shrink-0 text-brand-primary" />
+                                                        <h4 className="text-[16px] font-medium text-brand-navy">
+                                                            {examiner.name}
+                                                        </h4>
+                                                    </header>
+
+                                                    <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+                                                        <div>
+                                                            <p className="text-[13px] font-semibold text-brand-navy">
+                                                                Tata tulis
+                                                            </p>
+                                                            <p className="mt-1 text-[13px] leading-[1.5] text-brand-navy/85">
+                                                                {examiner.tataTulis}
+                                                            </p>
+                                                        </div>
+
+                                                        <div>
+                                                            <p className="text-[13px] font-semibold text-brand-navy">
+                                                                Penguasaan konsep/teori dasar
+                                                            </p>
+                                                            <p className="mt-1 text-[13px] leading-[1.5] text-brand-navy/85">
+                                                                {examiner.penguasaanKonsep}
+                                                            </p>
+                                                        </div>
+
+                                                        <div>
+                                                            <p className="text-[13px] font-semibold text-brand-navy">
+                                                                Substansi penelitian
+                                                            </p>
+                                                            <p className="mt-1 text-[13px] leading-[1.5] text-brand-navy/85">
+                                                                {examiner.substansiPenelitian}
+                                                            </p>
+                                                        </div>
                                                     </div>
+                                                </article>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </section>
 
-                                                    <div>
-                                                        <p className="text-[13px] font-semibold text-brand-navy">
-                                                            Penguasaan konsep/teori dasar
-                                                        </p>
-                                                        <p className="mt-1 text-[13px] leading-[1.5] text-brand-navy/85">
-                                                            {examiner.penguasaanKonsep}
-                                                        </p>
+                                {/* 3 Kartu Unduhan Hasil Revisi Penguji 1–3 */}
+                                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                                    {statusData.downloads.map((doc) => (
+                                        <div key={doc.sectionTitle} className="space-y-2">
+                                            <p className="text-[15px] font-medium text-brand-navy">
+                                                {doc.sectionTitle}
+                                            </p>
+                                            <div className="flex items-center justify-between gap-3 rounded-[12px] border border-dashed border-brand-sky bg-white p-5">
+                                                <div className="flex min-w-0 items-center gap-3.5">
+                                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-brand-sky">
+                                                        <img
+                                                            src="/images/figma/icons/file-doc.svg"
+                                                            alt=""
+                                                            className="shrink-0"
+                                                        />
                                                     </div>
-
-                                                    <div>
-                                                        <p className="text-[13px] font-semibold text-brand-navy">
-                                                            Substansi penelitian
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-[15px] font-medium text-brand-navy">
+                                                            {doc.fileName}
                                                         </p>
-                                                        <p className="mt-1 text-[13px] leading-[1.5] text-brand-navy/85">
-                                                            {examiner.substansiPenelitian}
+                                                        <p className="text-[13px] text-brand-navy/80">
+                                                            {doc.subtitle}
                                                         </p>
                                                     </div>
                                                 </div>
-                                            </article>
-                                        ))}
-                                    </div>
+
+                                                <a
+                                                    href={doc.downloadUrl}
+                                                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-[8px] border border-[#c9d3e6] bg-[#f2f7ff] px-3.5 transition hover:bg-brand-sky/40"
+                                                    aria-label={`Unduh ${doc.sectionTitle}`}
+                                                >
+                                                    <img
+                                                        src="/images/figma/icons/download-dark.svg"
+                                                        alt=""
+                                                        className="shrink-0"
+                                                    />
+                                                </a>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-brand-sky-border pt-4">
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        {statusData.downloads.map((doc) => (
-                                            <a
-                                                key={doc.sectionTitle}
-                                                href={doc.downloadUrl}
-                                                className="inline-flex items-center gap-2.5 rounded-[8px] border border-[#c9d3e6] bg-white px-4 py-2.5 text-[14px] font-medium text-brand-navy transition hover:border-brand-primary hover:text-brand-primary"
-                                            >
-                                                <img
-                                                    src="/images/figma/icons/download-dark.svg"
-                                                    alt=""
-                                                    className="h-4 w-4 shrink-0"
-                                                />
-                                                <span>Unduh Form Catatan Perbaikan (.rtf)</span>
-                                            </a>
-                                        ))}
-                                    </div>
-
-                                    {statusData.canReapply && (
+                                {statusPhase === 'failed' ? (
+                                    <section className="flex flex-col gap-4 rounded-[12px] border border-rose-200 bg-rose-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+                                        <p className="text-[14px] font-medium text-brand-navy">
+                                            Silakan perbaiki naskah skripsi sesuai masukan penguji sebelum mendaftar ulang.
+                                        </p>
                                         <button
                                             type="button"
                                             onClick={() => setActiveView('form')}
-                                            className="inline-flex items-center gap-2 rounded-[8px] bg-brand-gold px-4 py-2.5 text-[14px] font-semibold text-brand-navy transition hover:brightness-95"
+                                            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-[8px] bg-brand-gold px-5 py-2.5 text-[14px] font-semibold text-brand-navy transition hover:brightness-95 sm:self-center"
                                         >
                                             <RotateCcw className="h-4 w-4 shrink-0" />
                                             <span>Daftar Ulang</span>
                                         </button>
-                                    )}
-                                </div>
-                            </section>
-                        </div>
+                                    </section>
+                                ) : (
+                                    /* Perbaikan Skripsi (Figma 1577:13723) */
+                                    <form
+                                        onSubmit={handleRevisionSubmit}
+                                        className="space-y-4 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6"
+                                    >
+                                        <h2 className="font-display text-[20px] font-semibold text-brand-primary sm:text-[22px]">
+                                            Perbaikan Skripsi
+                                        </h2>
+
+                                        <FileUploadRow
+                                            id="sidang-akhir-revision-file"
+                                            label="File perbaikan skripsi (PDF)"
+                                            required
+                                            accept=".pdf"
+                                            iconSrc="/images/figma/icons/file-doc.svg"
+                                            file={revisionForm.data.revision_file}
+                                            existingName={revisionSubmission?.fileName}
+                                            existingSubtitle={
+                                                revisionSubmission
+                                                    ? `${revisionSubmission.fileSize} · Dikirim ${revisionSubmission.submittedAt}`
+                                                    : 'Format PDF, maksimal 15 MB'
+                                            }
+                                            error={revisionForm.errors.revision_file}
+                                            onChange={(e) => {
+                                                revisionForm.clearErrors('revision_file');
+                                                revisionForm.setData('revision_file', e.target.files?.[0] ?? null);
+                                            }}
+                                        />
+
+                                        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                                            <Link
+                                                href="/mahasiswa/beranda"
+                                                className="inline-flex h-[44px] items-center justify-center rounded-[8px] border border-[#c9d3e6] bg-white px-6 text-[14px] font-medium text-[#7d8590] transition hover:bg-slate-50"
+                                            >
+                                                Batal
+                                            </Link>
+                                            <button
+                                                type="submit"
+                                                disabled={revisionForm.processing}
+                                                className="inline-flex h-[44px] items-center justify-center rounded-[8px] bg-[#1bb354] px-6 text-[14px] font-medium text-white transition hover:bg-[#179948] disabled:cursor-not-allowed disabled:opacity-50"
+                                            >
+                                                {revisionForm.processing ? 'Mengirim...' : 'Kirim Perbaikan'}
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -854,7 +824,6 @@ interface FileUploadRowProps {
     file: File | null;
     existingName?: string;
     existingSubtitle: string;
-    helperNote?: string;
     error?: string;
     onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }
@@ -868,7 +837,6 @@ function FileUploadRow({
     file,
     existingName,
     existingSubtitle,
-    helperNote,
     error,
     onChange,
 }: FileUploadRowProps) {
@@ -908,13 +876,6 @@ function FileUploadRow({
                     />
                 </label>
             </div>
-
-            {helperNote && (
-                <p className="flex items-center gap-1.5 pt-0.5 text-[12px] text-brand-navy/80">
-                    <img src="/images/figma/icons/info.svg" alt="" className="h-3.5 w-3.5 shrink-0" />
-                    <span>{helperNote}</span>
-                </p>
-            )}
 
             {error && <p className="text-[13px] font-medium text-rose-600">{error}</p>}
         </div>

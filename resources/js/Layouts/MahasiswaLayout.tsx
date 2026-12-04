@@ -1,10 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Menu, X } from 'lucide-react';
+import { BookOpen, Menu, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { SharedPageProps, StageSlug, StudentSummary } from '@/types';
 
 interface MahasiswaLayoutProps {
-    activeMenu: 'beranda' | 'pendaftaran' | 'jadwal';
+    activeMenu: 'beranda' | 'pendaftaran' | 'bimbingan' | 'jadwal';
     student: StudentSummary;
     canvasClassName?: string;
     children: ReactNode;
@@ -167,6 +167,21 @@ export default function MahasiswaLayout({
                                 </div>
                             )}
                         </div>
+
+                        {stageAccess?.bimbingan && (
+                            <Link
+                                href="/mahasiswa/bimbingan"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className={`flex min-h-[44px] items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-[13px] font-semibold transition ${
+                                    activeMenu === 'bimbingan'
+                                        ? 'bg-brand-primary text-white shadow-[0_8px_9px_rgba(3,0,183,0.2)]'
+                                        : 'text-[#6f7a91] hover:bg-slate-100/80 hover:text-brand-navy'
+                                }`}
+                            >
+                                <BookOpen className="h-[18px] w-[18px] shrink-0" />
+                                <span>Bimbingan</span>
+                            </Link>
+                        )}
 
                         <Link
                             href="/mahasiswa/jadwal-sidang"

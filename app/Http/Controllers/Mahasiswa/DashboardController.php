@@ -115,6 +115,7 @@ class DashboardController extends Controller
 
         return [
             'sempro' => $resumeProgress['isRequirementMet'] || $hasSempro,
+            'bimbingan' => $hasSempro || $hasKelayakan,
             'kelayakan' => $hasSempro || $hasKelayakan,
             'sidang-akhir' => $hasKelayakan || $hasSidangAkhir,
             'yudisium' => $hasSidangAkhir || $hasYudisium,

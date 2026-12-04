@@ -9,9 +9,10 @@ interface DonutSummaryCardProps {
     total: number;
     unitLabel: string;
     segments: DosenDonutSegment[];
-    footerInfo: ReactNode;
-    ctaLabel: string;
-    ctaHref: string;
+    footerInfo?: ReactNode;
+    ctaLabel?: string;
+    ctaHref?: string;
+    footerContent?: ReactNode;
 }
 
 export default function DonutSummaryCard({
@@ -23,6 +24,7 @@ export default function DonutSummaryCard({
     footerInfo,
     ctaLabel,
     ctaHref,
+    footerContent,
 }: DonutSummaryCardProps) {
     const radius = 52;
     const circumference = 2 * Math.PI * radius;
@@ -128,18 +130,24 @@ export default function DonutSummaryCard({
                 </div>
             </div>
 
-            <div className="mt-5 flex flex-col gap-2.5 border-t border-[#edf1fa] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-[11px] font-medium text-[#5c6a84]">
-                    {footerInfo}
+            {footerContent ? (
+                <div className="mt-5 border-t border-[#edf1fa] pt-3.5">{footerContent}</div>
+            ) : (
+                <div className="mt-5 flex flex-col gap-2.5 border-t border-[#edf1fa] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="text-[11px] font-medium text-[#5c6a84]">
+                        {footerInfo}
+                    </div>
+                    {ctaHref && ctaLabel && (
+                        <Link
+                            href={ctaHref}
+                            className="inline-flex min-h-[36px] w-fit shrink-0 items-center gap-1.5 rounded-[10px] bg-brand-navy px-3.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-primary"
+                        >
+                            <span>{ctaLabel}</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                    )}
                 </div>
-                <Link
-                    href={ctaHref}
-                    className="inline-flex min-h-[36px] w-fit shrink-0 items-center gap-1.5 rounded-[10px] bg-brand-navy px-3.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-primary"
-                >
-                    <span>{ctaLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-            </div>
+            )}
         </div>
     );
 }

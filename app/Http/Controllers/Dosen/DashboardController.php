@@ -105,6 +105,28 @@ class DashboardController extends Controller
         $examRevision = count(array_filter($allExams, fn (array $item): bool => ($item['status'] ?? '') === 'awaiting_revision'));
         $examCompleted = count(array_filter($allExams, fn (array $item): bool => ($item['status'] ?? '') === 'completed'));
 
+        $summarizeStage = static function (array $items, string $key, string $label, string $href): array {
+            $pendingCount = count(array_filter($items, fn (array $item): bool => ($item['status'] ?? '') === 'pending'));
+            $revisionCount = count(array_filter($items, fn (array $item): bool => ($item['status'] ?? '') === 'awaiting_revision'));
+            $completedCount = count(array_filter($items, fn (array $item): bool => ($item['status'] ?? '') === 'completed'));
+
+            return [
+                'key' => $key,
+                'label' => $label,
+                'href' => $href,
+                'total' => count($items),
+                'pendingCount' => $pendingCount,
+                'revisionCount' => $revisionCount,
+                'completedCount' => $completedCount,
+            ];
+        };
+
+        $examStages = [
+            $summarizeStage($sempro, 'sempro', 'Seminar Proposal', '/dosen/pengujian/seminar-proposal'),
+            $summarizeStage($kelayakan, 'kelayakan', 'Sidang Kelayakan', '/dosen/pengujian/sidang-kelayakan'),
+            $summarizeStage($sidangAkhir, 'sidang-akhir', 'Sidang Akhir', '/dosen/pengujian/sidang-akhir'),
+        ];
+
         foreach ($sempro as $item) {
             if ($item['status'] === 'pending') {
                 $pendingActions[] = [
@@ -197,6 +219,7 @@ class DashboardController extends Controller
                         'kelayakan' => count($kelayakan),
                         'sidangAkhir' => count($sidangAkhir),
                     ],
+                    'stages' => $examStages,
                     'segments' => [
                         [
                             'label' => 'Belum Dinilai',

@@ -389,6 +389,16 @@ export interface DosenDonutSegment {
     badgeClass: string;
 }
 
+export interface DosenExamStageLink {
+    key: 'sempro' | 'kelayakan' | 'sidang-akhir';
+    label: string;
+    href: string;
+    total: number;
+    pendingCount: number;
+    revisionCount: number;
+    completedCount: number;
+}
+
 export interface DosenBerandaCharts {
     bimbingan: {
         totalStudents: number;
@@ -402,6 +412,7 @@ export interface DosenBerandaCharts {
             kelayakan: number;
             sidangAkhir: number;
         };
+        stages: DosenExamStageLink[];
         segments: DosenDonutSegment[];
     };
 }

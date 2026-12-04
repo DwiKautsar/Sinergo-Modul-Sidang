@@ -137,28 +137,57 @@ export default function Beranda({
 
                         <DonutSummaryCard
                             title="Status Penugasan Pengujian"
-                            subtitle="Akumulasi mahasiswa yang Anda uji di seluruh tahap sidang."
+                            subtitle="Akumulasi mahasiswa yang Anda uji; pilih tahap di bawah untuk langsung menilai atau verifikasi revisi."
                             total={charts.pengujian.totalAssignments}
                             unitLabel="Penugasan"
                             segments={charts.pengujian.segments}
-                            footerInfo={
-                                <span>
-                                    Sempro:{' '}
-                                    <strong className="text-brand-navy">
-                                        {charts.pengujian.stageBreakdown.sempro}
-                                    </strong>{' '}
-                                    · Kelayakan:{' '}
-                                    <strong className="text-brand-navy">
-                                        {charts.pengujian.stageBreakdown.kelayakan}
-                                    </strong>{' '}
-                                    · Sidang Akhir:{' '}
-                                    <strong className="text-brand-navy">
-                                        {charts.pengujian.stageBreakdown.sidangAkhir}
-                                    </strong>
-                                </span>
+                            footerContent={
+                                <div className="space-y-2">
+                                    {charts.pengujian.stages.map((stage) => {
+                                        const isAllDone =
+                                            stage.pendingCount === 0 && stage.revisionCount === 0;
+
+                                        return (
+                                            <Link
+                                                key={stage.key}
+                                                href={stage.href}
+                                                className="group flex min-h-[40px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5ecf9] bg-[#f8faff] px-3.5 py-2 transition hover:border-brand-primary/40 hover:bg-[#eff4ff]"
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[12px] font-bold text-brand-navy">
+                                                        {stage.label}
+                                                    </span>
+                                                    <span className="text-[11px] text-[#71809b]">
+                                                        ({stage.total})
+                                                    </span>
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {isAllDone ? (
+                                                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                            Semua selesai
+                                                        </span>
+                                                    ) : (
+                                                        <>
+                                                            {stage.pendingCount > 0 && (
+                                                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                                                    {stage.pendingCount} belum dinilai
+                                                                </span>
+                                                            )}
+                                                            {stage.revisionCount > 0 && (
+                                                                <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-semibold text-sky-800">
+                                                                    {stage.revisionCount} revisi
+                                                                </span>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                    <ArrowRight className="h-3.5 w-3.5 text-[#8b98b1] transition group-hover:translate-x-0.5 group-hover:text-brand-primary" />
+                                                </div>
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
                             }
-                            ctaLabel="Kelola Pengujian"
-                            ctaHref="/dosen/pengujian/seminar-proposal"
                         />
                     </div>
                 </section>

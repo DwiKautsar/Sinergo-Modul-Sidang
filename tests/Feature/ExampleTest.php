@@ -200,6 +200,49 @@ class ExampleTest extends TestCase
         $this->assertCount(1, Storage::disk('local')->files('sempro/revisions'));
     }
 
+    public function test_bimbingan_page_renders_and_unlocks_after_sempro(): void
+    {
+        $initialHome = $this->get('/');
+        $initialHome->assertInertia(fn (Assert $page) => $page
+            ->where('stageAccess.bimbingan', false)
+        );
+
+        $unlockedHome = $this->withSession([
+            'sempro_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
+        ])->get('/');
+        $unlockedHome->assertInertia(fn (Assert $page) => $page
+            ->where('stageAccess.bimbingan', true)
+            ->where('stageAccess.kelayakan', true)
+        );
+
+        $bimbinganPage = $this->get('/mahasiswa/bimbingan');
+        $bimbinganPage->assertStatus(200);
+        $bimbinganPage->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/Bimbingan/Index')
+            ->where('guidanceSummary.p1Count', 8)
+            ->where('guidanceSummary.p2Count', 8)
+            ->where('guidanceSummary.isRequirementMet', true)
+        );
+    }
+
+    public function test_mahasiswa_can_add_bimbingan_session(): void
+    {
+        $response = $this->post('/mahasiswa/bimbingan', [
+            'supervisor_slot' => 1,
+            'session_date' => '2025-06-01',
+            'topic' => 'Konsultasi hasil implementasi halaman Bimbingan',
+            'notes' => 'Lanjutkan ke Sidang Kelayakan.',
+        ]);
+
+        $response->assertRedirect('/mahasiswa/bimbingan');
+        $response->assertSessionHas('success');
+
+        $page = $this->get('/mahasiswa/bimbingan');
+        $page->assertInertia(fn (Assert $page) => $page
+            ->where('guidanceSummary.p1Count', 9)
+        );
+    }
+
     public function test_sidang_kelayakan_page_renders_for_mahasiswa(): void
     {
         $response = $this->get('/mahasiswa/sidang-kelayakan');

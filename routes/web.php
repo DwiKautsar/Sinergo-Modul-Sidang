@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
+use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
 use App\Http\Controllers\Mahasiswa\SeminarProposalController;
 use App\Http\Controllers\Mahasiswa\SidangKelayakanController;
@@ -15,6 +16,12 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::get('/jadwal-sidang', [DashboardController::class, 'jadwalSidang'])
         ->name('jadwal-sidang');
+
+    Route::get('/bimbingan', [BimbinganController::class, 'index'])
+        ->name('bimbingan.index');
+
+    Route::post('/bimbingan', [BimbinganController::class, 'store'])
+        ->name('bimbingan.store');
 
     Route::post('/resume-kehadiran', [AttendanceResumeController::class, 'store'])
         ->name('resume.store');

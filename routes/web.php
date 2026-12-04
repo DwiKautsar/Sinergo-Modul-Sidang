@@ -3,6 +3,7 @@
 use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
 use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
 use App\Http\Controllers\Dosen\SeminarProposalController as DosenSeminarProposalController;
+use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakanController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
@@ -119,4 +120,19 @@ Route::prefix('dosen')->name('dosen.')->group(function (): void {
 
     Route::get('/pengujian/seminar-proposal/{nim}/dokumen/{type}', [DosenSeminarProposalController::class, 'downloadDocument'])
         ->name('pengujian.sempro.download');
+
+    Route::get('/pengujian/sidang-kelayakan', [DosenSidangKelayakanController::class, 'index'])
+        ->name('pengujian.kelayakan.index');
+
+    Route::get('/pengujian/sidang-kelayakan/{nim}', [DosenSidangKelayakanController::class, 'show'])
+        ->name('pengujian.kelayakan.show');
+
+    Route::post('/pengujian/sidang-kelayakan/{nim}/nilai', [DosenSidangKelayakanController::class, 'storeEvaluation'])
+        ->name('pengujian.kelayakan.store');
+
+    Route::post('/pengujian/sidang-kelayakan/{nim}/verifikasi-revisi', [DosenSidangKelayakanController::class, 'verifyRevision'])
+        ->name('pengujian.kelayakan.revision.verify');
+
+    Route::get('/pengujian/sidang-kelayakan/{nim}/dokumen/{type}', [DosenSidangKelayakanController::class, 'downloadDocument'])
+        ->name('pengujian.kelayakan.download');
 });

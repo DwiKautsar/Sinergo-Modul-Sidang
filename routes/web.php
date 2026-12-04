@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
 use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
+use App\Http\Controllers\Dosen\SeminarProposalController as DosenSeminarProposalController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
@@ -103,4 +104,19 @@ Route::prefix('dosen')->name('dosen.')->group(function (): void {
 
     Route::get('/bimbingan/{nim}/kartu-bimbingan', [DosenBimbinganController::class, 'downloadCard'])
         ->name('bimbingan.card.download');
+
+    Route::get('/pengujian/seminar-proposal', [DosenSeminarProposalController::class, 'index'])
+        ->name('pengujian.sempro.index');
+
+    Route::get('/pengujian/seminar-proposal/{nim}', [DosenSeminarProposalController::class, 'show'])
+        ->name('pengujian.sempro.show');
+
+    Route::post('/pengujian/seminar-proposal/{nim}/nilai', [DosenSeminarProposalController::class, 'storeEvaluation'])
+        ->name('pengujian.sempro.store');
+
+    Route::post('/pengujian/seminar-proposal/{nim}/verifikasi-revisi', [DosenSeminarProposalController::class, 'verifyRevision'])
+        ->name('pengujian.sempro.revision.verify');
+
+    Route::get('/pengujian/seminar-proposal/{nim}/dokumen/{type}', [DosenSeminarProposalController::class, 'downloadDocument'])
+        ->name('pengujian.sempro.download');
 });

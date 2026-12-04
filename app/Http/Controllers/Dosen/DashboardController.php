@@ -179,6 +179,26 @@ class DashboardController extends Controller
             }
         }
 
+        $guidanceQuickLinks = array_map(fn (array $student): array => [
+            'nim' => $student['nim'],
+            'studentName' => $student['studentName'],
+            'approvedCount' => (int) ($student['approvedCount'] ?? 0),
+            'requiredSessions' => (int) ($student['requiredSessions'] ?? 8),
+            'pendingCount' => (int) ($student['pendingCount'] ?? 0),
+            'hasEvaluation' => $student['d04Evaluation'] !== null,
+            'href' => '/dosen/bimbingan/' . $student['nim'],
+        ], $bimbingan);
+
+        usort($guidanceQuickLinks, static function (array $a, array $b): int {
+            $priorityA = $a['pendingCount'] > 0 ? 0 : (! $a['hasEvaluation'] ? 1 : 2);
+            $priorityB = $b['pendingCount'] > 0 ? 0 : (! $b['hasEvaluation'] ? 1 : 2);
+            if ($priorityA !== $priorityB) {
+                return $priorityA <=> $priorityB;
+            }
+
+            return $b['pendingCount'] <=> $a['pendingCount'];
+        });
+
         return Inertia::render('Dosen/Beranda', [
             'lecturer' => $lecturer,
             'stats' => [
@@ -191,6 +211,7 @@ class DashboardController extends Controller
                 'bimbingan' => [
                     'totalStudents' => count($bimbingan),
                     'pendingLogsCount' => $pendingGuidanceLogsCount,
+                    'students' => array_slice($guidanceQuickLinks, 0, 3),
                     'segments' => [
                         [
                             'label' => 'Perlu Pengesahan Logbook',

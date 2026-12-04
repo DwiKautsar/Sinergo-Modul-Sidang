@@ -6,6 +6,7 @@ import type { DosenDonutSegment } from '@/types';
 interface DonutSummaryCardProps {
     title: string;
     subtitle: string;
+    headerAction?: ReactNode;
     total: number;
     unitLabel: string;
     segments: DosenDonutSegment[];
@@ -18,6 +19,7 @@ interface DonutSummaryCardProps {
 export default function DonutSummaryCard({
     title,
     subtitle,
+    headerAction,
     total,
     unitLabel,
     segments,
@@ -48,14 +50,17 @@ export default function DonutSummaryCard({
     return (
         <div className="flex flex-col justify-between rounded-[20px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] sm:p-6">
             <div>
-                <div className="border-b border-[#edf1fa] pb-3.5">
-                    <h3 className="font-display text-[16px] font-bold text-brand-navy">
-                        {title}
-                    </h3>
-                    <p className="mt-0.5 text-[12px] text-[#71809b]">{subtitle}</p>
+                <div className="flex items-start justify-between gap-3 border-b border-[#edf1fa] pb-3.5">
+                    <div>
+                        <h3 className="font-display text-[16px] font-bold text-brand-navy">
+                            {title}
+                        </h3>
+                        <p className="mt-0.5 text-[12px] text-[#71809b]">{subtitle}</p>
+                    </div>
+                    {headerAction && <div className="shrink-0">{headerAction}</div>}
                 </div>
 
-                <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+                <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
                     {/* Donut SVG Native */}
                     <div className="relative flex h-[140px] w-[140px] shrink-0 items-center justify-center">
                         <svg

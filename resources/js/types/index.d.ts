@@ -399,10 +399,21 @@ export interface DosenExamStageLink {
     completedCount: number;
 }
 
+export interface DosenGuidanceQuickLink {
+    nim: string;
+    studentName: string;
+    approvedCount: number;
+    requiredSessions: number;
+    pendingCount: number;
+    hasEvaluation: boolean;
+    href: string;
+}
+
 export interface DosenBerandaCharts {
     bimbingan: {
         totalStudents: number;
         pendingLogsCount: number;
+        students: DosenGuidanceQuickLink[];
         segments: DosenDonutSegment[];
     };
     pengujian: {

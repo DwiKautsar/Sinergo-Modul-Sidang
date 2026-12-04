@@ -118,26 +118,67 @@ export default function Beranda({
 
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                         <DonutSummaryCard
-                            title="Sebaran Mahasiswa Bimbingan"
-                            subtitle="Status progres pengesahan logbook dan penilaian pembimbing."
+                            title="Progres Pembimbingan"
+                            subtitle="Ringkasan status pengesahan logbook dan penilaian pembimbing."
+                            headerAction={
+                                <Link
+                                    href="/dosen/bimbingan"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#d6e4fb] bg-[#f4f8ff] px-2.5 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-[#e8f0ff]"
+                                >
+                                    <span>Lihat Semua</span>
+                                    <ArrowRight className="h-3 w-3" />
+                                </Link>
+                            }
                             total={charts.bimbingan.totalStudents}
                             unitLabel="Mahasiswa"
                             segments={charts.bimbingan.segments}
-                            footerInfo={
-                                <span>
-                                    <span className="font-bold text-amber-700">
-                                        {charts.bimbingan.pendingLogsCount} sesi logbook
-                                    </span>{' '}
-                                    menunggu pengesahan Anda.
-                                </span>
+                            footerContent={
+                                <div className="space-y-2">
+                                    {charts.bimbingan.students.map((student) => {
+                                        const isDone = student.hasEvaluation;
+                                        const hasPendingLogs = student.pendingCount > 0;
+
+                                        return (
+                                            <Link
+                                                key={student.nim}
+                                                href={student.href}
+                                                className="group flex min-h-[40px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5ecf9] bg-[#f8faff] px-3.5 py-2 transition hover:border-brand-primary/40 hover:bg-[#eff4ff]"
+                                            >
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <span className="truncate text-[12px] font-bold text-brand-navy">
+                                                        {student.studentName}
+                                                    </span>
+                                                    <span className="shrink-0 text-[11px] text-[#71809b]">
+                                                        ({student.approvedCount}/{student.requiredSessions} sesi)
+                                                    </span>
+                                                </div>
+
+                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                    {hasPendingLogs ? (
+                                                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                                            {student.pendingCount} perlu sah
+                                                        </span>
+                                                    ) : isDone ? (
+                                                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                            Nilai selesai
+                                                        </span>
+                                                    ) : (
+                                                        <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-semibold text-sky-800">
+                                                            Siap dinilai
+                                                        </span>
+                                                    )}
+                                                    <ArrowRight className="h-3.5 w-3.5 text-[#8b98b1] transition group-hover:translate-x-0.5 group-hover:text-brand-primary" />
+                                                </div>
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
                             }
-                            ctaLabel="Kelola Bimbingan"
-                            ctaHref="/dosen/bimbingan"
                         />
 
                         <DonutSummaryCard
-                            title="Status Penugasan Pengujian"
-                            subtitle="Akumulasi mahasiswa yang Anda uji; pilih tahap di bawah untuk langsung menilai atau verifikasi revisi."
+                            title="Progres Pengujian"
+                            subtitle="Ringkasan status penilaian dan verifikasi revisi lintas tahap sidang."
                             total={charts.pengujian.totalAssignments}
                             unitLabel="Penugasan"
                             segments={charts.pengujian.segments}

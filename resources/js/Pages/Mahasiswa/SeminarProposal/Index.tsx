@@ -1,10 +1,11 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
     ResumeProgressSummary,
     SemproRegistrationData,
+    SemproRevisionData,
     SemproStatusData,
     SharedPageProps,
     StudentSummary,
@@ -15,6 +16,7 @@ interface SeminarProposalProps extends SharedPageProps {
     resumeProgress: ResumeProgressSummary;
     researchFields: string[];
     registration: SemproRegistrationData | null;
+    revisionSubmission: SemproRevisionData | null;
     statusData: SemproStatusData;
     initialView: 'form' | 'status';
 }
@@ -31,11 +33,13 @@ export default function SeminarProposalIndex({
     resumeProgress,
     researchFields,
     registration,
+    revisionSubmission,
     statusData,
     initialView,
     flash,
 }: SeminarProposalProps) {
     const [activeView, setActiveView] = useState<'form' | 'status'>(initialView);
+    const [statusOutcomePreview, setStatusOutcomePreview] = useState<'passed' | 'failed'>('passed');
 
     const { data, setData, post, processing, progress, errors, clearErrors } = useForm<{
         title: string;
@@ -49,6 +53,12 @@ export default function SeminarProposalIndex({
         proposal_file: null,
         turnitin_file: null,
         sias_screenshot: null,
+    });
+
+    const revisionForm = useForm<{
+        revision_file: File | null;
+    }>({
+        revision_file: null,
     });
 
     const handleFilePick = (
@@ -71,7 +81,16 @@ export default function SeminarProposalIndex({
         });
     };
 
+    const handleRevisionSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        revisionForm.post('/mahasiswa/seminar-proposal/perbaikan', {
+            forceFormData: true,
+            preserveScroll: true,
+        });
+    };
+
     const canSubmitSempro = resumeProgress.isRequirementMet;
+    const isFailedPreview = statusOutcomePreview === 'failed';
 
     return (
         <MahasiswaLayout activeMenu="pendaftaran" student={student} canvasClassName="bg-brand-canvas">
@@ -400,9 +419,36 @@ export default function SeminarProposalIndex({
                     </form>
                 ) : (
                     <div className="space-y-6">
-                        <p className="text-[15px] text-brand-navy">
-                            Pantau tahapan status seminar proposalmu disini!
-                        </p>
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-[15px] text-brand-navy">
+                                Pantau tahapan status seminar proposalmu disini!
+                            </p>
+
+                            <div className="inline-flex self-start rounded-[8px] border border-brand-sky bg-[#f2f7ff] p-1 text-[12px]">
+                                <button
+                                    type="button"
+                                    onClick={() => setStatusOutcomePreview('passed')}
+                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
+                                        !isFailedPreview
+                                            ? 'bg-brand-primary text-white'
+                                            : 'text-[#6f7a91] hover:text-brand-primary'
+                                    }`}
+                                >
+                                    Layak &amp; Perbaikan
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setStatusOutcomePreview('failed')}
+                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
+                                        isFailedPreview
+                                            ? 'bg-[#b3261e] text-white'
+                                            : 'text-[#6f7a91] hover:text-[#b3261e]'
+                                    }`}
+                                >
+                                    Tidak Lulus
+                                </button>
+                            </div>
+                        </div>
 
                         {/* Stepper 5 Tahap */}
                         <section className="rounded-[12px] border border-brand-sky bg-white p-6">
@@ -454,113 +500,80 @@ export default function SeminarProposalIndex({
                             </div>
                         </section>
 
-                        {/* Penguji + Hasil Desk Evaluation */}
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <section className="flex flex-col justify-between gap-6 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6 lg:col-span-4">
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h2 className="font-display text-[20px] font-medium text-brand-primary">
-                                            Penguji
-                                        </h2>
-                                        <span className="rounded-[4px] bg-brand-sky px-2 py-0.5 text-[12px] font-medium text-brand-navy">
-                                            {statusData.examiners.length} Dosen
-                                        </span>
-                                    </div>
+                        {/* Hasil Desk Evaluation Full-Width (Figma 1559:9452 & 1559:9714) */}
+                        <section className="space-y-5 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6">
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="font-display text-[22px] font-semibold text-brand-primary sm:text-[24px]">
+                                    Hasil Desk Evaluation
+                                </h2>
+                                <img
+                                    src="/images/figma/icons/info.svg"
+                                    alt=""
+                                    className="h-4 w-4 shrink-0"
+                                />
+                            </div>
 
-                                    <p className="text-[13px] text-brand-navy">
-                                        Evaluasi dokumen, tanpa presentasi
+                            <div className="flex flex-col gap-4 rounded-[10px] border border-brand-sky bg-[#f7f9ff] p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="text-[13px] font-medium text-brand-navy">
+                                        Skor akhir
                                     </p>
-
-                                    <div className="space-y-2.5 pt-1">
-                                        {statusData.examiners.map((examiner) => (
-                                            <div
-                                                key={examiner.order}
-                                                className="rounded-[8px] border border-brand-sky bg-[#f2f7ff] p-3"
-                                            >
-                                                <p className="text-[12px] font-medium text-brand-navy">
-                                                    Penguji {examiner.order}
-                                                </p>
-                                                <div className="mt-1 flex items-center justify-between gap-2">
-                                                    <p className="text-[15px] font-medium text-brand-navy">
-                                                        {examiner.name}
-                                                    </p>
-                                                    <span className="rounded-[4px] bg-brand-sky px-2 py-0.5 text-[12px] font-medium text-brand-navy">
-                                                        Informasi
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+                                    <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
+                                        {isFailedPreview ? '52,0' : statusData.averageScore}
+                                    </p>
                                 </div>
 
-                                <div className="flex items-center gap-2 border-t border-brand-sky pt-3 text-[13px] text-brand-navy">
-                                    <img
-                                        src="/images/figma/icons/info.svg"
-                                        alt=""
-                                        className="shrink-0"
-                                    />
-                                    <span>Penilaian dilakukan via formulir desk evaluation.</span>
-                                </div>
-                            </section>
-
-                            <section className="space-y-4 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6 lg:col-span-8">
-                                <div className="flex items-center justify-between gap-2 border-b border-brand-sky pb-3">
-                                    <h2 className="font-display text-[20px] font-medium text-brand-primary">
-                                        Hasil Desk Evaluation
-                                    </h2>
+                                <div className="space-y-1.5 sm:text-right">
+                                    <p className="text-[13px] font-medium text-brand-navy">
+                                        Kesimpulan
+                                    </p>
                                     <span
-                                        className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-[13px] font-medium text-[#f2f7ff] ${
-                                            statusData.isPassed ? 'bg-[#1bb354]' : 'bg-rose-600'
+                                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium text-white ${
+                                            isFailedPreview ? 'bg-[#b3261e]' : 'bg-[#1bb354]'
                                         }`}
                                     >
-                                        <img
-                                            src="/images/figma/icons/check-white.svg"
-                                            alt=""
-                                            className="shrink-0"
-                                        />
-                                        <span>{statusData.resultLabel}</span>
+                                        {!isFailedPreview ? (
+                                            <img
+                                                src="/images/figma/icons/check-white.svg"
+                                                alt=""
+                                                className="h-3.5 w-3.5 shrink-0"
+                                            />
+                                        ) : (
+                                            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                        )}
+                                        <span>
+                                            {isFailedPreview
+                                                ? 'Tidak layak lanjut'
+                                                : statusData.resultLabel}
+                                        </span>
                                     </span>
                                 </div>
+                            </div>
 
-                                <div className="flex items-center justify-between gap-4 rounded-[8px] border border-brand-sky bg-[#f2f7ff] p-4">
-                                    <div>
-                                        <p className="text-[13px] font-medium text-brand-navy">
-                                            Rekapitulasi Nilai
-                                        </p>
-                                        <p className="text-[13px] text-brand-navy">
-                                            Nilai Akhir Rata-rata Gabungan Penguji
-                                        </p>
-                                    </div>
-                                    <span className="text-[24px] font-semibold text-brand-navy">
-                                        {statusData.averageScore}
-                                    </span>
+                            <div className="space-y-3">
+                                <h3 className="font-display text-[20px] font-medium text-brand-primary">
+                                    Catatan Penguji
+                                </h3>
+
+                                <div className="space-y-3">
+                                    {statusData.examiners.map((examiner) => (
+                                        <div
+                                            key={examiner.order}
+                                            className="rounded-[10px] border border-brand-sky bg-white/80 p-4"
+                                        >
+                                            <p className="border-b border-brand-sky/70 pb-2 text-[15px] font-medium text-brand-navy">
+                                                {examiner.name}
+                                            </p>
+                                            <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-[13px] leading-[1.5] text-brand-navy">
+                                                {examiner.notes.map((note, idx) => (
+                                                    <li key={idx}>{note}</li>
+                                                ))}
+                                            </ol>
+                                        </div>
+                                    ))}
                                 </div>
-
-                                <div className="space-y-2.5">
-                                    <h3 className="font-display text-[20px] font-medium text-brand-primary">
-                                        Catatan Penguji
-                                    </h3>
-
-                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                        {statusData.examiners.map((examiner) => (
-                                            <div
-                                                key={examiner.order}
-                                                className="rounded-[8px] border border-brand-sky bg-[#f2f7ff] p-4"
-                                            >
-                                                <p className="text-[15px] font-medium text-brand-navy">
-                                                    {examiner.name}
-                                                </p>
-                                                <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[13px] leading-[1.45] text-brand-navy">
-                                                    {examiner.notes.map((note, idx) => (
-                                                        <li key={idx}>{note}</li>
-                                                    ))}
-                                                </ol>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
+                            </div>
+                        </section>
 
                         {/* Dokumen Unduhan (Hasil Revisi Penguji I & II + Template Kartu Bimbingan) */}
                         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -603,6 +616,69 @@ export default function SeminarProposalIndex({
                                 </div>
                             ))}
                         </div>
+
+                        {isFailedPreview ? (
+                            /* Varian Tidak Lulus: Banner + Tombol Daftar Ulang (Figma 1559:9714) */
+                            <section className="flex flex-col gap-4 rounded-[12px] border border-rose-200 bg-rose-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="text-[14px] font-medium text-brand-navy">
+                                    Silakan perbaiki proposal sebelum mendaftar kembali pada gelombang berikutnya.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveView('form')}
+                                    className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-[8px] bg-brand-gold px-5 py-2.5 text-[14px] font-semibold text-brand-navy transition hover:brightness-95 sm:self-center"
+                                >
+                                    <RotateCcw className="h-4 w-4 shrink-0" />
+                                    <span>Daftar Ulang</span>
+                                </button>
+                            </section>
+                        ) : (
+                            /* Perbaikan Proposal (Figma 1559:9452) */
+                            <form
+                                onSubmit={handleRevisionSubmit}
+                                className="space-y-4 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6"
+                            >
+                                <h2 className="font-display text-[20px] font-semibold text-brand-primary sm:text-[22px]">
+                                    Perbaikan Proposal
+                                </h2>
+
+                                <FileUploadRow
+                                    id="sempro-revision-file"
+                                    label="File perbaikan proposal (PDF)"
+                                    required
+                                    accept=".pdf"
+                                    iconSrc="/images/figma/icons/file-doc.svg"
+                                    file={revisionForm.data.revision_file}
+                                    existingName={revisionSubmission?.fileName}
+                                    existingSubtitle={
+                                        revisionSubmission
+                                            ? `${revisionSubmission.fileSize} · Dikirim ${revisionSubmission.submittedAt}`
+                                            : 'Format PDF, maksimal 15 MB'
+                                    }
+                                    error={revisionForm.errors.revision_file}
+                                    onChange={(e) => {
+                                        revisionForm.clearErrors('revision_file');
+                                        revisionForm.setData('revision_file', e.target.files?.[0] ?? null);
+                                    }}
+                                />
+
+                                <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                                    <Link
+                                        href="/mahasiswa/beranda"
+                                        className="inline-flex h-[44px] items-center justify-center rounded-[8px] border border-[#c9d3e6] bg-white px-6 text-[14px] font-medium text-[#7d8590] transition hover:bg-slate-50"
+                                    >
+                                        Batal
+                                    </Link>
+                                    <button
+                                        type="submit"
+                                        disabled={revisionForm.processing}
+                                        className="inline-flex h-[44px] items-center justify-center rounded-[8px] bg-[#1bb354] px-6 text-[14px] font-medium text-white transition hover:bg-[#179948] disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {revisionForm.processing ? 'Mengirim...' : 'Kirim Perbaikan'}
+                                    </button>
+                                </div>
+                            </form>
+                        )}
                     </div>
                 )}
             </div>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
+use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
 use App\Http\Controllers\Mahasiswa\SeminarProposalController;
 use App\Http\Controllers\Mahasiswa\SidangAkhirController;
@@ -17,6 +18,12 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
     Route::get('/jadwal-sidang', [DashboardController::class, 'jadwalSidang'])
         ->name('jadwal-sidang');
 
+    Route::get('/bimbingan', [BimbinganController::class, 'index'])
+        ->name('bimbingan.index');
+
+    Route::post('/bimbingan', [BimbinganController::class, 'store'])
+        ->name('bimbingan.store');
+
     Route::post('/resume-kehadiran', [AttendanceResumeController::class, 'store'])
         ->name('resume.store');
 
@@ -29,6 +36,9 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
     Route::post('/seminar-proposal', [SeminarProposalController::class, 'store'])
         ->name('sempro.store');
 
+    Route::post('/seminar-proposal/perbaikan', [SeminarProposalController::class, 'storeRevision'])
+        ->name('sempro.revision.store');
+
     Route::get('/seminar-proposal/dokumen/{type}', [SeminarProposalController::class, 'downloadDocument'])
         ->name('sempro.download');
 
@@ -37,6 +47,9 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::post('/sidang-kelayakan', [SidangKelayakanController::class, 'store'])
         ->name('kelayakan.store');
+
+    Route::post('/sidang-kelayakan/perbaikan', [SidangKelayakanController::class, 'storeRevision'])
+        ->name('kelayakan.revision.store');
 
     Route::get('/sidang-kelayakan/dokumen/{type}', [SidangKelayakanController::class, 'downloadDocument'])
         ->name('kelayakan.document');

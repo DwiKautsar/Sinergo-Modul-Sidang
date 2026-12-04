@@ -3,6 +3,7 @@
 use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
 use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
 use App\Http\Controllers\Dosen\SeminarProposalController as DosenSeminarProposalController;
+use App\Http\Controllers\Dosen\SidangAkhirController as DosenSidangAkhirController;
 use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakanController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
@@ -135,4 +136,19 @@ Route::prefix('dosen')->name('dosen.')->group(function (): void {
 
     Route::get('/pengujian/sidang-kelayakan/{nim}/dokumen/{type}', [DosenSidangKelayakanController::class, 'downloadDocument'])
         ->name('pengujian.kelayakan.download');
+
+    Route::get('/pengujian/sidang-akhir', [DosenSidangAkhirController::class, 'index'])
+        ->name('pengujian.akhir.index');
+
+    Route::get('/pengujian/sidang-akhir/{nim}', [DosenSidangAkhirController::class, 'show'])
+        ->name('pengujian.akhir.show');
+
+    Route::post('/pengujian/sidang-akhir/{nim}/nilai', [DosenSidangAkhirController::class, 'storeEvaluation'])
+        ->name('pengujian.akhir.store');
+
+    Route::post('/pengujian/sidang-akhir/{nim}/verifikasi-revisi', [DosenSidangAkhirController::class, 'verifyRevision'])
+        ->name('pengujian.akhir.revision.verify');
+
+    Route::get('/pengujian/sidang-akhir/{nim}/dokumen/{type}', [DosenSidangAkhirController::class, 'downloadDocument'])
+        ->name('pengujian.akhir.download');
 });

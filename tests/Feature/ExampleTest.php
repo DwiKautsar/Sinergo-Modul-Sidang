@@ -343,4 +343,89 @@ class ExampleTest extends TestCase
         $badResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/invalid-file');
         $badResponse->assertStatus(404);
     }
+
+    public function test_yudisium_page_renders_for_mahasiswa(): void
+    {
+        $response = $this->get('/mahasiswa/yudisium');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/Yudisium/Index')
+            ->has('student')
+            ->has('requirements', 6)
+            ->has('thesisSummary.boardMembers', 5)
+            ->has('statusData.steps', 6)
+            ->has('statusData.documents', 3)
+            ->where('sidangAkhirCompleted', false)
+        );
+    }
+
+    public function test_yudisium_submission_requires_sidang_akhir_registration(): void
+    {
+        Storage::fake('local');
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+
+        $response = $this->from('/mahasiswa/yudisium')->post('/mahasiswa/yudisium', [
+            'git_repo_url' => 'https://github.com/Sistem-Informasi-RPL-UPI/Sinergo-Modul-Sidang',
+            'declaration_accepted' => '1',
+            'final_thesis_file' => UploadedFile::fake()->create('naskah-final.pdf', 1024, 'application/pdf'),
+            'repository_receipt_file' => UploadedFile::fake()->create('repositori.pdf', 512, 'application/pdf'),
+            'library_clearance_file' => UploadedFile::fake()->create('bebas-pustaka.pdf', 256, 'application/pdf'),
+            'diploma_birth_cert_file' => UploadedFile::fake()->create('ijazah.pdf', 256, 'application/pdf'),
+            'graduation_photo_file' => UploadedFile::fake()->createWithContent('pasfoto.png', $pngBytes),
+            'finance_clearance_file' => UploadedFile::fake()->create('bebas-ikk.pdf', 256, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/yudisium');
+        $response->assertSessionHasErrors('sidang_akhir');
+        $this->assertCount(0, Storage::disk('local')->files('yudisium'));
+    }
+
+    public function test_yudisium_submission_stores_six_files_and_redirects_to_status(): void
+    {
+        Storage::fake('local');
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+
+        $response = $this->withSession([
+            'sidang_akhir_registration' => [
+                'title' => 'Rancang Bangun Sistem Informasi Manajemen Tugas Akhir Berbasis Web',
+            ],
+        ])->post('/mahasiswa/yudisium', [
+            'git_repo_url' => 'https://github.com/Sistem-Informasi-RPL-UPI/Sinergo-Modul-Sidang',
+            'declaration_accepted' => '1',
+            'final_thesis_file' => UploadedFile::fake()->create('naskah-final.pdf', 1024, 'application/pdf'),
+            'repository_receipt_file' => UploadedFile::fake()->create('repositori.pdf', 512, 'application/pdf'),
+            'library_clearance_file' => UploadedFile::fake()->create('bebas-pustaka.pdf', 256, 'application/pdf'),
+            'diploma_birth_cert_file' => UploadedFile::fake()->create('ijazah.pdf', 256, 'application/pdf'),
+            'graduation_photo_file' => UploadedFile::fake()->createWithContent('pasfoto.png', $pngBytes),
+            'finance_clearance_file' => UploadedFile::fake()->create('bebas-ikk.pdf', 256, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect('/mahasiswa/yudisium?tab=status');
+        $response->assertSessionHas('success');
+        $this->assertCount(6, Storage::disk('local')->files('yudisium'));
+
+        $berandaResponse = $this->get('/');
+        $berandaResponse->assertStatus(200);
+        $berandaResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Mahasiswa/Beranda')
+            ->where('stages.3.status', 'in_progress')
+            ->where('stages.3.href', '/mahasiswa/yudisium')
+            ->where('stageAccess.yudisium', true)
+        );
+    }
+
+    public function test_yudisium_document_download_enforces_allowlist(): void
+    {
+        $sklResponse = $this->get('/mahasiswa/yudisium/dokumen/skl-sementara');
+        $sklResponse->assertStatus(200);
+        $sklResponse->assertHeader('Content-Disposition', 'attachment; filename="SKL_Sementara_Yudisium_RPL.rtf"');
+
+        $guideResponse = $this->get('/mahasiswa/yudisium/dokumen/panduan-wisuda');
+        $guideResponse->assertStatus(200);
+        $guideResponse->assertHeader('Content-Disposition', 'attachment; filename="Panduan_Teknis_Wisuda_UPI.rtf"');
+
+        $badResponse = $this->get('/mahasiswa/yudisium/dokumen/invalid-file');
+        $badResponse->assertStatus(404);
+    }
 }

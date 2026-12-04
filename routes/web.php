@@ -5,6 +5,7 @@ use App\Http\Controllers\Mahasiswa\DashboardController;
 use App\Http\Controllers\Mahasiswa\SeminarProposalController;
 use App\Http\Controllers\Mahasiswa\SidangAkhirController;
 use App\Http\Controllers\Mahasiswa\SidangKelayakanController;
+use App\Http\Controllers\Mahasiswa\YudisiumController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'beranda'])
@@ -52,4 +53,13 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
     Route::get('/sidang-akhir/dokumen/{type}', [SidangAkhirController::class, 'downloadDocument'])
         ->name('sidang-akhir.document');
+
+    Route::get('/yudisium', [YudisiumController::class, 'index'])
+        ->name('yudisium.index');
+
+    Route::post('/yudisium', [YudisiumController::class, 'store'])
+        ->name('yudisium.store');
+
+    Route::get('/yudisium/dokumen/{type}', [YudisiumController::class, 'downloadDocument'])
+        ->name('yudisium.document');
 });

@@ -187,6 +187,80 @@ export interface SidangAkhirStatusData {
     }>;
 }
 
+export interface YudisiumRegistrationData {
+    submittedAt: string;
+    gitRepoUrl: string;
+    finalThesisFileName: string;
+    finalThesisFileSize: string;
+    repositoryReceiptFileName: string;
+    repositoryReceiptFileSize: string;
+    libraryClearanceFileName: string;
+    libraryClearanceFileSize: string;
+    diplomaBirthCertFileName: string;
+    diplomaBirthCertFileSize: string;
+    graduationPhotoFileName: string;
+    graduationPhotoFileSize: string;
+    financeClearanceFileName: string;
+    financeClearanceFileSize: string;
+}
+
+export interface YudisiumRequirementItem {
+    label: string;
+    met: boolean;
+}
+
+export interface YudisiumBoardMember {
+    role: string;
+    name: string;
+    nip: string;
+    statusLabel: string;
+}
+
+export interface YudisiumStep {
+    number: number;
+    label: string;
+    statusLabel: string;
+    completed: boolean;
+}
+
+export interface YudisiumOfficialDocument {
+    key: string;
+    title: string;
+    badgeLabel: string;
+    badgeTone: 'primary' | 'warning';
+    description: string;
+    meta: string;
+    available: boolean;
+    buttonLabel: string;
+    downloadUrl: string | null;
+}
+
+export interface YudisiumStatusData {
+    steps: YudisiumStep[];
+    graduationStatus: string;
+    predicateLabel: string;
+    yudisiumWave: string;
+    gpa: string;
+    gpaNote: string;
+    totalCredits: string;
+    creditsNote: string;
+    registrationNumber: string;
+    submittedAt: string;
+    studyDuration: string;
+    skNumber: string;
+    ceremony: {
+        monthShort: string;
+        day: string;
+        title: string;
+        location: string;
+        sessionTime: string;
+        togaInfo: string;
+        parentQuota: string;
+        guideUrl: string;
+    };
+    documents: YudisiumOfficialDocument[];
+}
+
 export type ResumeVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 export interface DefenseScheduleItem {

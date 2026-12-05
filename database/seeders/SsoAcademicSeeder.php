@@ -3,11 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\AttendanceResume;
-use App\Models\DefenseExaminer;
-use App\Models\DefenseRegistration;
-use App\Models\DefenseRevision;
-use App\Models\DefenseSchedule;
 use App\Models\GuidanceSession;
+use App\Models\SidangExaminer;
+use App\Models\SidangRegistration;
+use App\Models\SidangRevision;
+use App\Models\SidangSchedule;
 use App\Models\SupervisorEvaluation;
 use App\Models\ThesisProject;
 use App\Models\User;
@@ -216,7 +216,7 @@ class SsoAcademicSeeder extends Seeder
         AttendanceResume::firstOrCreate(
             [
                 'student_id' => $mahasiswaRpl->id,
-                'defense_label' => 'Seminar Proposal — Implementasi Arsitektur Modular untuk Layanan Akademik RPL',
+                'sidang_label' => 'Seminar Proposal — Implementasi Arsitektur Modular untuk Layanan Akademik RPL',
             ],
             [
                 'file_path' => 'resumes/mahasiswa-rpl-sempro-01.pdf',
@@ -276,7 +276,7 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        $semproDimas = DefenseRegistration::updateOrCreate(
+        $semproDimas = SidangRegistration::updateOrCreate(
             [
                 'thesis_project_id' => $projectDimas->id,
                 'stage' => 'sempro',
@@ -296,7 +296,7 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        $sidangBagas = DefenseRegistration::updateOrCreate(
+        $sidangBagas = SidangRegistration::updateOrCreate(
             [
                 'thesis_project_id' => $projectBagas->id,
                 'stage' => 'sidang-akhir',
@@ -316,7 +316,7 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        $sidangClarissa = DefenseRegistration::updateOrCreate(
+        $sidangClarissa = SidangRegistration::updateOrCreate(
             [
                 'thesis_project_id' => $projectClarissa->id,
                 'stage' => 'sidang-akhir',
@@ -335,9 +335,9 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        DefenseExaminer::updateOrCreate(
+        SidangExaminer::updateOrCreate(
             [
-                'defense_registration_id' => $sidangBagas->id,
+                'sidang_registration_id' => $sidangBagas->id,
                 'examiner_id' => $iqbal->id,
             ],
             [
@@ -350,9 +350,9 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        DefenseExaminer::updateOrCreate(
+        SidangExaminer::updateOrCreate(
             [
-                'defense_registration_id' => $sidangBagas->id,
+                'sidang_registration_id' => $sidangBagas->id,
                 'examiner_id' => $dewi->id,
             ],
             [
@@ -365,9 +365,9 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        DefenseExaminer::updateOrCreate(
+        SidangExaminer::updateOrCreate(
             [
-                'defense_registration_id' => $sidangClarissa->id,
+                'sidang_registration_id' => $sidangClarissa->id,
                 'examiner_id' => $raditya->id,
             ],
             [
@@ -380,10 +380,10 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        DefenseSchedule::updateOrCreate(
-            ['defense_registration_id' => $semproDimas->id],
+        SidangSchedule::updateOrCreate(
+            ['sidang_registration_id' => $semproDimas->id],
             [
-                'defense_date' => '2026-04-02',
+                'sidang_date' => '2026-04-02',
                 'date_label' => 'Kamis, 02 April 2026',
                 'time_slot' => '13:00 - 14:30 WIB',
                 'room_name' => 'Ruang Sidang RPL 02',
@@ -392,10 +392,10 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        DefenseSchedule::updateOrCreate(
-            ['defense_registration_id' => $sidangBagas->id],
+        SidangSchedule::updateOrCreate(
+            ['sidang_registration_id' => $sidangBagas->id],
             [
-                'defense_date' => '2026-05-06',
+                'sidang_date' => '2026-05-06',
                 'date_label' => 'Rabu, 06 Mei 2026',
                 'time_slot' => '09:00 - 10:30 WIB',
                 'room_name' => 'Ruang Sidang RPL 01',
@@ -404,9 +404,9 @@ class SsoAcademicSeeder extends Seeder
             ]
         );
 
-        DefenseRevision::updateOrCreate(
+        SidangRevision::updateOrCreate(
             [
-                'defense_registration_id' => $sidangClarissa->id,
+                'sidang_registration_id' => $sidangClarissa->id,
                 'file_name' => 'revisi_final_clarissa_2103214.pdf',
             ],
             [

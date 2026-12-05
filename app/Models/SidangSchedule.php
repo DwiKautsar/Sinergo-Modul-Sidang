@@ -5,12 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class DefenseSchedule extends Model
+class SidangSchedule extends Model
 {
     /** @var list<string> */
     protected $fillable = [
-        'defense_registration_id',
-        'defense_date',
+        'sidang_registration_id',
+        'sidang_date',
         'date_label',
         'time_slot',
         'room_name',
@@ -21,14 +21,14 @@ class DefenseSchedule extends Model
     protected function casts(): array
     {
         return [
-            'defense_date' => 'date',
+            'sidang_date' => 'date',
             'duration_minutes' => 'integer',
             'is_published' => 'boolean',
         ];
     }
 
-    public function defenseRegistration(): BelongsTo
+    public function sidangRegistration(): BelongsTo
     {
-        return $this->belongsTo(DefenseRegistration::class);
+        return $this->belongsTo(SidangRegistration::class);
     }
 }

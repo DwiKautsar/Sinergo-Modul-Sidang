@@ -5,11 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class DefenseExaminer extends Model
+class SidangExaminer extends Model
 {
     /** @var list<string> */
     protected $fillable = [
-        'defense_registration_id',
+        'sidang_registration_id',
         'examiner_id',
         'examiner_order',
         'scores',
@@ -30,9 +30,9 @@ class DefenseExaminer extends Model
         ];
     }
 
-    public function defenseRegistration(): BelongsTo
+    public function sidangRegistration(): BelongsTo
     {
-        return $this->belongsTo(DefenseRegistration::class);
+        return $this->belongsTo(SidangRegistration::class);
     }
 
     public function examiner(): BelongsTo

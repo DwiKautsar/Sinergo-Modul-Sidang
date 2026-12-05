@@ -10,8 +10,8 @@ class AttendanceResume extends Model
     /** @var list<string> */
     protected $fillable = [
         'student_id',
-        'defense_schedule_id',
-        'defense_label',
+        'sidang_schedule_id',
+        'sidang_label',
         'file_path',
         'file_name',
         'file_size_label',
@@ -32,8 +32,8 @@ class AttendanceResume extends Model
         return $this->belongsTo(User::class, 'student_id');
     }
 
-    public function defenseSchedule(): BelongsTo
+    public function sidangSchedule(): BelongsTo
     {
-        return $this->belongsTo(DefenseSchedule::class, 'defense_schedule_id');
+        return $this->belongsTo(SidangSchedule::class, 'sidang_schedule_id');
     }
 }

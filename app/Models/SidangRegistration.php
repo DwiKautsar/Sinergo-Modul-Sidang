@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-class DefenseRegistration extends Model
+class SidangRegistration extends Model
 {
     /** @var list<string> */
     protected $fillable = [
@@ -40,16 +40,16 @@ class DefenseRegistration extends Model
 
     public function examiners(): HasMany
     {
-        return $this->hasMany(DefenseExaminer::class);
+        return $this->hasMany(SidangExaminer::class);
     }
 
     public function schedule(): HasOne
     {
-        return $this->hasOne(DefenseSchedule::class);
+        return $this->hasOne(SidangSchedule::class);
     }
 
     public function revisions(): HasMany
     {
-        return $this->hasMany(DefenseRevision::class);
+        return $this->hasMany(SidangRevision::class);
     }
 }

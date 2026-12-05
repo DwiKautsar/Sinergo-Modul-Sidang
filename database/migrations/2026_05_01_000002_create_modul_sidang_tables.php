@@ -27,8 +27,8 @@ return new class extends Migration
         Schema::create('attendance_resumes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('users')->cascadeOnDelete();
-            $table->unsignedBigInteger('defense_schedule_id')->nullable()->index();
-            $table->string('defense_label');
+            $table->unsignedBigInteger('sidang_schedule_id')->nullable()->index();
+            $table->string('sidang_label');
             $table->string('file_path');
             $table->string('file_name');
             $table->string('file_size_label', 40);
@@ -68,7 +68,7 @@ return new class extends Migration
             $table->unique(['thesis_project_id', 'supervisor_id']);
         });
 
-        Schema::create('defense_registrations', function (Blueprint $table) {
+        Schema::create('sidang_registrations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('thesis_project_id')->constrained('thesis_projects')->cascadeOnDelete();
             $table->string('stage', 30)->index();
@@ -83,9 +83,9 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('defense_examiners', function (Blueprint $table) {
+        Schema::create('sidang_examiners', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('defense_registration_id')->constrained('defense_registrations')->cascadeOnDelete();
+            $table->foreignId('sidang_registration_id')->constrained('sidang_registrations')->cascadeOnDelete();
             $table->foreignId('examiner_id')->constrained('users')->cascadeOnDelete();
             $table->unsignedTinyInteger('examiner_order');
             $table->json('scores')->nullable();
@@ -95,13 +95,13 @@ return new class extends Migration
             $table->timestamp('locked_at')->nullable();
             $table->timestamps();
 
-            $table->unique(['defense_registration_id', 'examiner_id']);
+            $table->unique(['sidang_registration_id', 'examiner_id']);
         });
 
-        Schema::create('defense_schedules', function (Blueprint $table) {
+        Schema::create('sidang_schedules', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('defense_registration_id')->unique()->constrained('defense_registrations')->cascadeOnDelete();
-            $table->date('defense_date')->index();
+            $table->foreignId('sidang_registration_id')->unique()->constrained('sidang_registrations')->cascadeOnDelete();
+            $table->date('sidang_date')->index();
             $table->string('date_label', 120);
             $table->string('time_slot', 60);
             $table->string('room_name', 120);
@@ -110,9 +110,9 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('defense_revisions', function (Blueprint $table) {
+        Schema::create('sidang_revisions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('defense_registration_id')->constrained('defense_registrations')->cascadeOnDelete();
+            $table->foreignId('sidang_registration_id')->constrained('sidang_registrations')->cascadeOnDelete();
             $table->string('file_path');
             $table->string('file_name');
             $table->string('file_size_label', 40);
@@ -152,10 +152,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('yudisium_applications');
-        Schema::dropIfExists('defense_revisions');
-        Schema::dropIfExists('defense_schedules');
-        Schema::dropIfExists('defense_examiners');
-        Schema::dropIfExists('defense_registrations');
+        Schema::dropIfExists('sidang_revisions');
+        Schema::dropIfExists('sidang_schedules');
+        Schema::dropIfExists('sidang_examiners');
+        Schema::dropIfExists('sidang_registrations');
         Schema::dropIfExists('supervisor_evaluations');
         Schema::dropIfExists('guidance_sessions');
         Schema::dropIfExists('attendance_resumes');

@@ -90,8 +90,8 @@ class User extends Authenticatable
         return $this->hasMany(SupervisorEvaluation::class, 'supervisor_id');
     }
 
-    public function defenseExaminerAssignments(): HasMany
+    public function sidangExaminerAssignments(): HasMany
     {
-        return $this->hasMany(DefenseExaminer::class, 'examiner_id');
+        return $this->hasMany(SidangExaminer::class, 'examiner_id');
     }
 }

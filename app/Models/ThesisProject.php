@@ -46,9 +46,9 @@ class ThesisProject extends Model
         return $this->hasMany(SupervisorEvaluation::class);
     }
 
-    public function defenseRegistrations(): HasMany
+    public function sidangRegistrations(): HasMany
     {
-        return $this->hasMany(DefenseRegistration::class);
+        return $this->hasMany(SidangRegistration::class);
     }
 
     public function yudisiumApplication(): HasOne

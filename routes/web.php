@@ -6,6 +6,7 @@ use App\Http\Controllers\Dosen\SeminarProposalController as DosenSeminarProposal
 use App\Http\Controllers\Dosen\SidangAkhirController as DosenSidangAkhirController;
 use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakanController;
 use App\Http\Controllers\Kaprodi\DashboardController as KaprodiDashboardController;
+use App\Http\Controllers\Kaprodi\PlottingController as KaprodiPlottingController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
@@ -159,4 +160,13 @@ Route::redirect('/kaprodi', '/kaprodi/beranda');
 Route::prefix('kaprodi')->name('kaprodi.')->group(function (): void {
     Route::get('/beranda', [KaprodiDashboardController::class, 'beranda'])
         ->name('beranda');
+
+    Route::get('/plotting', [KaprodiPlottingController::class, 'index'])
+        ->name('plotting.index');
+
+    Route::post('/plotting/{stage}/{nim}/verifikasi', [KaprodiPlottingController::class, 'verify'])
+        ->name('plotting.verify');
+
+    Route::post('/plotting/{stage}/{nim}/penguji', [KaprodiPlottingController::class, 'assignBoard'])
+        ->name('plotting.assign');
 });

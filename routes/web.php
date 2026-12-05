@@ -8,6 +8,7 @@ use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakan
 use App\Http\Controllers\Kaprodi\DashboardController as KaprodiDashboardController;
 use App\Http\Controllers\Kaprodi\PlottingController as KaprodiPlottingController;
 use App\Http\Controllers\Kaprodi\ScheduleController as KaprodiScheduleController;
+use App\Http\Controllers\Kaprodi\YudisiumController as KaprodiYudisiumController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
@@ -179,4 +180,13 @@ Route::prefix('kaprodi')->name('kaprodi.')->group(function (): void {
 
     Route::post('/jadwal/{id}/publikasi', [KaprodiScheduleController::class, 'togglePublish'])
         ->name('jadwal.publish');
+
+    Route::get('/yudisium', [KaprodiYudisiumController::class, 'index'])
+        ->name('yudisium.index');
+
+    Route::post('/yudisium/{nim}/sahkan', [KaprodiYudisiumController::class, 'approve'])
+        ->name('yudisium.approve');
+
+    Route::get('/yudisium/{nim}/skl', [KaprodiYudisiumController::class, 'downloadSk'])
+        ->name('yudisium.skl');
 });

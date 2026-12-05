@@ -7,6 +7,7 @@ use App\Http\Controllers\Dosen\SidangAkhirController as DosenSidangAkhirControll
 use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakanController;
 use App\Http\Controllers\Kaprodi\DashboardController as KaprodiDashboardController;
 use App\Http\Controllers\Kaprodi\PlottingController as KaprodiPlottingController;
+use App\Http\Controllers\Kaprodi\ScheduleController as KaprodiScheduleController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
@@ -169,4 +170,13 @@ Route::prefix('kaprodi')->name('kaprodi.')->group(function (): void {
 
     Route::post('/plotting/{stage}/{nim}/penguji', [KaprodiPlottingController::class, 'assignBoard'])
         ->name('plotting.assign');
+
+    Route::get('/jadwal', [KaprodiScheduleController::class, 'index'])
+        ->name('jadwal.index');
+
+    Route::post('/jadwal', [KaprodiScheduleController::class, 'store'])
+        ->name('jadwal.store');
+
+    Route::post('/jadwal/{id}/publikasi', [KaprodiScheduleController::class, 'togglePublish'])
+        ->name('jadwal.publish');
 });

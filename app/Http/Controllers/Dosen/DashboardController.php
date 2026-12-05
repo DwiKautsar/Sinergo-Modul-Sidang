@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,13 +11,13 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function beranda(Request $request): Response
+    public function beranda(Request $request, DosenPortalRepository $repository): Response
     {
         $lecturer = DosenWorkspaceState::resolveLecturerSummary();
-        $bimbingan = DosenWorkspaceState::getBimbinganStudents($request);
-        $sempro = DosenWorkspaceState::getSemproAssignments($request);
-        $kelayakan = DosenWorkspaceState::getKelayakanAssignments($request);
-        $sidangAkhir = DosenWorkspaceState::getSidangAkhirAssignments($request);
+        $bimbingan = $repository->getBimbinganStudents($request);
+        $sempro = $repository->getStageAssignments($request, 'sempro');
+        $kelayakan = $repository->getStageAssignments($request, 'kelayakan');
+        $sidangAkhir = $repository->getStageAssignments($request, 'sidang-akhir');
 
         $pendingGuidanceLogsCount = array_sum(array_map(
             fn (array $student): int => (int) ($student['pendingCount'] ?? 0),
@@ -36,6 +37,11 @@ class DashboardController extends Controller
         $upcomingDefenses = [];
 
         foreach ($kelayakan as $item) {
+            if (($item['schedule']['timeSlot'] ?? '-') === '-') {
+                continue;
+            }
+
+            $currentExaminer = collect($item['examiners'] ?? [])->firstWhere('isCurrentUser', true);
             $upcomingDefenses[] = [
                 'id' => 'kelayakan-' . $item['nim'],
                 'stage' => 'Sidang Kelayakan',
@@ -45,13 +51,18 @@ class DashboardController extends Controller
                 'dateLabel' => $item['schedule']['dateLabel'],
                 'timeSlot' => $item['schedule']['timeSlot'],
                 'roomName' => $item['schedule']['roomName'],
-                'roleInDefense' => 'Dewan Penguji II',
+                'roleInDefense' => str_replace(' (Anda)', '', (string) ($currentExaminer['roleLabel'] ?? 'Dewan Penguji')),
                 'status' => $item['status'],
                 'href' => '/dosen/pengujian/sidang-kelayakan/' . $item['nim'],
             ];
         }
 
         foreach ($sidangAkhir as $item) {
+            if (($item['schedule']['timeSlot'] ?? '-') === '-') {
+                continue;
+            }
+
+            $currentExaminer = collect($item['examiners'] ?? [])->firstWhere('isCurrentUser', true);
             $upcomingDefenses[] = [
                 'id' => 'akhir-' . $item['nim'],
                 'stage' => 'Sidang Akhir',
@@ -61,7 +72,7 @@ class DashboardController extends Controller
                 'dateLabel' => $item['schedule']['dateLabel'],
                 'timeSlot' => $item['schedule']['timeSlot'],
                 'roomName' => $item['schedule']['roomName'],
-                'roleInDefense' => 'Dewan Penguji II',
+                'roleInDefense' => str_replace(' (Anda)', '', (string) ($currentExaminer['roleLabel'] ?? 'Dewan Penguji')),
                 'status' => $item['status'],
                 'href' => '/dosen/pengujian/sidang-akhir/' . $item['nim'],
             ];

@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -13,7 +14,7 @@ use Inertia\Response;
 
 class BimbinganController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, DosenPortalRepository $repository): Response
     {
         $lecturer = DosenWorkspaceState::resolveLecturerSummary();
         $isEmptyPreview = $request->boolean('empty');
@@ -21,7 +22,7 @@ class BimbinganController extends Controller
 
         $students = $isEmptyPreview
             ? []
-            : DosenWorkspaceState::getBimbinganStudents($request);
+            : $repository->getBimbinganStudents($request);
 
         if ($search !== '') {
             $needle = mb_strtolower($search);
@@ -41,10 +42,10 @@ class BimbinganController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $nim): Response
+    public function show(Request $request, string $nim, DosenPortalRepository $repository): Response
     {
         $lecturer = DosenWorkspaceState::resolveLecturerSummary();
-        $student = $this->findStudentOrFail($request, $nim);
+        $student = $this->findStudentOrFail($request, $nim, $repository);
 
         return Inertia::render('Dosen/Bimbingan/Show', [
             'lecturer' => $lecturer,
@@ -52,7 +53,7 @@ class BimbinganController extends Controller
         ]);
     }
 
-    public function reviewSession(Request $request, string $nim, int $sessionNumber): RedirectResponse
+    public function reviewSession(Request $request, string $nim, int $sessionNumber, DosenPortalRepository $repository): RedirectResponse
     {
         $validated = $request->validate([
             'decision' => ['required', 'in:approved,revision'],
@@ -63,30 +64,13 @@ class BimbinganController extends Controller
             'lecturer_note.min' => 'Saran atau catatan dosen minimal 5 karakter.',
         ]);
 
-        $students = DosenWorkspaceState::getBimbinganStudents($request);
-        $updated = false;
-
-        foreach ($students as &$student) {
-            if ($student['nim'] !== $nim) {
-                continue;
-            }
-
-            foreach ($student['sessions'] as &$session) {
-                if ((int) $session['sessionNumber'] === $sessionNumber) {
-                    $session['status'] = $validated['decision'];
-                    $session['lecturerNote'] = $validated['lecturer_note'];
-                    $updated = true;
-                    break 2;
-                }
-            }
-        }
-        unset($student, $session);
-
-        if (! $updated) {
-            abort(404);
-        }
-
-        DosenWorkspaceState::saveBimbinganStudents($request, $students);
+        $repository->reviewGuidanceSession(
+            $request,
+            $nim,
+            $sessionNumber,
+            (string) $validated['decision'],
+            (string) $validated['lecturer_note']
+        );
 
         $message = $validated['decision'] === 'approved'
             ? "Sesi bimbingan #{$sessionNumber} berhasil disahkan."
@@ -97,9 +81,9 @@ class BimbinganController extends Controller
             ->with('success', $message);
     }
 
-    public function storeEvaluation(Request $request, string $nim): RedirectResponse
+    public function storeEvaluation(Request $request, string $nim, DosenPortalRepository $repository): RedirectResponse
     {
-        $student = $this->findStudentOrFail($request, $nim);
+        $student = $this->findStudentOrFail($request, $nim, $repository);
 
         if ((int) $student['approvedCount'] < (int) $student['requiredSessions']) {
             throw ValidationException::withMessages([
@@ -119,39 +103,16 @@ class BimbinganController extends Controller
             'note.required' => 'Catatan evaluasi pembimbing wajib diisi.',
         ]);
 
-        $discipline = round((float) $validated['discipline_score'], 2);
-        $methodology = round((float) $validated['methodology_score'], 2);
-        $product = round((float) $validated['product_quality_score'], 2);
-        $finalScore = round(($discipline * 0.30) + ($methodology * 0.35) + ($product * 0.35), 2);
-        $weightedContribution = round($finalScore * 0.40, 2);
-
-        $students = DosenWorkspaceState::getBimbinganStudents($request);
-        foreach ($students as &$item) {
-            if ($item['nim'] === $nim) {
-                $item['d04Evaluation'] = [
-                    'disciplineScore' => $discipline,
-                    'methodologyScore' => $methodology,
-                    'productQualityScore' => $product,
-                    'finalScore' => $finalScore,
-                    'weightedContribution' => $weightedContribution,
-                    'note' => $validated['note'],
-                    'submittedAt' => now()->format('d M Y · H.i') . ' WIB',
-                ];
-                break;
-            }
-        }
-        unset($item);
-
-        DosenWorkspaceState::saveBimbinganStudents($request, $students);
+        $studentName = $repository->storeSupervisorEvaluation($request, $nim, $validated);
 
         return redirect()
             ->route('dosen.bimbingan.show', ['nim' => $nim])
-            ->with('success', "Nilai Akhir Pembimbing untuk {$student['studentName']} berhasil disimpan dan dikunci.");
+            ->with('success', "Nilai Akhir Pembimbing untuk {$studentName} berhasil disimpan dan dikunci.");
     }
 
-    public function downloadCard(Request $request, string $nim): HttpResponse
+    public function downloadCard(Request $request, string $nim, DosenPortalRepository $repository): HttpResponse
     {
-        $student = $this->findStudentOrFail($request, $nim);
+        $student = $this->findStudentOrFail($request, $nim, $repository);
 
         $lines = [
             "Nama Mahasiswa : {$student['studentName']}",
@@ -177,9 +138,9 @@ class BimbinganController extends Controller
         ]);
     }
 
-    public function reviewKelayakanRevision(Request $request, string $nim): RedirectResponse
+    public function reviewKelayakanRevision(Request $request, string $nim, DosenPortalRepository $repository): RedirectResponse
     {
-        $student = $this->findStudentOrFail($request, $nim);
+        $student = $this->findStudentOrFail($request, $nim, $repository);
         if (empty($student['kelayakanRevision'])) {
             abort(404);
         }
@@ -191,17 +152,12 @@ class BimbinganController extends Controller
             'supervisor_feedback.required' => 'Catatan pembimbing wajib diisi.',
         ]);
 
-        $students = DosenWorkspaceState::getBimbinganStudents($request);
-        foreach ($students as &$item) {
-            if ($item['nim'] === $nim) {
-                $item['kelayakanRevision']['status'] = $validated['decision'];
-                $item['kelayakanRevision']['supervisorFeedback'] = $validated['supervisor_feedback'];
-                break;
-            }
-        }
-        unset($item);
-
-        DosenWorkspaceState::saveBimbinganStudents($request, $students);
+        $repository->reviewKelayakanRevision(
+            $request,
+            $nim,
+            (string) $validated['decision'],
+            (string) $validated['supervisor_feedback']
+        );
 
         $message = $validated['decision'] === 'approved'
             ? 'Revisi Sidang Kelayakan disetujui Pembimbing dan diteruskan untuk konfirmasi Dewan Penguji.'
@@ -212,9 +168,9 @@ class BimbinganController extends Controller
             ->with('success', $message);
     }
 
-    public function downloadKelayakanRevision(Request $request, string $nim): HttpResponse
+    public function downloadKelayakanRevision(Request $request, string $nim, DosenPortalRepository $repository): HttpResponse
     {
-        $student = $this->findStudentOrFail($request, $nim);
+        $student = $this->findStudentOrFail($request, $nim, $repository);
         if (empty($student['kelayakanRevision'])) {
             abort(404);
         }
@@ -236,9 +192,9 @@ class BimbinganController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function findStudentOrFail(Request $request, string $nim): array
+    private function findStudentOrFail(Request $request, string $nim, DosenPortalRepository $repository): array
     {
-        foreach (DosenWorkspaceState::getBimbinganStudents($request) as $student) {
+        foreach ($repository->getBimbinganStudents($request) as $student) {
             if ($student['nim'] === $nim) {
                 return $student;
             }

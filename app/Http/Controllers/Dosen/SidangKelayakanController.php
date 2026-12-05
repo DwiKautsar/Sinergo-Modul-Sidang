@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Inertia\Response;
 
 class SidangKelayakanController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, DosenPortalRepository $repository): Response
     {
         $lecturer = DosenWorkspaceState::resolveLecturerSummary();
         $isEmptyPreview = $request->boolean('empty');
@@ -20,7 +21,7 @@ class SidangKelayakanController extends Controller
 
         $assignments = $isEmptyPreview
             ? []
-            : DosenWorkspaceState::getKelayakanAssignments($request);
+            : $repository->getStageAssignments($request, 'kelayakan');
 
         if ($search !== '') {
             $needle = mb_strtolower($search);
@@ -40,10 +41,10 @@ class SidangKelayakanController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $nim): Response
+    public function show(Request $request, string $nim, DosenPortalRepository $repository): Response
     {
         $lecturer = DosenWorkspaceState::resolveLecturerSummary();
-        $assignment = $this->findAssignmentOrFail($request, $nim);
+        $assignment = $this->findAssignmentOrFail($request, $nim, $repository);
 
         return Inertia::render('Dosen/Pengujian/SidangKelayakan/Show', [
             'lecturer' => $lecturer,
@@ -51,9 +52,9 @@ class SidangKelayakanController extends Controller
         ]);
     }
 
-    public function storeEvaluation(Request $request, string $nim): RedirectResponse
+    public function storeEvaluation(Request $request, string $nim, DosenPortalRepository $repository): RedirectResponse
     {
-        $this->findAssignmentOrFail($request, $nim);
+        $this->findAssignmentOrFail($request, $nim, $repository);
 
         $validated = $request->validate([
             'tata_tulis' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -79,64 +80,29 @@ class SidangKelayakanController extends Controller
             'substansiPenelitian' => round((float) $validated['substansi_penelitian'], 2),
         ];
         $finalScore = DosenWorkspaceState::calculateKelayakanScore($scores);
-        $needsRevision = in_array(
-            $validated['decision'],
-            ['layak_perbaikan_minor', 'layak_perbaikan_mayor'],
-            true
+        $notes = [
+            'tataTulis' => (string) $validated['note_tata_tulis'],
+            'penguasaanKonsep' => (string) $validated['note_penguasaan_konsep'],
+            'substansiPenelitian' => (string) $validated['note_substansi_penelitian'],
+        ];
+
+        $repository->storeKelayakanEvaluation(
+            $request,
+            $nim,
+            $scores,
+            $finalScore,
+            $notes,
+            (string) $validated['decision']
         );
-
-        $assignments = DosenWorkspaceState::getKelayakanAssignments($request);
-        foreach ($assignments as &$item) {
-            if ($item['nim'] !== $nim) {
-                continue;
-            }
-
-            $item['scores'] = $scores;
-            $item['finalScore'] = $finalScore;
-            $item['notes'] = [
-                'tataTulis' => $validated['note_tata_tulis'],
-                'penguasaanKonsep' => $validated['note_penguasaan_konsep'],
-                'substansiPenelitian' => $validated['note_substansi_penelitian'],
-            ];
-            $item['decision'] = $validated['decision'];
-            $item['submittedAt'] = now()->format('d M Y · H.i') . ' WIB';
-            $item['examiners'] = array_map(function (array $examiner): array {
-                if (! empty($examiner['isCurrentUser'])) {
-                    $examiner['statusLabel'] = 'Penilaian Terkunci';
-                }
-
-                return $examiner;
-            }, $item['examiners']);
-
-            if ($needsRevision) {
-                $item['status'] = 'awaiting_revision';
-                if ($item['revision'] === null) {
-                    $item['revision'] = [
-                        'fileName' => 'Perbaikan_Kelayakan_' . $item['nim'] . '.rtf',
-                        'fileSize' => '4.4 MB · PDF',
-                        'uploadedAt' => now()->format('d M Y · H.i') . ' WIB',
-                        'studentNote' => 'Draft perbaikan pasca Sidang Kelayakan telah diunggah sesuai catatan 3 aspek penguji.',
-                        'verificationStatus' => 'pending',
-                        'lecturerFeedback' => '',
-                    ];
-                }
-            } else {
-                $item['status'] = 'completed';
-            }
-            break;
-        }
-        unset($item);
-
-        DosenWorkspaceState::saveKelayakanAssignments($request, $assignments);
 
         return redirect()
             ->route('dosen.pengujian.kelayakan.show', ['nim' => $nim])
             ->with('success', 'Penilaian Sidang Kelayakan berhasil disimpan dan dikunci. Hasil kini dapat ditinjau mahasiswa.');
     }
 
-    public function verifyRevision(Request $request, string $nim): RedirectResponse
+    public function verifyRevision(Request $request, string $nim, DosenPortalRepository $repository): RedirectResponse
     {
-        $assignment = $this->findAssignmentOrFail($request, $nim);
+        $assignment = $this->findAssignmentOrFail($request, $nim, $repository);
 
         if ($assignment['revision'] === null) {
             abort(404);
@@ -147,20 +113,13 @@ class SidangKelayakanController extends Controller
             'lecturer_feedback' => ['required', 'string', 'min:5', 'max:1000'],
         ]);
 
-        $assignments = DosenWorkspaceState::getKelayakanAssignments($request);
-        foreach ($assignments as &$item) {
-            if ($item['nim'] !== $nim) {
-                continue;
-            }
-
-            $item['revision']['verificationStatus'] = $validated['decision'];
-            $item['revision']['lecturerFeedback'] = $validated['lecturer_feedback'];
-            $item['status'] = $validated['decision'] === 'approved' ? 'completed' : 'awaiting_revision';
-            break;
-        }
-        unset($item);
-
-        DosenWorkspaceState::saveKelayakanAssignments($request, $assignments);
+        $repository->verifyStageRevision(
+            $request,
+            'kelayakan',
+            $nim,
+            (string) $validated['decision'],
+            (string) $validated['lecturer_feedback']
+        );
 
         $message = $validated['decision'] === 'approved'
             ? 'Berkas perbaikan Sidang Kelayakan disetujui. Akses Sidang Akhir mahasiswa siap dibuka.'
@@ -171,9 +130,9 @@ class SidangKelayakanController extends Controller
             ->with('success', $message);
     }
 
-    public function downloadDocument(Request $request, string $nim, string $type): HttpResponse
+    public function downloadDocument(Request $request, string $nim, string $type, DosenPortalRepository $repository): HttpResponse
     {
-        $assignment = $this->findAssignmentOrFail($request, $nim);
+        $assignment = $this->findAssignmentOrFail($request, $nim, $repository);
 
         $allowed = [
             'draft' => [
@@ -238,9 +197,9 @@ class SidangKelayakanController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function findAssignmentOrFail(Request $request, string $nim): array
+    private function findAssignmentOrFail(Request $request, string $nim, DosenPortalRepository $repository): array
     {
-        foreach (DosenWorkspaceState::getKelayakanAssignments($request) as $item) {
+        foreach ($repository->getStageAssignments($request, 'kelayakan') as $item) {
             if ($item['nim'] === $nim) {
                 return $item;
             }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Inertia\Response;
 
 class SeminarProposalController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, DosenPortalRepository $repository): Response
     {
         $lecturer = DosenWorkspaceState::resolveLecturerSummary();
         $isEmptyPreview = $request->boolean('empty');
@@ -20,7 +21,7 @@ class SeminarProposalController extends Controller
 
         $assignments = $isEmptyPreview
             ? []
-            : DosenWorkspaceState::getSemproAssignments($request);
+            : $repository->getStageAssignments($request, 'sempro');
 
         if ($search !== '') {
             $needle = mb_strtolower($search);
@@ -40,10 +41,10 @@ class SeminarProposalController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $nim): Response
+    public function show(Request $request, string $nim, DosenPortalRepository $repository): Response
     {
         $lecturer = DosenWorkspaceState::resolveLecturerSummary();
-        $assignment = $this->findAssignmentOrFail($request, $nim);
+        $assignment = $this->findAssignmentOrFail($request, $nim, $repository);
 
         return Inertia::render('Dosen/Pengujian/SeminarProposal/Show', [
             'lecturer' => $lecturer,
@@ -51,9 +52,9 @@ class SeminarProposalController extends Controller
         ]);
     }
 
-    public function storeEvaluation(Request $request, string $nim): RedirectResponse
+    public function storeEvaluation(Request $request, string $nim, DosenPortalRepository $repository): RedirectResponse
     {
-        $this->findAssignmentOrFail($request, $nim);
+        $this->findAssignmentOrFail($request, $nim, $repository);
 
         $validated = $request->validate([
             'relevance' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -77,54 +78,23 @@ class SeminarProposalController extends Controller
         ];
         $finalScore = DosenWorkspaceState::calculateSemproScore($scores);
 
-        $assignments = DosenWorkspaceState::getSemproAssignments($request);
-        foreach ($assignments as &$item) {
-            if ($item['nim'] !== $nim) {
-                continue;
-            }
-
-            $item['scores'] = $scores;
-            $item['finalScore'] = $finalScore;
-            $item['note'] = $validated['note'];
-            $item['decision'] = $validated['decision'];
-            $item['submittedAt'] = now()->format('d M Y · H.i') . ' WIB';
-            $item['examiners'] = array_map(function (array $examiner): array {
-                if (! empty($examiner['isCurrentUser'])) {
-                    $examiner['statusLabel'] = 'Penilaian Terkunci';
-                }
-
-                return $examiner;
-            }, $item['examiners']);
-
-            if ($validated['decision'] === 'pass_with_revision') {
-                $item['status'] = 'awaiting_revision';
-                if ($item['revision'] === null) {
-                    $item['revision'] = [
-                        'fileName' => 'Perbaikan_Proposal_' . $item['nim'] . '.rtf',
-                        'fileSize' => '2.2 MB · PDF',
-                        'uploadedAt' => now()->format('d M Y · H.i') . ' WIB',
-                        'studentNote' => 'Berkas revisi proposal telah disesuaikan dengan masukan penguji Desk Evaluation.',
-                        'verificationStatus' => 'pending',
-                        'lecturerFeedback' => '',
-                    ];
-                }
-            } else {
-                $item['status'] = 'completed';
-            }
-            break;
-        }
-        unset($item);
-
-        DosenWorkspaceState::saveSemproAssignments($request, $assignments);
+        $repository->storeSemproEvaluation(
+            $request,
+            $nim,
+            $scores,
+            $finalScore,
+            (string) $validated['note'],
+            (string) $validated['decision']
+        );
 
         return redirect()
             ->route('dosen.pengujian.sempro.show', ['nim' => $nim])
             ->with('success', 'Penilaian Desk Evaluation Seminar Proposal berhasil disimpan dan dikunci.');
     }
 
-    public function verifyRevision(Request $request, string $nim): RedirectResponse
+    public function verifyRevision(Request $request, string $nim, DosenPortalRepository $repository): RedirectResponse
     {
-        $assignment = $this->findAssignmentOrFail($request, $nim);
+        $assignment = $this->findAssignmentOrFail($request, $nim, $repository);
 
         if ($assignment['revision'] === null) {
             abort(404);
@@ -135,20 +105,13 @@ class SeminarProposalController extends Controller
             'lecturer_feedback' => ['required', 'string', 'min:5', 'max:1000'],
         ]);
 
-        $assignments = DosenWorkspaceState::getSemproAssignments($request);
-        foreach ($assignments as &$item) {
-            if ($item['nim'] !== $nim) {
-                continue;
-            }
-
-            $item['revision']['verificationStatus'] = $validated['decision'];
-            $item['revision']['lecturerFeedback'] = $validated['lecturer_feedback'];
-            $item['status'] = $validated['decision'] === 'approved' ? 'completed' : 'awaiting_revision';
-            break;
-        }
-        unset($item);
-
-        DosenWorkspaceState::saveSemproAssignments($request, $assignments);
+        $repository->verifyStageRevision(
+            $request,
+            'sempro',
+            $nim,
+            (string) $validated['decision'],
+            (string) $validated['lecturer_feedback']
+        );
 
         $message = $validated['decision'] === 'approved'
             ? 'Berkas perbaikan proposal disetujui. Tahap Bimbingan & Sidang Kelayakan mahasiswa siap dibuka.'
@@ -159,9 +122,9 @@ class SeminarProposalController extends Controller
             ->with('success', $message);
     }
 
-    public function downloadDocument(Request $request, string $nim, string $type): HttpResponse
+    public function downloadDocument(Request $request, string $nim, string $type, DosenPortalRepository $repository): HttpResponse
     {
-        $assignment = $this->findAssignmentOrFail($request, $nim);
+        $assignment = $this->findAssignmentOrFail($request, $nim, $repository);
 
         $allowed = [
             'proposal' => [
@@ -211,9 +174,9 @@ class SeminarProposalController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function findAssignmentOrFail(Request $request, string $nim): array
+    private function findAssignmentOrFail(Request $request, string $nim, DosenPortalRepository $repository): array
     {
-        foreach (DosenWorkspaceState::getSemproAssignments($request) as $item) {
+        foreach ($repository->getStageAssignments($request, 'sempro') as $item) {
             if ($item['nim'] === $nim) {
                 return $item;
             }

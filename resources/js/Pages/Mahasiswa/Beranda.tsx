@@ -77,18 +77,18 @@ export default function Beranda({
             <div className="space-y-8">
                 {/* Hero Banner */}
                 <section
-                    className="relative overflow-hidden rounded-[24px] px-6 py-8 shadow-[0_18px_36px_rgba(3,0,183,0.13)] sm:px-10 sm:py-11 lg:min-h-[292px]"
+                    className="relative overflow-hidden rounded-[24px] px-6 py-8 shadow-[0_18px_36px_rgba(3,0,183,0.13)] sm:px-10 sm:py-11 xl:min-h-[292px]"
                     style={{
                         backgroundImage:
                             'linear-gradient(151.89deg, rgb(3, 0, 168) 7.74%, rgb(24, 22, 202) 55.07%, rgb(74, 74, 219) 92.26%)',
                     }}
                 >
                     <div
-                        className="pointer-events-none absolute -top-60 right-[-120px] hidden h-[460px] w-[460px] rounded-full border border-white/15 shadow-[0_0_0_55px_rgba(255,255,255,0.04),0_0_0_110px_rgba(255,255,255,0.02)] md:block"
+                        className="pointer-events-none absolute -top-60 right-[-120px] hidden h-[460px] w-[460px] rounded-full border border-white/15 shadow-[0_0_0_55px_rgba(255,255,255,0.04),0_0_0_110px_rgba(255,255,255,0.02)] xl:block"
                         aria-hidden="true"
                     />
 
-                    <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+                    <div className="relative z-10 flex flex-col justify-between gap-8 xl:flex-row xl:items-center">
                         <div className="max-w-[548px]">
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold-pill px-3 py-1.5 text-[10px] font-bold text-[#775400]">
                                 <img
@@ -112,7 +112,7 @@ export default function Beranda({
                         </div>
 
                         {/* Visual Dekoratif & Maskot */}
-                        <div className="relative mx-auto hidden h-[220px] w-[340px] shrink-0 md:block lg:mx-0 lg:h-[240px] lg:w-[355px]">
+                        <div className="relative mx-auto hidden h-[240px] w-[355px] shrink-0 xl:mx-0 xl:block">
                             <div
                                 className="absolute left-[56px] top-[34px] h-[220px] w-[220px] rounded-full border border-white/20"
                                 aria-hidden="true"
@@ -191,7 +191,7 @@ export default function Beranda({
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                         {featuredSchedules.map((schedule) => (
                             <Link
                                 key={schedule.id}
@@ -338,8 +338,8 @@ export default function Beranda({
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                        <div className="flex items-center justify-between gap-4 rounded-[12px] bg-brand-gold p-6 shadow-2xs lg:col-span-4">
+                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+                        <div className="flex items-center justify-between gap-4 rounded-[12px] bg-brand-gold p-6 shadow-2xs xl:col-span-4">
                             <div>
                                 <p className="text-[12px] font-medium uppercase tracking-[0.65px] text-black">
                                     PROGRES SYARAT
@@ -386,12 +386,12 @@ export default function Beranda({
                             </div>
                         </div>
 
-                        <div className="rounded-[12px] bg-brand-card p-6 shadow-2xs lg:col-span-8">
+                        <div className="rounded-[12px] bg-brand-card p-6 shadow-2xs xl:col-span-8">
                             <p className="text-[12px] font-medium uppercase tracking-[0.65px] text-[#454555]">
                                 ALUR PENGUMPULAN RESUME
                             </p>
 
-                            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
                                 {RESUME_STEPS.map((item) => (
                                     <div
                                         key={item.step}
@@ -447,11 +447,11 @@ export default function Beranda({
                                             key={item.id}
                                             className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                                         >
-                                            <div className="min-w-0">
-                                                <p className="truncate text-[14px] font-medium text-brand-navy">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="break-words text-[14px] font-medium text-brand-navy">
                                                     {item.defenseLabel}
                                                 </p>
-                                                <p className="mt-0.5 text-[12px] text-[#71809b]">
+                                                <p className="mt-0.5 break-words text-[12px] text-[#71809b]">
                                                     {item.fileName} ({item.fileSizeLabel}) · Diunggah {item.uploadedAt}
                                                 </p>
                                             </div>

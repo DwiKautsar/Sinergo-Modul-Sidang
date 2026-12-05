@@ -402,7 +402,7 @@ export default function Show({
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                                 <label className="block rounded-xl border border-[#dce6fb] bg-white p-3.5">
                                     <span className="text-[11px] font-bold text-brand-navy">
                                         1. Kedisiplinan &amp; Proses (30%)

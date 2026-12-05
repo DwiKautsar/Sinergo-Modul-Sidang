@@ -155,8 +155,8 @@ export default function Show({
 
                 {/* Identitas, Jadwal, Dewan Pembimbing & Penguji */}
                 <section className="space-y-5 rounded-[20px] border border-[#dce6fb] bg-white p-5 shadow-[0_8px_22px_rgba(11,42,76,0.04)] sm:p-6">
-                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                        <div className="space-y-4 lg:col-span-8">
+                    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                        <div className="min-w-0 space-y-4 xl:col-span-8">
                             <div>
                                 <p className="text-[11px] font-semibold text-[#5c6a84]">
                                     Identitas Peserta Sidang ·{' '}
@@ -201,7 +201,7 @@ export default function Show({
                             </div>
                         </div>
 
-                        <div className="rounded-[16px] border border-[#dce6fb] bg-[#f8faff] p-4 lg:col-span-4">
+                        <div className="min-w-0 rounded-[16px] border border-[#dce6fb] bg-[#f8faff] p-4 xl:col-span-4">
                             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6a84]">
                                 JADWAL &amp; LOKASI SIDANG
                             </p>
@@ -222,7 +222,7 @@ export default function Show({
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                         <div className="rounded-[16px] border border-[#dce6fb] bg-[#f8faff] p-4">
                             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6a84]">
                                 DEWAN PEMBIMBING (BOBOT 40%)
@@ -470,7 +470,7 @@ export default function Show({
                             Pilih salah satu status kelulusan akhir skripsi mahasiswa.
                         </p>
 
-                        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+                        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                             {SIDANG_AKHIR_DECISIONS.map((option) => {
                                 const selected = form.data.decision === option.value;
                                 const Icon = option.Icon;

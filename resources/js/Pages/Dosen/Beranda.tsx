@@ -49,18 +49,18 @@ export default function Beranda({
             <div className="space-y-8">
                 {/* Hero Banner */}
                 <section
-                    className="relative overflow-hidden rounded-[24px] px-6 py-8 shadow-[0_18px_36px_rgba(3,0,183,0.13)] sm:px-10 sm:py-11 lg:min-h-[270px]"
+                    className="relative overflow-hidden rounded-[24px] px-6 py-8 shadow-[0_18px_36px_rgba(3,0,183,0.13)] sm:px-10 sm:py-11 xl:min-h-[270px]"
                     style={{
                         backgroundImage:
                             'linear-gradient(151.89deg, rgb(3, 0, 168) 7.74%, rgb(24, 22, 202) 55.07%, rgb(74, 74, 219) 92.26%)',
                     }}
                 >
                     <div
-                        className="pointer-events-none absolute -top-60 right-[-120px] hidden h-[460px] w-[460px] rounded-full border border-white/15 shadow-[0_0_0_55px_rgba(255,255,255,0.04),0_0_0_110px_rgba(255,255,255,0.02)] md:block"
+                        className="pointer-events-none absolute -top-60 right-[-120px] hidden h-[460px] w-[460px] rounded-full border border-white/15 shadow-[0_0_0_55px_rgba(255,255,255,0.04),0_0_0_110px_rgba(255,255,255,0.02)] xl:block"
                         aria-hidden="true"
                     />
 
-                    <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+                    <div className="relative z-10 flex flex-col justify-between gap-8 xl:flex-row xl:items-center">
                         <div className="max-w-[548px]">
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold-pill px-3 py-1.5 text-[10px] font-bold text-[#775400]">
                                 <img
@@ -83,7 +83,7 @@ export default function Beranda({
                             </p>
                         </div>
 
-                        <div className="relative mx-auto hidden h-[210px] w-[330px] shrink-0 md:block lg:mx-0">
+                        <div className="relative mx-auto hidden h-[210px] w-[330px] shrink-0 xl:mx-0 xl:block">
                             <div
                                 className="absolute left-[46px] top-[24px] h-[200px] w-[200px] rounded-full border border-white/20"
                                 aria-hidden="true"
@@ -116,7 +116,7 @@ export default function Beranda({
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                         <DonutSummaryCard
                             title="Progres Pembimbingan"
                             subtitle="Ringkasan status pengesahan logbook dan penilaian pembimbing."
@@ -234,9 +234,9 @@ export default function Beranda({
                 </section>
 
                 {/* Dua Kolom: Jadwal Sidang Terdekat & Antrean Tindak Lanjut */}
-                <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
                     {/* Jadwal Sidang Terdekat */}
-                    <div className="rounded-[20px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] sm:p-6 lg:col-span-7">
+                    <div className="min-w-0 rounded-[20px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] sm:p-6 xl:col-span-7">
                         <div className="flex items-center justify-between gap-3 border-b border-[#edf1fa] pb-4">
                             <div>
                                 <h2 className="font-display text-[16px] font-bold text-brand-navy">
@@ -307,7 +307,7 @@ export default function Beranda({
                     </div>
 
                     {/* Antrean Tindak Lanjut */}
-                    <div className="rounded-[20px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] sm:p-6 lg:col-span-5">
+                    <div className="min-w-0 rounded-[20px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] sm:p-6 xl:col-span-5">
                         <div className="border-b border-[#edf1fa] pb-4">
                             <h2 className="font-display text-[16px] font-bold text-brand-navy">
                                 Antrean Tindak Lanjut

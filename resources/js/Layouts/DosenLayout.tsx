@@ -236,7 +236,7 @@ export default function DosenLayout({
             )}
 
             <aside
-                className={`fixed inset-y-0 left-0 z-50 w-[261px] border-r border-white/80 bg-white px-4 pb-5 pt-6 shadow-[0_10px_18px_rgba(32,45,104,0.07)] transition-transform duration-200 lg:rounded-r-[18px] lg:translate-x-0 ${
+                className={`fixed inset-y-0 left-0 z-50 w-[261px] overflow-y-auto border-r border-white/80 bg-white px-4 pb-5 pt-6 shadow-[0_10px_18px_rgba(32,45,104,0.07)] transition-transform duration-200 lg:rounded-r-[18px] lg:translate-x-0 ${
                     mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
                 }`}
             >
@@ -299,7 +299,7 @@ export default function DosenLayout({
                     </div>
                 </header>
 
-                <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 pb-12 pt-2 sm:px-7">
+                <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-12 pt-2 sm:px-7">
                     {children}
                 </main>
             </div>

@@ -185,28 +185,28 @@ export default function SidangAkhirIndex({
                 )}
 
                 {/* Shared Top Cards: Data Mahasiswa (left) + Syarat Pendaftaran (right) */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <section className="rounded-[12px] border border-brand-sky bg-[#f2f7ff] px-6 py-5 lg:col-span-7">
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                    <section className="min-w-0 rounded-[12px] border border-brand-sky bg-[#f2f7ff] px-5 py-5 sm:px-6 xl:col-span-7">
                         <h2 className="font-display text-[20px] font-semibold leading-snug text-brand-primary">
                             Data Mahasiswa
                         </h2>
 
-                        <dl className="mt-4 grid grid-cols-[120px_1fr] gap-y-2.5 text-[14px] text-brand-navy sm:grid-cols-[140px_1fr] sm:text-[15px]">
-                            <dt className="font-medium">NIM</dt>
-                            <dd className="font-medium">: {student.nim}</dd>
+                        <dl className="mt-4 grid grid-cols-1 gap-y-2.5 text-[14px] text-brand-navy sm:grid-cols-[135px_1fr] sm:text-[15px]">
+                            <dt className="font-medium text-[#5c6a84] sm:text-brand-navy">NIM</dt>
+                            <dd className="min-w-0 break-words font-medium">: {student.nim}</dd>
 
-                            <dt className="font-medium">Nama</dt>
-                            <dd className="font-medium">: {student.name}</dd>
+                            <dt className="font-medium text-[#5c6a84] sm:text-brand-navy">Nama</dt>
+                            <dd className="min-w-0 break-words font-medium">: {student.name}</dd>
 
-                            <dt className="font-medium">Fakultas</dt>
-                            <dd className="font-medium">: {student.faculty}</dd>
+                            <dt className="font-medium text-[#5c6a84] sm:text-brand-navy">Fakultas</dt>
+                            <dd className="min-w-0 break-words font-medium">: {student.faculty}</dd>
 
-                            <dt className="font-medium">Program Studi</dt>
-                            <dd className="font-medium">: {student.studyProgram}</dd>
+                            <dt className="font-medium text-[#5c6a84] sm:text-brand-navy">Program Studi</dt>
+                            <dd className="min-w-0 break-words font-medium">: {student.studyProgram}</dd>
                         </dl>
                     </section>
 
-                    <section className="rounded-[12px] border border-brand-sky-border bg-brand-card px-6 py-5 shadow-2xs lg:col-span-5">
+                    <section className="min-w-0 rounded-[12px] border border-brand-sky-border bg-brand-card px-5 py-5 shadow-2xs sm:px-6 xl:col-span-5">
                         <h2 className="font-display text-[20px] font-medium leading-snug text-brand-primary">
                             Syarat Pendaftaran
                         </h2>
@@ -474,8 +474,8 @@ export default function SidangAkhirIndex({
                         </div>
 
                         {/* Stepper 5 Tahap Seragam */}
-                        <section className="rounded-[12px] border border-brand-sky bg-white p-6">
-                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+                        <section className="rounded-[12px] border border-brand-sky bg-white p-5 sm:p-6">
+                            <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
                                 {statusData.steps.map((step, idx) => {
                                     const completed =
                                         statusPhase !== 'schedule' || step.number <= 4;
@@ -483,11 +483,11 @@ export default function SidangAkhirIndex({
                                     return (
                                         <div
                                             key={step.number}
-                                            className="relative flex flex-row items-center gap-3 lg:flex-col lg:text-center"
+                                            className="relative flex flex-row items-center gap-3 xl:flex-col xl:text-center"
                                         >
                                             {idx < statusData.steps.length - 1 && (
                                                 <div
-                                                    className={`hidden h-[2px] lg:block lg:absolute lg:left-[58%] lg:right-[-42%] lg:top-[20px] ${
+                                                    className={`hidden h-[2px] xl:block xl:absolute xl:left-[calc(50%+24px)] xl:right-[calc(-50%+24px)] xl:top-[20px] ${
                                                         completed ? 'bg-[#1bb354]' : 'bg-slate-200'
                                                     }`}
                                                     aria-hidden="true"

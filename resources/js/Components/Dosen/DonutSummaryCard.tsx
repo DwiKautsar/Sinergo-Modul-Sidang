@@ -28,7 +28,7 @@ export default function DonutSummaryCard({
     ctaHref,
     footerContent,
 }: DonutSummaryCardProps) {
-    const radius = 52;
+    const radius = 46;
     const circumference = 2 * Math.PI * radius;
     const safeTotal = Math.max(1, total);
 
@@ -48,10 +48,10 @@ export default function DonutSummaryCard({
     });
 
     return (
-        <div className="flex flex-col justify-between rounded-[20px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] sm:p-6">
+        <div className="flex min-w-0 flex-col justify-between rounded-[20px] border border-[#e3eaf8] bg-white p-5 shadow-[0_6px_18px_rgba(11,42,76,0.04)] sm:p-6">
             <div>
                 <div className="flex items-start justify-between gap-3 border-b border-[#edf1fa] pb-3.5">
-                    <div>
+                    <div className="min-w-0">
                         <h3 className="font-display text-[16px] font-bold text-brand-navy">
                             {title}
                         </h3>
@@ -60,34 +60,34 @@ export default function DonutSummaryCard({
                     {headerAction && <div className="shrink-0">{headerAction}</div>}
                 </div>
 
-                <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+                <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-center">
                     {/* Donut SVG Native */}
-                    <div className="relative flex h-[140px] w-[140px] shrink-0 items-center justify-center">
+                    <div className="relative flex h-[124px] w-[124px] shrink-0 items-center justify-center">
                         <svg
-                            viewBox="0 0 140 140"
+                            viewBox="0 0 124 124"
                             className="h-full w-full -rotate-90"
                             role="img"
                             aria-label={`${title}: ${total} ${unitLabel}`}
                         >
                             <circle
-                                cx="70"
-                                cy="70"
+                                cx="62"
+                                cy="62"
                                 r={radius}
                                 fill="transparent"
                                 stroke="#eef2fc"
-                                strokeWidth="18"
+                                strokeWidth="15"
                             />
                             {total > 0 &&
                                 arcs.map((arc) =>
                                     arc.segmentLength > 0 ? (
                                         <circle
                                             key={arc.label}
-                                            cx="70"
-                                            cy="70"
+                                            cx="62"
+                                            cy="62"
                                             r={radius}
                                             fill="transparent"
                                             stroke={arc.color}
-                                            strokeWidth="18"
+                                            strokeWidth="15"
                                             strokeDasharray={`${arc.segmentLength} ${circumference}`}
                                             strokeDashoffset={arc.dashOffset}
                                             strokeLinecap="butt"
@@ -97,21 +97,21 @@ export default function DonutSummaryCard({
                         </svg>
 
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span className="font-display text-[28px] font-bold leading-none text-brand-navy">
+                            <span className="font-display text-[24px] font-bold leading-none text-brand-navy">
                                 {total}
                             </span>
-                            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71809b]">
+                            <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#71809b]">
                                 {unitLabel}
                             </span>
                         </div>
                     </div>
 
                     {/* Legenda Status */}
-                    <div className="w-full flex-1 space-y-2.5">
+                    <div className="w-full min-w-0 flex-1 space-y-2">
                         {arcs.map((arc) => (
                             <div
                                 key={arc.label}
-                                className="flex items-center justify-between gap-3 rounded-xl border border-[#edf2fb] bg-[#f9fbff] px-3.5 py-2"
+                                className="flex items-center justify-between gap-2 rounded-xl border border-[#edf2fb] bg-[#f9fbff] px-3 py-2"
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <span

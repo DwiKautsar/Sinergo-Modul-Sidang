@@ -95,18 +95,18 @@ export default function RevisionVerificationCard({
             ) : (
                 <div className="mt-4 space-y-4">
                     <div className="flex flex-col gap-3 rounded-[14px] border border-[#dce6fb] bg-brand-card-soft p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dce9ff] text-brand-primary">
                                 <FileText className="h-5 w-5" />
                             </div>
-                            <div>
-                                <p className="text-[13px] font-bold text-brand-navy">
+                            <div className="min-w-0">
+                                <p className="break-words text-[13px] font-bold text-brand-navy">
                                     {revision.fileName}
                                 </p>
                                 <p className="text-[11px] text-[#6f7a91]">
                                     {revision.fileSize} · Diunggah {revision.uploadedAt}
                                 </p>
-                                <p className="mt-1.5 text-[12px] text-[#354666]">
+                                <p className="mt-1.5 break-words text-[12px] text-[#354666]">
                                     <span className="font-semibold">Catatan Mahasiswa: </span>
                                     {revision.studentNote}
                                 </p>

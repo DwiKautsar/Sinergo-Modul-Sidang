@@ -79,8 +79,8 @@ export default function JadwalSidang({
                 )}
 
                 {/* Grid 12 kolom (8 daftar jadwal + 4 tata tertib) */}
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-                    <div className="space-y-8 lg:col-span-8">
+                <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
+                    <div className="min-w-0 space-y-8 xl:col-span-8">
                         {scheduleGroups.map((group) => (
                             <section key={group.dateLabel} className="space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-brand-sky px-4 py-2">
@@ -233,8 +233,8 @@ export default function JadwalSidang({
                     </div>
 
                     {/* Panel Samping Tata Tertib Penonton */}
-                    <aside className="lg:col-span-4">
-                        <div className="rounded-[12px] border border-brand-sky-border bg-brand-card p-6 shadow-[0_4px_6px_rgba(1,1,183,0.06)] lg:sticky lg:top-6">
+                    <aside className="xl:col-span-4">
+                        <div className="rounded-[12px] border border-brand-sky-border bg-brand-card p-6 shadow-[0_4px_6px_rgba(1,1,183,0.06)] xl:sticky xl:top-6">
                             <div className="flex items-center gap-2 border-b border-brand-sky-border pb-3">
                                 <img
                                     src="/images/figma/icons/rules.svg"

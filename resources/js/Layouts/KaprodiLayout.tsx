@@ -177,8 +177,11 @@ export default function KaprodiLayout({
                 </Link>
 
                 <Link
-                    href="/kaprodi/beranda"
-                    className="flex min-h-[40px] items-center gap-3 rounded-[12px] px-3.5 py-2 text-[12px] font-semibold text-[#939caf] transition hover:bg-slate-100 hover:text-slate-700"
+                    href="/auth/logout"
+                    method="post"
+                    as="button"
+                    type="button"
+                    className="flex min-h-[40px] w-full items-center gap-3 rounded-[12px] px-3.5 py-2 text-left text-[12px] font-semibold text-[#939caf] transition hover:bg-slate-100 hover:text-slate-700"
                 >
                     <img
                         src="/images/figma/icons/logout.svg"

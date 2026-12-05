@@ -9,9 +9,15 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsMahasiswa();
+    }
+
     public function test_mahasiswa_beranda_page_renders_successfully(): void
     {
-        $response = $this->get('/');
+        $response = $this->get('/mahasiswa/beranda');
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -58,7 +64,7 @@ class ExampleTest extends TestCase
         $storedFiles = Storage::disk('local')->files('resumes');
         $this->assertCount(1, $storedFiles);
 
-        $berandaResponse = $this->get('/');
+        $berandaResponse = $this->get('/mahasiswa/beranda');
         $berandaResponse->assertStatus(200);
         $berandaResponse->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/Beranda')
@@ -202,14 +208,14 @@ class ExampleTest extends TestCase
 
     public function test_bimbingan_page_renders_and_unlocks_after_sempro(): void
     {
-        $initialHome = $this->get('/');
+        $initialHome = $this->get('/mahasiswa/beranda');
         $initialHome->assertInertia(fn (Assert $page) => $page
             ->where('stageAccess.bimbingan', false)
         );
 
         $unlockedHome = $this->withSession([
             'sempro_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
-        ])->get('/');
+        ])->get('/mahasiswa/beranda');
         $unlockedHome->assertInertia(fn (Assert $page) => $page
             ->where('stageAccess.bimbingan', true)
             ->where('stageAccess.kelayakan', true)
@@ -317,7 +323,7 @@ class ExampleTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertCount(4, Storage::disk('local')->files('kelayakan'));
 
-        $berandaResponse = $this->get('/');
+        $berandaResponse = $this->get('/mahasiswa/beranda');
         $berandaResponse->assertStatus(200);
         $berandaResponse->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/Beranda')
@@ -403,7 +409,7 @@ class ExampleTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertCount(4, Storage::disk('local')->files('sidang-akhir'));
 
-        $berandaResponse = $this->get('/');
+        $berandaResponse = $this->get('/mahasiswa/beranda');
         $berandaResponse->assertStatus(200);
         $berandaResponse->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/Beranda')
@@ -492,7 +498,7 @@ class ExampleTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertCount(6, Storage::disk('local')->files('yudisium'));
 
-        $berandaResponse = $this->get('/');
+        $berandaResponse = $this->get('/mahasiswa/beranda');
         $berandaResponse->assertStatus(200);
         $berandaResponse->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/Beranda')

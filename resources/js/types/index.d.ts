@@ -1,4 +1,4 @@
-export type UserRole = 'mahasiswa' | 'dosen' | 'kaprodi';
+export type UserRole = 'mahasiswa' | 'dosen' | 'kaprodi' | 'staff_kaprodi' | 'admin';
 
 export interface User {
     id: number;

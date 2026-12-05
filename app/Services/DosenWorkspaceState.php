@@ -19,11 +19,21 @@ class DosenWorkspaceState
      */
     public static function resolveLecturerSummary(): array
     {
+        $user = auth()->user();
+        $name = $user?->name ?: 'Yulia Retnowati, S.Pd., M.T.';
+        $nip = $user?->nip ?: '198904122019032011';
+        $baseName = trim(explode(',', $name)[0]);
+        $words = preg_split('/\s+/', $baseName) ?: [];
+        $initials = collect($words)
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('');
+
         return [
-            'name' => 'Yulia Retnowati, S.Pd., M.T.',
-            'firstName' => 'Yulia Retnowati',
-            'nip' => '198904122019032011',
-            'initials' => 'YR',
+            'name' => $name,
+            'firstName' => $baseName !== '' ? $baseName : $name,
+            'nip' => $nip,
+            'initials' => $initials !== '' ? $initials : 'DS',
             'roleLabel' => 'Dosen Pembimbing & Penguji',
             'studyProgram' => 'Program Studi Rekayasa Perangkat Lunak S1 — UPI Kampus Cibiru',
         ];

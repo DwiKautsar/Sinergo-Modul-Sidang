@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class KaprodiScheduleTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsKaprodi();
+    }
+
     public function test_kaprodi_jadwal_page_renders_with_schedules_and_unscheduled_items(): void
     {
         $response = $this->get('/kaprodi/jadwal');

@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class DosenBerandaTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsDosen();
+    }
+
     public function test_dosen_root_redirects_to_beranda(): void
     {
         $response = $this->get('/dosen');

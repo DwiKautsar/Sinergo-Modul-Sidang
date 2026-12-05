@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class KaprodiPlottingTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsKaprodi();
+    }
+
     public function test_kaprodi_plotting_page_renders_and_filters_by_stage(): void
     {
         $response = $this->get('/kaprodi/plotting');

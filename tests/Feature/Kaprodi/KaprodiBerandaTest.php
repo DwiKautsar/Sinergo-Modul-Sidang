@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class KaprodiBerandaTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsKaprodi();
+    }
+
     public function test_kaprodi_root_redirects_to_beranda(): void
     {
         $response = $this->get('/kaprodi');
@@ -21,7 +27,7 @@ class KaprodiBerandaTest extends TestCase
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Kaprodi/Beranda')
-            ->where('kaprodi.firstName', 'Dr. Raditya Pratama')
+            ->where('kaprodi.firstName', 'Dr. Iqbal Al-Farisi')
             ->where('charts.plotting.totalSubmissions', 6)
             ->has('charts.plotting.segments', 3)
             ->has('charts.plotting.stages', 3)

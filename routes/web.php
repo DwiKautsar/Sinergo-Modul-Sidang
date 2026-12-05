@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\SsoAuthController;
 use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
 use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
 use App\Http\Controllers\Dosen\SeminarProposalController as DosenSeminarProposalController;
@@ -16,12 +17,40 @@ use App\Http\Controllers\Mahasiswa\SeminarProposalController;
 use App\Http\Controllers\Mahasiswa\SidangAkhirController;
 use App\Http\Controllers\Mahasiswa\SidangKelayakanController;
 use App\Http\Controllers\Mahasiswa\YudisiumController;
+use App\Services\SsoService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [DashboardController::class, 'beranda'])
-    ->name('mahasiswa.beranda');
+Route::get('/', function (Request $request) {
+    if ($request->user()) {
+        return redirect()->to(SsoService::homeRouteForRole($request->user()->role));
+    }
 
-Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
+    return redirect()->route('login');
+})->name('home');
+
+Route::get('/login', [SsoAuthController::class, 'showLogin'])
+    ->name('login');
+
+Route::prefix('auth')->name('sso.')->group(function (): void {
+    Route::get('/login', [SsoAuthController::class, 'redirectToSso'])
+        ->name('login');
+
+    Route::get('/callback', [SsoAuthController::class, 'callback'])
+        ->name('callback');
+
+    Route::post('/dev-login', [SsoAuthController::class, 'devLogin'])
+        ->name('dev-login');
+
+    Route::post('/logout', [SsoAuthController::class, 'logout'])
+        ->middleware('auth')
+        ->name('logout');
+});
+
+Route::prefix('mahasiswa')
+    ->name('mahasiswa.')
+    ->middleware(['auth', 'portal.role:mahasiswa'])
+    ->group(function (): void {
     Route::get('/beranda', [DashboardController::class, 'beranda'])
         ->name('beranda.alias');
 
@@ -91,7 +120,10 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->group(function (): void {
 
 Route::redirect('/dosen', '/dosen/beranda');
 
-Route::prefix('dosen')->name('dosen.')->group(function (): void {
+Route::prefix('dosen')
+    ->name('dosen.')
+    ->middleware(['auth', 'portal.role:dosen,kaprodi'])
+    ->group(function (): void {
     Route::get('/beranda', [DosenDashboardController::class, 'beranda'])
         ->name('beranda');
 
@@ -165,7 +197,10 @@ Route::prefix('dosen')->name('dosen.')->group(function (): void {
 
 Route::redirect('/kaprodi', '/kaprodi/beranda');
 
-Route::prefix('kaprodi')->name('kaprodi.')->group(function (): void {
+Route::prefix('kaprodi')
+    ->name('kaprodi.')
+    ->middleware(['auth', 'portal.role:kaprodi,staff_kaprodi,admin'])
+    ->group(function (): void {
     Route::get('/beranda', [KaprodiDashboardController::class, 'beranda'])
         ->name('beranda');
 

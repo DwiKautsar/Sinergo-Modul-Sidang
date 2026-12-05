@@ -44,12 +44,29 @@ class KaprodiWorkspaceState
      */
     public static function resolveKaprodiSummary(): array
     {
+        $user = auth()->user();
+        $name = $user?->name ?: 'Dr. Raditya Pratama, M.T.';
+        $nip = $user?->nip ?: '198205142010121004';
+        $baseName = trim(explode(',', $name)[0]);
+        $words = preg_split('/\s+/', $baseName) ?: [];
+        $initials = collect($words)
+            ->filter(fn (string $word) => ! str_ends_with($word, '.'))
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('');
+
+        $roleLabel = match ($user?->role) {
+            'staff_kaprodi' => 'Staff Sekretariat Kaprodi RPL',
+            'admin' => 'Administrator Prodi RPL',
+            default => 'Ketua Program Studi RPL',
+        };
+
         return [
-            'name' => 'Dr. Raditya Pratama, M.T.',
-            'firstName' => 'Dr. Raditya Pratama',
-            'nip' => '198205142010121004',
-            'initials' => 'RP',
-            'roleLabel' => 'Ketua Program Studi RPL',
+            'name' => $name,
+            'firstName' => $baseName !== '' ? $baseName : $name,
+            'nip' => $nip,
+            'initials' => $initials !== '' ? $initials : 'KP',
+            'roleLabel' => $roleLabel,
             'studyProgram' => 'Program Studi Rekayasa Perangkat Lunak S1 — UPI Kampus Cibiru',
         ];
     }

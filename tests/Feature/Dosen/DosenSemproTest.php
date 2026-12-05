@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class DosenSemproTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsDosen();
+    }
+
     public function test_dosen_sempro_list_and_empty_state_render_correctly(): void
     {
         $response = $this->get('/dosen/pengujian/seminar-proposal');

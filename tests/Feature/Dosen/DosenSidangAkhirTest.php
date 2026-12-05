@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class DosenSidangAkhirTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsDosen();
+    }
+
     public function test_dosen_sidang_akhir_list_and_empty_state_render_correctly(): void
     {
         $response = $this->get('/dosen/pengujian/sidang-akhir');

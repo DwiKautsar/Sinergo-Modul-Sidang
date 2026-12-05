@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class DosenKelayakanTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsDosen();
+    }
+
     public function test_dosen_kelayakan_list_and_empty_state_render_correctly(): void
     {
         $response = $this->get('/dosen/pengujian/sidang-kelayakan');

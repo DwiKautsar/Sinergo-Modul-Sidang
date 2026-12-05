@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class KaprodiYudisiumTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsKaprodi();
+    }
+
     public function test_kaprodi_yudisium_page_renders_with_applicants(): void
     {
         $response = $this->get('/kaprodi/yudisium');

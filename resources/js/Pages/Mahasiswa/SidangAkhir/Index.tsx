@@ -51,7 +51,6 @@ export default function SidangAkhirIndex({
     flash,
 }: SidangAkhirProps) {
     const [activeView, setActiveView] = useState<'form' | 'status'>(initialView);
-    const [statusPhase, setStatusPhase] = useState<'schedule' | 'result' | 'failed'>('schedule');
 
     const { data, setData, post, processing, progress, errors, clearErrors } = useForm<{
         title: string;
@@ -89,7 +88,6 @@ export default function SidangAkhirIndex({
             preserveScroll: true,
             onSuccess: () => {
                 setActiveView('status');
-                setStatusPhase('schedule');
             },
         });
     };
@@ -103,6 +101,8 @@ export default function SidangAkhirIndex({
     };
 
     const kelayakanError = (errors as Record<string, string | undefined>).kelayakan;
+    const isFailed = statusData.conclusionTone === 'failed';
+    const hasResultPhase = isFailed || statusData.finalScore !== '-';
     const displayedTitle =
         registration?.title ??
         prefilledTitle ??
@@ -131,31 +131,6 @@ export default function SidangAkhirIndex({
                         <h1 className="font-display text-[28px] font-semibold leading-tight text-brand-primary sm:text-[32px]">
                             Sidang Akhir
                         </h1>
-
-                        <div className="inline-flex self-start rounded-[10px] border border-brand-sky bg-white p-1 shadow-2xs">
-                            <button
-                                type="button"
-                                onClick={() => setActiveView('form')}
-                                className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                                    activeView === 'form'
-                                        ? 'bg-brand-primary text-white'
-                                        : 'text-[#6f7a91] hover:text-brand-primary'
-                                }`}
-                            >
-                                Form Pendaftaran
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveView('status')}
-                                className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                                    activeView === 'status'
-                                        ? 'bg-brand-primary text-white'
-                                        : 'text-[#6f7a91] hover:text-brand-primary'
-                                }`}
-                            >
-                                Status &amp; Hasil
-                            </button>
-                        </div>
                     </div>
                 </div>
 
@@ -430,55 +405,17 @@ export default function SidangAkhirIndex({
                     </form>
                 ) : (
                     <div className="space-y-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
                             <p className="text-[15px] text-brand-navy">
                                 Pantau tahapan status sidang akhirmu disini!
                             </p>
-
-                            {/* Pratinjau 2 Fase Status (Fase 1 Jadwal -> Fase 2 Hasil dari Role Dosen) */}
-                            <div className="inline-flex flex-wrap self-start rounded-[8px] border border-brand-sky bg-white p-1 text-[12px] shadow-2xs">
-                                <button
-                                    type="button"
-                                    onClick={() => setStatusPhase('schedule')}
-                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
-                                        statusPhase === 'schedule'
-                                            ? 'bg-brand-primary text-white'
-                                            : 'text-[#6f7a91] hover:text-brand-primary'
-                                    }`}
-                                >
-                                    1. Jadwal Sidang
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setStatusPhase('result')}
-                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
-                                        statusPhase === 'result'
-                                            ? 'bg-[#1bb354] text-white'
-                                            : 'text-[#6f7a91] hover:text-[#1bb354]'
-                                    }`}
-                                >
-                                    2. Hasil &amp; Perbaikan
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setStatusPhase('failed')}
-                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
-                                        statusPhase === 'failed'
-                                            ? 'bg-[#b3261e] text-white'
-                                            : 'text-[#6f7a91] hover:text-[#b3261e]'
-                                    }`}
-                                >
-                                    Tidak Lulus
-                                </button>
-                            </div>
                         </div>
 
                         {/* Stepper 5 Tahap Seragam */}
                         <section className="rounded-[12px] border border-brand-sky bg-white p-5 sm:p-6">
                             <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
                                 {statusData.steps.map((step, idx) => {
-                                    const completed =
-                                        statusPhase !== 'schedule' || step.number <= 4;
+                                    const completed = step.state === 'completed';
 
                                     return (
                                         <div
@@ -528,7 +465,7 @@ export default function SidangAkhirIndex({
                             </div>
                         </section>
 
-                        {statusPhase === 'schedule' ? (
+                        {!hasResultPhase ? (
                             /* Fase 1: Jadwal Sidang Full-Width (Figma 1577:13471) */
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2.5 rounded-[10px] bg-brand-sky px-5 py-3 text-[15px] font-semibold text-brand-navy">
@@ -611,7 +548,7 @@ export default function SidangAkhirIndex({
                                                 Skor akhir
                                             </p>
                                             <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
-                                                {statusPhase === 'failed' ? '54,0' : statusData.finalScore}
+                                                {statusData.finalScore}
                                             </p>
                                         </div>
 
@@ -620,7 +557,7 @@ export default function SidangAkhirIndex({
                                                 Nilai Mutu
                                             </p>
                                             <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
-                                                {statusPhase === 'failed' ? 'D' : statusData.gradeLetter}
+                                                {statusData.gradeLetter}
                                             </p>
                                         </div>
 
@@ -630,10 +567,10 @@ export default function SidangAkhirIndex({
                                             </p>
                                             <span
                                                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-[13px] font-medium text-white ${
-                                                    statusPhase === 'failed' ? 'bg-[#b3261e]' : 'bg-[#1bb354]'
+                                                    isFailed ? 'bg-[#b3261e]' : 'bg-[#1bb354]'
                                                 }`}
                                             >
-                                                {statusPhase === 'failed' ? (
+                                                {isFailed ? (
                                                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                                                 ) : (
                                                     <img
@@ -642,11 +579,7 @@ export default function SidangAkhirIndex({
                                                         className="h-3.5 w-3.5 shrink-0"
                                                     />
                                                 )}
-                                                <span>
-                                                    {statusPhase === 'failed'
-                                                        ? 'Tidak Lulus'
-                                                        : statusData.conclusionLabel}
-                                                </span>
+                                                <span>{statusData.conclusionLabel}</span>
                                             </span>
                                         </div>
                                     </div>
@@ -745,7 +678,7 @@ export default function SidangAkhirIndex({
                                     ))}
                                 </div>
 
-                                {statusPhase === 'failed' ? (
+                                {isFailed ? (
                                     <section className="flex flex-col gap-4 rounded-[12px] border border-rose-200 bg-rose-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
                                         <p className="text-[14px] font-medium text-brand-navy">
                                             Silakan perbaiki naskah skripsi sesuai masukan penguji sebelum mendaftar ulang.

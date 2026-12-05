@@ -13,8 +13,14 @@ class BimbinganController extends Controller
 {
     public const REQUIRED_SESSIONS_PER_SUPERVISOR = 8;
 
-    public function index(Request $request, MahasiswaPortalRepository $repository): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response|RedirectResponse
     {
+        if (! DashboardController::resolveStageAccess($request)['bimbingan']) {
+            return redirect()
+                ->route('mahasiswa.beranda.alias')
+                ->with('warning', 'Tahap Bimbingan masih terkunci. Selesaikan pendaftaran Seminar Proposal terlebih dahulu.');
+        }
+
         $student = DashboardController::resolveStudentSummary($request);
         $semproCompleted = $repository->getStageRegistration($request, 'sempro') !== null;
         $guidanceSummary = self::buildGuidanceSummary($request);

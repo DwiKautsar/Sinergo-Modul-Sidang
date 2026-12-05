@@ -39,7 +39,6 @@ export default function SeminarProposalIndex({
     flash,
 }: SeminarProposalProps) {
     const [activeView, setActiveView] = useState<'form' | 'status'>(initialView);
-    const [statusOutcomePreview, setStatusOutcomePreview] = useState<'passed' | 'failed'>('passed');
 
     const { data, setData, post, processing, progress, errors, clearErrors } = useForm<{
         title: string;
@@ -90,7 +89,7 @@ export default function SeminarProposalIndex({
     };
 
     const canSubmitSempro = resumeProgress.isRequirementMet;
-    const isFailedPreview = statusOutcomePreview === 'failed';
+    const isFailed = !statusData.isPassed;
 
     return (
         <MahasiswaLayout activeMenu="pendaftaran" student={student} canvasClassName="bg-brand-canvas">
@@ -115,31 +114,6 @@ export default function SeminarProposalIndex({
                         <h1 className="font-display text-[28px] font-semibold leading-tight text-brand-primary sm:text-[32px]">
                             Seminar Proposal
                         </h1>
-
-                        <div className="inline-flex self-start rounded-[10px] border border-brand-sky bg-white p-1 shadow-2xs">
-                            <button
-                                type="button"
-                                onClick={() => setActiveView('form')}
-                                className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                                    activeView === 'form'
-                                        ? 'bg-brand-primary text-white'
-                                        : 'text-[#6f7a91] hover:text-brand-primary'
-                                }`}
-                            >
-                                Form Pendaftaran
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveView('status')}
-                                className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                                    activeView === 'status'
-                                        ? 'bg-brand-primary text-white'
-                                        : 'text-[#6f7a91] hover:text-brand-primary'
-                                }`}
-                            >
-                                Status & Hasil
-                            </button>
-                        </div>
                     </div>
                 </div>
 
@@ -419,35 +393,10 @@ export default function SeminarProposalIndex({
                     </form>
                 ) : (
                     <div className="space-y-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
                             <p className="text-[15px] text-brand-navy">
                                 Pantau tahapan status seminar proposalmu disini!
                             </p>
-
-                            <div className="inline-flex self-start rounded-[8px] border border-brand-sky bg-[#f2f7ff] p-1 text-[12px]">
-                                <button
-                                    type="button"
-                                    onClick={() => setStatusOutcomePreview('passed')}
-                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
-                                        !isFailedPreview
-                                            ? 'bg-brand-primary text-white'
-                                            : 'text-[#6f7a91] hover:text-brand-primary'
-                                    }`}
-                                >
-                                    Layak &amp; Perbaikan
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setStatusOutcomePreview('failed')}
-                                    className={`rounded-[6px] px-3 py-1 font-semibold transition ${
-                                        isFailedPreview
-                                            ? 'bg-[#b3261e] text-white'
-                                            : 'text-[#6f7a91] hover:text-[#b3261e]'
-                                    }`}
-                                >
-                                    Tidak Lulus
-                                </button>
-                            </div>
                         </div>
 
                         {/* Stepper 5 Tahap */}
@@ -519,7 +468,7 @@ export default function SeminarProposalIndex({
                                         Skor akhir
                                     </p>
                                     <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
-                                        {isFailedPreview ? '52,0' : statusData.averageScore}
+                                        {statusData.averageScore}
                                     </p>
                                 </div>
 
@@ -529,10 +478,10 @@ export default function SeminarProposalIndex({
                                     </p>
                                     <span
                                         className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium text-white ${
-                                            isFailedPreview ? 'bg-[#b3261e]' : 'bg-[#1bb354]'
+                                            isFailed ? 'bg-[#b3261e]' : 'bg-[#1bb354]'
                                         }`}
                                     >
-                                        {!isFailedPreview ? (
+                                        {!isFailed ? (
                                             <img
                                                 src="/images/figma/icons/check-white.svg"
                                                 alt=""
@@ -541,11 +490,7 @@ export default function SeminarProposalIndex({
                                         ) : (
                                             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                                         )}
-                                        <span>
-                                            {isFailedPreview
-                                                ? 'Tidak layak lanjut'
-                                                : statusData.resultLabel}
-                                        </span>
+                                        <span>{statusData.resultLabel}</span>
                                     </span>
                                 </div>
                             </div>
@@ -617,7 +562,7 @@ export default function SeminarProposalIndex({
                             ))}
                         </div>
 
-                        {isFailedPreview ? (
+                        {isFailed ? (
                             /* Varian Tidak Lulus: Banner + Tombol Daftar Ulang (Figma 1559:9714) */
                             <section className="flex flex-col gap-4 rounded-[12px] border border-rose-200 bg-rose-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="text-[14px] font-medium text-brand-navy">

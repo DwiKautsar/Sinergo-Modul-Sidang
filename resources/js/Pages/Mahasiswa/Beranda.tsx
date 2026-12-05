@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
     DefenseScheduleItem,
@@ -61,6 +61,7 @@ export default function Beranda({
     featuredSchedules,
     stages,
     resumeProgress,
+    flash,
 }: BerandaProps) {
     const percentage = Math.min(
         100,
@@ -75,6 +76,16 @@ export default function Beranda({
             <Head title="Beranda Mahasiswa" />
 
             <div className="space-y-8">
+                {flash?.warning && (
+                    <div
+                        role="alert"
+                        className="flex items-center gap-2.5 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-900"
+                    >
+                        <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                        <span>{flash.warning}</span>
+                    </div>
+                )}
+
                 {/* Hero Banner */}
                 <section
                     className="relative overflow-hidden rounded-[24px] px-6 py-8 shadow-[0_18px_36px_rgba(3,0,183,0.13)] sm:px-10 sm:py-11 xl:min-h-[292px]"

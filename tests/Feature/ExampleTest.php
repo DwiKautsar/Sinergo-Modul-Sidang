@@ -128,7 +128,24 @@ class ExampleTest extends TestCase
 
     public function test_mahasiswa_seminar_proposal_page_renders_successfully(): void
     {
-        $response = $this->get('/mahasiswa/seminar-proposal');
+        $lockedResponse = $this->get('/mahasiswa/seminar-proposal');
+        $lockedResponse->assertRedirect('/mahasiswa/beranda');
+        $lockedResponse->assertSessionHas('warning');
+
+        $response = $this->withSession([
+            'attendance_resumes' => [
+                [
+                    'id' => 'sample-approved-2',
+                    'defenseSessionId' => 1,
+                    'defenseLabel' => 'Rafa Gyieza',
+                    'fileName' => 'resume-2.pdf',
+                    'fileSizeLabel' => '300 KB',
+                    'uploadedAt' => '12 Mei 2025, 15:00 WIB',
+                    'status' => 'approved',
+                    'reviewerNote' => null,
+                ],
+            ],
+        ])->get('/mahasiswa/seminar-proposal');
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -213,6 +230,10 @@ class ExampleTest extends TestCase
             ->where('stageAccess.bimbingan', false)
         );
 
+        $lockedBimbingan = $this->get('/mahasiswa/bimbingan');
+        $lockedBimbingan->assertRedirect('/mahasiswa/beranda');
+        $lockedBimbingan->assertSessionHas('warning');
+
         $unlockedHome = $this->withSession([
             'sempro_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
         ])->get('/mahasiswa/beranda');
@@ -221,7 +242,9 @@ class ExampleTest extends TestCase
             ->where('stageAccess.kelayakan', true)
         );
 
-        $bimbinganPage = $this->get('/mahasiswa/bimbingan');
+        $bimbinganPage = $this->withSession([
+            'sempro_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
+        ])->get('/mahasiswa/bimbingan');
         $bimbinganPage->assertStatus(200);
         $bimbinganPage->assertInertia(fn (Assert $page) => $page
             ->component('Mahasiswa/Bimbingan/Index')
@@ -243,7 +266,9 @@ class ExampleTest extends TestCase
         $response->assertRedirect('/mahasiswa/bimbingan');
         $response->assertSessionHas('success');
 
-        $page = $this->get('/mahasiswa/bimbingan');
+        $page = $this->withSession([
+            'sempro_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
+        ])->get('/mahasiswa/bimbingan');
         $page->assertInertia(fn (Assert $page) => $page
             ->where('guidanceSummary.p1Count', 9)
         );
@@ -251,7 +276,13 @@ class ExampleTest extends TestCase
 
     public function test_sidang_kelayakan_page_renders_for_mahasiswa(): void
     {
-        $response = $this->get('/mahasiswa/sidang-kelayakan');
+        $lockedResponse = $this->get('/mahasiswa/sidang-kelayakan');
+        $lockedResponse->assertRedirect('/mahasiswa/beranda');
+        $lockedResponse->assertSessionHas('warning');
+
+        $response = $this->withSession([
+            'sempro_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
+        ])->get('/mahasiswa/sidang-kelayakan');
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -261,7 +292,7 @@ class ExampleTest extends TestCase
             ->has('statusData.steps', 5)
             ->has('statusData.examiners', 3)
             ->has('statusData.downloads', 3)
-            ->where('semproCompleted', false)
+            ->where('semproCompleted', true)
         );
     }
 
@@ -358,7 +389,13 @@ class ExampleTest extends TestCase
 
     public function test_sidang_akhir_page_renders_for_mahasiswa(): void
     {
-        $response = $this->get('/mahasiswa/sidang-akhir');
+        $lockedResponse = $this->get('/mahasiswa/sidang-akhir');
+        $lockedResponse->assertRedirect('/mahasiswa/beranda');
+        $lockedResponse->assertSessionHas('warning');
+
+        $response = $this->withSession([
+            'kelayakan_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
+        ])->get('/mahasiswa/sidang-akhir');
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -368,7 +405,7 @@ class ExampleTest extends TestCase
             ->has('statusData.steps', 5)
             ->has('statusData.examiners', 3)
             ->has('statusData.downloads', 3)
-            ->where('kelayakanCompleted', false)
+            ->where('kelayakanCompleted', true)
         );
     }
 
@@ -440,7 +477,13 @@ class ExampleTest extends TestCase
 
     public function test_yudisium_page_renders_for_mahasiswa(): void
     {
-        $response = $this->get('/mahasiswa/yudisium');
+        $lockedResponse = $this->get('/mahasiswa/yudisium');
+        $lockedResponse->assertRedirect('/mahasiswa/beranda');
+        $lockedResponse->assertSessionHas('warning');
+
+        $response = $this->withSession([
+            'sidang_akhir_registration' => ['title' => 'Sistem Informasi Pengelolaan Sidang'],
+        ])->get('/mahasiswa/yudisium');
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
@@ -449,7 +492,7 @@ class ExampleTest extends TestCase
             ->has('requirements', 3)
             ->has('statusData.steps', 5)
             ->has('statusData.documents', 3)
-            ->where('sidangAkhirCompleted', false)
+            ->where('sidangAkhirCompleted', true)
         );
     }
 

@@ -15,8 +15,14 @@ use Inertia\Response;
 
 class YudisiumController extends Controller
 {
-    public function index(Request $request, MahasiswaPortalRepository $repository): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response|RedirectResponse
     {
+        if (! DashboardController::resolveStageAccess($request)['yudisium']) {
+            return redirect()
+                ->route('mahasiswa.beranda.alias')
+                ->with('warning', 'Tahap Yudisium masih terkunci. Selesaikan Sidang Akhir terlebih dahulu.');
+        }
+
         $student = DashboardController::resolveStudentSummary($request);
         $sidangAkhirRegistration = $repository->getStageRegistration($request, 'sidang-akhir');
         $kelayakanRegistration = $repository->getStageRegistration($request, 'kelayakan');
@@ -24,10 +30,7 @@ class YudisiumController extends Controller
         $registration = $repository->getYudisiumRegistration($request);
 
         $sidangAkhirCompleted = $sidangAkhirRegistration !== null;
-        $requestedView = $request->query('tab');
-        $initialView = ($requestedView === 'status' || ($requestedView !== 'form' && $registration !== null))
-            ? 'status'
-            : 'form';
+        $initialView = $registration !== null ? 'status' : 'form';
 
         $thesisTitle = 'Rancang Bangun Sistem Informasi Manajemen Tugas Akhir Berbasis Web';
         if (is_array($sidangAkhirRegistration) && ! empty($sidangAkhirRegistration['title'])) {

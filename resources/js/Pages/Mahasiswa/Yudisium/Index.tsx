@@ -125,31 +125,6 @@ export default function YudisiumIndex({
                         <h1 className="font-display text-[28px] font-semibold leading-tight text-brand-primary sm:text-[32px]">
                             Yudisium
                         </h1>
-
-                        <div className="inline-flex shrink-0 self-start rounded-[10px] border border-brand-sky bg-white p-1 shadow-2xs">
-                            <button
-                                type="button"
-                                onClick={() => setActiveView('form')}
-                                className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                                    activeView === 'form'
-                                        ? 'bg-brand-primary text-white'
-                                        : 'text-[#6f7a91] hover:text-brand-primary'
-                                }`}
-                            >
-                                Form Pendaftaran
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveView('status')}
-                                className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                                    activeView === 'status'
-                                        ? 'bg-brand-primary text-white'
-                                        : 'text-[#6f7a91] hover:text-brand-primary'
-                                }`}
-                            >
-                                Status Yudisium
-                            </button>
-                        </div>
                     </div>
                 </div>
 

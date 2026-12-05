@@ -26,15 +26,20 @@ class SeminarProposalController extends Controller
         'Teknologi Tepat Guna & Multimedia',
     ];
 
-    public function index(Request $request, MahasiswaPortalRepository $repository): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response|RedirectResponse
     {
+        if (! DashboardController::resolveStageAccess($request)['sempro']) {
+            return redirect()
+                ->route('mahasiswa.beranda.alias')
+                ->with('warning', 'Tahap Seminar Proposal masih terkunci. Penuhi minimal 2 resume kehadiran sidang sah terlebih dahulu.');
+        }
+
         $student = DashboardController::resolveStudentSummary($request);
         $resumeProgress = DashboardController::buildResumeProgress($request);
         $registration = $repository->getStageRegistration($request, 'sempro');
         $revisionSubmission = $repository->getStageRevision($request, 'sempro');
 
-        $requestedView = $request->query('tab');
-        $initialView = ($requestedView === 'status' || ($requestedView !== 'form' && $registration !== null))
+        $initialView = ($registration !== null && ($registration['status'] ?? '') !== 'failed')
             ? 'status'
             : 'form';
 

@@ -15,8 +15,14 @@ use Inertia\Response;
 
 class SidangAkhirController extends Controller
 {
-    public function index(Request $request, MahasiswaPortalRepository $repository): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response|RedirectResponse
     {
+        if (! DashboardController::resolveStageAccess($request)['sidang-akhir']) {
+            return redirect()
+                ->route('mahasiswa.beranda.alias')
+                ->with('warning', 'Tahap Sidang Akhir masih terkunci. Selesaikan Sidang Kelayakan terlebih dahulu.');
+        }
+
         $student = DashboardController::resolveStudentSummary($request);
         $kelayakanRegistration = $repository->getStageRegistration($request, 'kelayakan');
         $semproRegistration = $repository->getStageRegistration($request, 'sempro');
@@ -31,8 +37,7 @@ class SidangAkhirController extends Controller
         );
 
         $kelayakanCompleted = $kelayakanRegistration !== null;
-        $requestedView = $request->query('tab');
-        $initialView = ($requestedView === 'status' || ($requestedView !== 'form' && $registration !== null))
+        $initialView = ($registration !== null && ($registration['status'] ?? '') !== 'failed')
             ? 'status'
             : 'form';
 

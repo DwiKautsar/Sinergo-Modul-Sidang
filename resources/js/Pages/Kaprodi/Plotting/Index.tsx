@@ -76,6 +76,10 @@ export default function Index({
     const [examiner1, setExaminer1] = useState('');
     const [examiner2, setExaminer2] = useState('');
     const [examiner3, setExaminer3] = useState('');
+    const [supervisorTarget, setSupervisorTarget] = useState<KaprodiPlottingItem | null>(null);
+    const [supervisor1, setSupervisor1] = useState('');
+    const [supervisor2, setSupervisor2] = useState('');
+    const [skNumber, setSkNumber] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     const handleSearch = (e: FormEvent<HTMLFormElement>) => {
@@ -106,6 +110,32 @@ export default function Index({
         setExaminer1(item.examiners[0] ?? eligible[0]?.name ?? '');
         setExaminer2(item.examiners[1] ?? eligible[1]?.name ?? '');
         setExaminer3(item.examiners[2] ?? eligible[2]?.name ?? '');
+    };
+
+    const openSupervisorModal = (item: KaprodiPlottingItem) => {
+        setSupervisorTarget(item);
+        setSupervisor1(item.supervisors[0] ?? lecturerLoads[0]?.name ?? '');
+        setSupervisor2(item.supervisors[1] ?? lecturerLoads[1]?.name ?? '');
+        setSkNumber(item.supervisorSkNumber ?? `SK/46${item.nim.slice(-1)}/UN40.C7/KM/2025`);
+    };
+
+    const handleSupervisorSubmit = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!supervisorTarget) return;
+        setSubmitting(true);
+        router.post(
+            `/kaprodi/plotting/sempro/${supervisorTarget.nim}/pembimbing`,
+            {
+                supervisor_1: supervisor1,
+                supervisor_2: supervisor2,
+                sk_number: skNumber,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setSupervisorTarget(null),
+                onFinish: () => setSubmitting(false),
+            },
+        );
     };
 
     const handleVerifySubmit = (decision: 'approved' | 'rejected') => {
@@ -296,6 +326,11 @@ export default function Index({
                                                             {sup}
                                                         </p>
                                                     ))}
+                                                    {item.supervisorSkNumber && (
+                                                        <span className="mt-1 inline-block rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                            {item.supervisorSkNumber}
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-4 text-[11px] text-[#415172]">
                                                     {item.examiners.length === 0 ? (
@@ -335,6 +370,20 @@ export default function Index({
                                                             <FileCheck className="h-3.5 w-3.5 text-brand-primary" />
                                                             <span>Verifikasi Berkas</span>
                                                         </button>
+                                                        {item.stage === 'sempro' && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openSupervisorModal(item)}
+                                                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-brand-sky-border bg-[#f4f8ff] px-3 py-1.5 text-[11px] font-semibold text-brand-primary transition hover:bg-[#e6efff]"
+                                                            >
+                                                                <UserCheck className="h-3.5 w-3.5" />
+                                                                <span>
+                                                                    {item.supervisorSkNumber
+                                                                        ? 'Ubah Pembimbing & SK'
+                                                                        : 'Tetapkan Pembimbing & SK'}
+                                                                </span>
+                                                            </button>
+                                                        )}
                                                         {item.status !== 'pending_verification' &&
                                                             item.status !== 'revision_needed' && (
                                                                 <button
@@ -516,6 +565,102 @@ export default function Index({
                             >
                                 <UserCheck className="h-4 w-4" />
                                 <span>Simpan Dewan Penguji</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {/* Modal Penetapan Pembimbing & Nomor SK (Pasca-Sempro) */}
+            {supervisorTarget && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
+                    <form
+                        onSubmit={handleSupervisorSubmit}
+                        className="w-full max-w-[540px] rounded-[20px] border border-[#dce6fb] bg-white p-6 shadow-2xl"
+                    >
+                        <div className="flex items-start justify-between gap-3 border-b border-[#edf1fa] pb-3">
+                            <div>
+                                <h3 className="font-display text-[17px] font-bold text-brand-navy">
+                                    Tetapkan Pembimbing &amp; SK Pembimbing
+                                </h3>
+                                <p className="text-[12px] text-[#6f7a91]">
+                                    {supervisorTarget.studentName} (NIM {supervisorTarget.nim}) · Pasca-Sempro
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSupervisorTarget(null)}
+                                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                                aria-label="Tutup modal pembimbing"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <div className="mt-4 space-y-3">
+                            <label className="block">
+                                <span className="text-[12px] font-bold text-brand-navy">
+                                    Pembimbing I
+                                </span>
+                                <select
+                                    value={supervisor1}
+                                    onChange={(e) => setSupervisor1(e.target.value)}
+                                    className="mt-1 w-full rounded-xl border border-[#cfdcf4] bg-white px-3 py-2.5 text-[12px] text-brand-navy focus:border-brand-primary focus:outline-none"
+                                >
+                                    {lecturerLoads.map((l) => (
+                                        <option key={l.nip} value={l.name}>
+                                            {l.name} ({l.supervisorCount} bimbingan)
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="block">
+                                <span className="text-[12px] font-bold text-brand-navy">
+                                    Pembimbing II
+                                </span>
+                                <select
+                                    value={supervisor2}
+                                    onChange={(e) => setSupervisor2(e.target.value)}
+                                    className="mt-1 w-full rounded-xl border border-[#cfdcf4] bg-white px-3 py-2.5 text-[12px] text-brand-navy focus:border-brand-primary focus:outline-none"
+                                >
+                                    {lecturerLoads.map((l) => (
+                                        <option key={l.nip} value={l.name}>
+                                            {l.name} ({l.supervisorCount} bimbingan)
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="block">
+                                <span className="text-[12px] font-bold text-brand-navy">
+                                    Nomor SK Pembimbing
+                                </span>
+                                <input
+                                    type="text"
+                                    value={skNumber}
+                                    onChange={(e) => setSkNumber(e.target.value)}
+                                    placeholder="Contoh: SK/461/UN40.C7/KM/2025"
+                                    className="mt-1 w-full rounded-xl border border-[#cfdcf4] bg-white px-3 py-2.5 text-[12px] text-brand-navy focus:border-brand-primary focus:outline-none"
+                                />
+                            </label>
+                        </div>
+
+                        <div className="mt-5 flex justify-end gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setSupervisorTarget(null)}
+                                className="inline-flex min-h-[40px] items-center rounded-[10px] border border-[#cfdcf4] bg-white px-4 py-2 text-[12px] font-semibold text-brand-navy hover:bg-slate-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={submitting}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] bg-[#2b9b71] px-4 py-2 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                            >
+                                <CheckCircle2 className="h-4 w-4" />
+                                <span>Terbitkan SK Pembimbing</span>
                             </button>
                         </div>
                     </form>

@@ -313,6 +313,7 @@ export interface DefenseScheduleItem {
     roomName: string;
     thesisTitle: string;
     supervisors: string[];
+    supervisorSkNumber?: string | null;
     examiners: string[];
     isMine?: boolean;
     isUpdated?: boolean;
@@ -691,6 +692,7 @@ export interface KaprodiPlottingItem {
     verificationNote: string;
     documents: Array<{ label: string; info: string }>;
     supervisors: string[];
+    supervisorSkNumber?: string | null;
     examiners: string[];
     scheduleId: string | null;
 }
@@ -708,6 +710,7 @@ export interface KaprodiScheduleItem {
     timeSlot: string;
     roomName: string;
     supervisors: string[];
+    supervisorSkNumber?: string | null;
     examiners: string[];
     isPublished: boolean;
 }

@@ -168,4 +168,60 @@ class PlottingController extends Controller
             ->route('kaprodi.plotting.index', ['stage' => $stage])
             ->with('success', "Dewan Penguji untuk {$target['studentName']} berhasil ditetapkan.");
     }
+
+    public function assignSupervisors(Request $request, string $nim): RedirectResponse
+    {
+        $lecturerNames = array_map(
+            fn (array $lecturer): string => $lecturer['name'],
+            KaprodiWorkspaceState::lecturersCatalog()
+        );
+
+        $validated = $request->validate([
+            'supervisor_1' => ['required', Rule::in($lecturerNames)],
+            'supervisor_2' => ['required', Rule::in($lecturerNames)],
+            'sk_number' => ['required', 'string', 'min:5', 'max:100'],
+        ], [
+            'supervisor_1.required' => 'Pembimbing I wajib dipilih.',
+            'supervisor_2.required' => 'Pembimbing II wajib dipilih.',
+            'sk_number.required' => 'Nomor SK Pembimbing wajib diisi.',
+        ]);
+
+        if ($validated['supervisor_1'] === $validated['supervisor_2']) {
+            throw ValidationException::withMessages([
+                'supervisors' => 'Pembimbing I dan Pembimbing II harus dua dosen yang berbeda.',
+            ]);
+        }
+
+        $items = KaprodiWorkspaceState::getPlottingItems($request);
+        $targetIndex = null;
+        foreach ($items as $idx => $item) {
+            if ($item['stage'] === 'sempro' && $item['nim'] === $nim) {
+                $targetIndex = $idx;
+                break;
+            }
+        }
+
+        if ($targetIndex === null) {
+            abort(404);
+        }
+
+        $supervisors = [$validated['supervisor_1'], $validated['supervisor_2']];
+        $existingExaminers = $items[$targetIndex]['examiners'] ?? [];
+        $conflicts = array_values(array_intersect($supervisors, $existingExaminers));
+        if (count($conflicts) > 0) {
+            $conflictNames = implode(', ', $conflicts);
+            throw ValidationException::withMessages([
+                'supervisors' => "Dosen ({$conflictNames}) sudah terplot sebagai Dewan Penguji mahasiswa ini; pilih pembimbing lain atau ubah penguji terlebih dahulu.",
+            ]);
+        }
+
+        $items[$targetIndex]['supervisors'] = $supervisors;
+        $items[$targetIndex]['supervisorSkNumber'] = $validated['sk_number'];
+
+        KaprodiWorkspaceState::savePlottingItems($request, $items);
+
+        return redirect()
+            ->route('kaprodi.plotting.index', ['stage' => 'sempro'])
+            ->with('success', "Pembimbing I & II beserta {$validated['sk_number']} untuk {$items[$targetIndex]['studentName']} berhasil diterbitkan.");
+    }
 }

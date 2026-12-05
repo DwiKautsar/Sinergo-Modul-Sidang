@@ -178,6 +178,9 @@ Route::prefix('kaprodi')->name('kaprodi.')->group(function (): void {
     Route::post('/plotting/{stage}/{nim}/penguji', [KaprodiPlottingController::class, 'assignBoard'])
         ->name('plotting.assign');
 
+    Route::post('/plotting/sempro/{nim}/pembimbing', [KaprodiPlottingController::class, 'assignSupervisors'])
+        ->name('plotting.supervisors');
+
     Route::get('/jadwal', [KaprodiScheduleController::class, 'index'])
         ->name('jadwal.index');
 

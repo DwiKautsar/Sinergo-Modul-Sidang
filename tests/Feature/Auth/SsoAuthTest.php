@@ -3,7 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Services\SsoService;
-use Illuminate\Support\Facades\Config;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class SsoAuthTest extends TestCase
@@ -46,27 +46,29 @@ class SsoAuthTest extends TestCase
         $this->get('/mahasiswa/beranda')->assertStatus(403);
     }
 
-    public function test_sso_login_redirect_contains_pkce_state_and_nonce(): void
+    public function test_sso_entry_routes_redirect_directly_to_sacibiru_with_pkce_state_and_nonce(): void
     {
-        $response = $this->get('/auth/login');
+        foreach (['/login', '/sso/login', '/auth/login'] as $entryUrl) {
+            $response = $this->get($entryUrl);
 
-        $response->assertStatus(302);
-        $location = (string) $response->headers->get('Location');
-        $this->assertStringStartsWith('https://verval-two.vercel.app/api/sso/authorize?', $location);
+            $response->assertStatus(302);
+            $location = (string) $response->headers->get('Location');
+            $this->assertStringStartsWith('https://verval-two.vercel.app/api/sso/authorize?', $location);
 
-        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
-        $this->assertSame('code', $query['response_type'] ?? null);
-        $this->assertSame('S256', $query['code_challenge_method'] ?? null);
-        $this->assertNotEmpty($query['code_challenge'] ?? null);
-        $this->assertNotEmpty($query['state'] ?? null);
-        $this->assertNotEmpty($query['nonce'] ?? null);
+            parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+            $this->assertSame('code', $query['response_type'] ?? null);
+            $this->assertSame('S256', $query['code_challenge_method'] ?? null);
+            $this->assertNotEmpty($query['code_challenge'] ?? null);
+            $this->assertNotEmpty($query['state'] ?? null);
+            $this->assertNotEmpty($query['nonce'] ?? null);
 
-        $response->assertSessionHas('sso_state', $query['state']);
-        $response->assertSessionHas('sso_nonce', $query['nonce']);
-        $this->assertNotEmpty(session('sso_code_verifier'));
+            $response->assertSessionHas('sso_state', $query['state']);
+            $response->assertSessionHas('sso_nonce', $query['nonce']);
+            $this->assertNotEmpty(session('sso_code_verifier'));
+        }
     }
 
-    public function test_sso_callback_rejects_mismatched_state(): void
+    public function test_sso_callback_rejects_mismatched_state_with_401_error_page(): void
     {
         $response = $this->withSession([
             'sso_state' => 'expected-state-value',
@@ -74,39 +76,36 @@ class SsoAuthTest extends TestCase
             'sso_code_verifier' => 'expected-verifier-value',
         ])->get('/auth/callback?state=tampered-state&code=dummy-code');
 
-        $response->assertRedirect('/login');
-        $response->assertSessionHas('error');
+        $response->assertStatus(401);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/SsoError')
+            ->has('message')
+        );
         $this->assertGuest();
     }
 
-    public function test_sso_role_normalization_is_fail_closed_for_unknown_roles(): void
+    public function test_sso_role_normalization_allows_only_three_portal_roles(): void
     {
         $service = app(SsoService::class);
 
         $this->assertSame('mahasiswa', $service->normalizeRole('Mahasiswa'));
         $this->assertSame('dosen', $service->normalizeRole('Dosen'));
         $this->assertSame('kaprodi', $service->normalizeRole('Kaprodi'));
-        $this->assertSame('staff_kaprodi', $service->normalizeRole('Staff_Kaprodi'));
-        $this->assertSame('admin', $service->normalizeRole('Admin'));
+        $this->assertNull($service->normalizeRole('Staff_Kaprodi'));
+        $this->assertNull($service->normalizeRole('Admin'));
         $this->assertNull($service->normalizeRole('superadmin'));
         $this->assertNull($service->normalizeRole(''));
     }
 
-    public function test_dev_login_returns_404_when_sso_client_secret_is_configured(): void
-    {
-        Config::set('sso.client_secret', 'configured-secret-value');
-
-        $this->post('/auth/dev-login', ['user_id' => 1])
-            ->assertStatus(404);
-    }
-
-    public function test_logout_invalidates_local_session_and_redirects(): void
+    public function test_logout_invalidates_local_session_and_redirects_to_sso_logout(): void
     {
         $this->actingAsMahasiswa();
 
-        $this->post('/auth/logout')
-            ->assertRedirect('/login');
+        $response = $this->post('/auth/logout');
 
+        $response->assertStatus(302);
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringStartsWith('https://verval-two.vercel.app/api/sso/logout?', $location);
         $this->assertGuest();
     }
 }

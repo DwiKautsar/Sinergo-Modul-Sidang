@@ -29,8 +29,11 @@ Route::get('/', function (Request $request) {
     return redirect()->route('login');
 })->name('home');
 
-Route::get('/login', [SsoAuthController::class, 'showLogin'])
+Route::get('/login', [SsoAuthController::class, 'redirectToSso'])
     ->name('login');
+
+Route::get('/sso/login', [SsoAuthController::class, 'redirectToSso'])
+    ->name('sso.launch');
 
 Route::prefix('auth')->name('sso.')->group(function (): void {
     Route::get('/login', [SsoAuthController::class, 'redirectToSso'])
@@ -38,9 +41,6 @@ Route::prefix('auth')->name('sso.')->group(function (): void {
 
     Route::get('/callback', [SsoAuthController::class, 'callback'])
         ->name('callback');
-
-    Route::post('/dev-login', [SsoAuthController::class, 'devLogin'])
-        ->name('dev-login');
 
     Route::post('/logout', [SsoAuthController::class, 'logout'])
         ->middleware('auth')
@@ -199,7 +199,7 @@ Route::redirect('/kaprodi', '/kaprodi/beranda');
 
 Route::prefix('kaprodi')
     ->name('kaprodi.')
-    ->middleware(['auth', 'portal.role:kaprodi,staff_kaprodi,admin'])
+    ->middleware(['auth', 'portal.role:kaprodi'])
     ->group(function (): void {
     Route::get('/beranda', [KaprodiDashboardController::class, 'beranda'])
         ->name('beranda');

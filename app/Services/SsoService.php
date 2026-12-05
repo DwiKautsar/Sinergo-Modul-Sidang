@@ -145,7 +145,7 @@ class SsoService
         $normalized = strtolower(trim((string) $rawRole));
 
         return match ($normalized) {
-            'mahasiswa', 'dosen', 'kaprodi', 'staff_kaprodi', 'admin' => $normalized,
+            'mahasiswa', 'dosen', 'kaprodi' => $normalized,
             default => null,
         };
     }
@@ -207,8 +207,8 @@ class SsoService
         return match ($role) {
             'mahasiswa' => '/mahasiswa/beranda',
             'dosen' => '/dosen/beranda',
-            'kaprodi', 'staff_kaprodi', 'admin' => '/kaprodi/beranda',
-            default => '/login',
+            'kaprodi' => '/kaprodi/beranda',
+            default => '/sso/login',
         };
     }
 

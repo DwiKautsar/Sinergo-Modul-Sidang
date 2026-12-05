@@ -3,6 +3,9 @@
 namespace Tests\Feature\Auth;
 
 use App\Services\SsoService;
+use Firebase\JWT\ExpiredException;
+use Firebase\JWT\JWT;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -125,5 +128,77 @@ class SsoAuthTest extends TestCase
         $location = (string) $response->headers->get('Location');
         $this->assertStringStartsWith('https://verval-two.vercel.app/api/sso/logout?', $location);
         $this->assertGuest();
+    }
+
+    public function test_verify_id_token_tolerates_clock_skew_leeway_and_rejects_expired_tokens(): void
+    {
+        $opensslConfig = 'C:/php-8.5.5/extras/ssl/openssl.cnf';
+        $options = [
+            'private_key_bits' => 2048,
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+        ];
+        if (is_file($opensslConfig)) {
+            $options['config'] = $opensslConfig;
+        }
+
+        $keyResource = openssl_pkey_new($options);
+        if ($keyResource === false) {
+            $this->markTestSkipped('OpenSSL RSA key generation tidak tersedia pada lingkungan ini.');
+        }
+
+        openssl_pkey_export($keyResource, $privateKeyPem, null, is_file($opensslConfig) ? ['config' => $opensslConfig] : null);
+        $details = openssl_pkey_get_details($keyResource);
+        $this->assertIsArray($details);
+
+        $b64Url = static fn (string $bytes): string => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+        $kid = 'test-rsa-key-1';
+        $jwks = [
+            'keys' => [
+                [
+                    'kty' => 'RSA',
+                    'kid' => $kid,
+                    'alg' => 'RS256',
+                    'use' => 'sig',
+                    'n' => $b64Url($details['rsa']['n']),
+                    'e' => $b64Url($details['rsa']['e']),
+                ],
+            ],
+        ];
+
+        Cache::put('sso.jwks', $jwks, 300);
+
+        $service = app(SsoService::class);
+        $now = time();
+        $clientId = (string) config('sso.client_id', 'sinergo-modul-sidang');
+        $issuer = rtrim((string) config('sso.url', 'https://verval-two.vercel.app'), '/');
+
+        $skewedToken = JWT::encode([
+            'iss' => $issuer,
+            'aud' => $clientId,
+            'sub' => 'user-skew-1',
+            'email' => 'dosen.uji@upi.edu',
+            'role' => 'dosen',
+            'nonce' => 'nonce-skew-1',
+            'iat' => $now + 5,
+            'nbf' => $now + 5,
+            'exp' => $now + 300,
+        ], $privateKeyPem, 'RS256', $kid);
+
+        $claims = $service->verifyIdToken($skewedToken, 'nonce-skew-1');
+        $this->assertSame('user-skew-1', $claims['sub'] ?? null);
+
+        $expiredToken = JWT::encode([
+            'iss' => $issuer,
+            'aud' => $clientId,
+            'sub' => 'user-expired-1',
+            'email' => 'dosen.uji@upi.edu',
+            'role' => 'dosen',
+            'nonce' => 'nonce-expired-1',
+            'iat' => $now - 600,
+            'exp' => $now - 120,
+        ], $privateKeyPem, 'RS256', $kid);
+
+        $this->expectException(ExpiredException::class);
+        $service->verifyIdToken($expiredToken, 'nonce-expired-1');
     }
 }

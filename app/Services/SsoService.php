@@ -90,7 +90,15 @@ class SsoService
     {
         $jwks = $this->fetchJwks();
         $keys = JWK::parseKeySet($jwks, 'RS256');
-        $decoded = (array) JWT::decode($idToken, $keys);
+
+        $previousLeeway = JWT::$leeway;
+        JWT::$leeway = 60;
+
+        try {
+            $decoded = (array) JWT::decode($idToken, $keys);
+        } finally {
+            JWT::$leeway = $previousLeeway;
+        }
 
         $issuer = rtrim((string) ($decoded['iss'] ?? ''), '/');
         if ($issuer !== $this->baseUrl()) {

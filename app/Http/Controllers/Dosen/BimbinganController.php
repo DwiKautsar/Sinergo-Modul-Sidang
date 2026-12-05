@@ -177,6 +177,62 @@ class BimbinganController extends Controller
         ]);
     }
 
+    public function reviewKelayakanRevision(Request $request, string $nim): RedirectResponse
+    {
+        $student = $this->findStudentOrFail($request, $nim);
+        if (empty($student['kelayakanRevision'])) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+            'supervisor_feedback' => ['required', 'string', 'min:5', 'max:1000'],
+        ], [
+            'supervisor_feedback.required' => 'Catatan pembimbing wajib diisi.',
+        ]);
+
+        $students = DosenWorkspaceState::getBimbinganStudents($request);
+        foreach ($students as &$item) {
+            if ($item['nim'] === $nim) {
+                $item['kelayakanRevision']['status'] = $validated['decision'];
+                $item['kelayakanRevision']['supervisorFeedback'] = $validated['supervisor_feedback'];
+                break;
+            }
+        }
+        unset($item);
+
+        DosenWorkspaceState::saveBimbinganStudents($request, $students);
+
+        $message = $validated['decision'] === 'approved'
+            ? 'Revisi Sidang Kelayakan disetujui Pembimbing dan diteruskan untuk konfirmasi Dewan Penguji.'
+            : 'Permintaan perbaikan ulang revisi Sidang Kelayakan telah dikirim ke mahasiswa.';
+
+        return redirect()
+            ->route('dosen.bimbingan.show', ['nim' => $nim])
+            ->with('success', $message);
+    }
+
+    public function downloadKelayakanRevision(Request $request, string $nim): HttpResponse
+    {
+        $student = $this->findStudentOrFail($request, $nim);
+        if (empty($student['kelayakanRevision'])) {
+            abort(404);
+        }
+
+        $revision = $student['kelayakanRevision'];
+        $content = DosenWorkspaceState::buildRtfDocument('BERKAS PERBAIKAN SIDANG KELAYAKAN (PARAF PEMBIMBING)', [
+            "Mahasiswa : {$student['studentName']} ({$student['nim']})",
+            "Pembimbing : " . DosenWorkspaceState::resolveLecturerSummary()['name'] . " ({$student['supervisorRole']})",
+            "Berkas : {$revision['fileName']} ({$revision['fileSize']})",
+            "Catatan Mahasiswa : {$revision['studentNote']}",
+        ]);
+
+        return response($content, 200, [
+            'Content-Type' => 'application/rtf',
+            'Content-Disposition' => 'attachment; filename="' . $revision['fileName'] . '"',
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */

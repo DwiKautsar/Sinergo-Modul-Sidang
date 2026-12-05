@@ -489,6 +489,14 @@ export interface DosenBimbinganStudent {
     guidanceCardFileSize: string;
     sessions: DosenBimbinganSession[];
     d04Evaluation: DosenD04Evaluation | null;
+    kelayakanRevision?: {
+        fileName: string;
+        fileSize: string;
+        uploadedAt: string;
+        studentNote: string;
+        status: 'pending' | 'approved' | 'rejected';
+        supervisorFeedback: string;
+    } | null;
 }
 
 export type DosenEvaluationStageStatus = 'pending' | 'awaiting_revision' | 'completed';

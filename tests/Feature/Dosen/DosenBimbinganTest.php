@@ -72,4 +72,26 @@ class DosenBimbinganTest extends TestCase
         $missingResponse = $this->get('/dosen/bimbingan/9999999/kartu-bimbingan');
         $missingResponse->assertStatus(404);
     }
+
+    public function test_dosen_pembimbing_can_review_and_download_kelayakan_revision(): void
+    {
+        $downloadResponse = $this->get('/dosen/bimbingan/2300012/revisi-kelayakan/unduh');
+        $downloadResponse->assertStatus(200);
+        $downloadResponse->assertHeader('Content-Disposition', 'attachment; filename="Perbaikan_Kelayakan_Clarissa_2300012.rtf"');
+
+        $missingRevisionDownload = $this->get('/dosen/bimbingan/2300010/revisi-kelayakan/unduh');
+        $missingRevisionDownload->assertStatus(404);
+
+        $approveResponse = $this->post('/dosen/bimbingan/2300012/revisi-kelayakan', [
+            'decision' => 'approved',
+            'supervisor_feedback' => 'Revisi Sidang Kelayakan telah diperiksa dan disetujui Pembimbing.',
+        ]);
+        $approveResponse->assertRedirect('/dosen/bimbingan/2300012');
+        $approveResponse->assertSessionHas('success');
+
+        $detail = $this->get('/dosen/bimbingan/2300012');
+        $detail->assertInertia(fn (Assert $page) => $page
+            ->where('student.kelayakanRevision.status', 'approved')
+        );
+    }
 }

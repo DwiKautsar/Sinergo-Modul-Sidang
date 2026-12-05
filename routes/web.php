@@ -111,6 +111,12 @@ Route::prefix('dosen')->name('dosen.')->group(function (): void {
     Route::get('/bimbingan/{nim}/kartu-bimbingan', [DosenBimbinganController::class, 'downloadCard'])
         ->name('bimbingan.card.download');
 
+    Route::post('/bimbingan/{nim}/revisi-kelayakan', [DosenBimbinganController::class, 'reviewKelayakanRevision'])
+        ->name('bimbingan.kelayakan.review');
+
+    Route::get('/bimbingan/{nim}/revisi-kelayakan/unduh', [DosenBimbinganController::class, 'downloadKelayakanRevision'])
+        ->name('bimbingan.kelayakan.download');
+
     Route::get('/pengujian/seminar-proposal', [DosenSeminarProposalController::class, 'index'])
         ->name('pengujian.sempro.index');
 

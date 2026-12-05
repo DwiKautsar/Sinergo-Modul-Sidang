@@ -270,6 +270,7 @@ class DosenWorkspaceState
                 'guidanceCardFileSize' => '1.1 MB · Laporan resmi',
                 'sessions' => $bagasSessions,
                 'd04Evaluation' => null,
+                'kelayakanRevision' => null,
             ],
             [
                 'nim' => '2300012',
@@ -286,6 +287,14 @@ class DosenWorkspaceState
                 'guidanceCardFileSize' => '1.3 MB · Laporan resmi',
                 'sessions' => $clarissaSessions,
                 'd04Evaluation' => null,
+                'kelayakanRevision' => [
+                    'fileName' => 'Perbaikan_Kelayakan_Clarissa_2300012.rtf',
+                    'fileSize' => '4.5 MB · PDF',
+                    'uploadedAt' => '26 Okt 2025 · 08.45 WIB',
+                    'studentNote' => 'Lampiran log failover dan tabel komparasi ArgoCD vs FluxCD telah diperbarui pada Bab II dan IV sesuai masukan penguji.',
+                    'status' => 'pending',
+                    'supervisorFeedback' => '',
+                ],
             ],
             [
                 'nim' => '2300015',
@@ -309,6 +318,14 @@ class DosenWorkspaceState
                     'weightedContribution' => 35.30,
                     'note' => 'Mahasiswa konsisten menyelesaikan seluruh target bimbingan tepat waktu dan menguji skenario keamanan dengan baik.',
                     'submittedAt' => '18 Okt 2025 · 14.20 WIB',
+                ],
+                'kelayakanRevision' => [
+                    'fileName' => 'Perbaikan_Kelayakan_Dimas_2300015.rtf',
+                    'fileSize' => '4.8 MB · PDF',
+                    'uploadedAt' => '23 Okt 2025 · 10.10 WIB',
+                    'studentNote' => 'Seluruh catatan revisi penguji Sidang Kelayakan telah dilengkapi.',
+                    'status' => 'approved',
+                    'supervisorFeedback' => 'Perbaikan telah diverifikasi Pembimbing. Mahasiswa dipersilakan melanjutkan konfirmasi ke Dewan Penguji.',
                 ],
             ],
         ];

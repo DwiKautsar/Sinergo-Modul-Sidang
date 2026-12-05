@@ -7,9 +7,10 @@ use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class SidangKelayakanController extends Controller
 {
@@ -130,7 +131,7 @@ class SidangKelayakanController extends Controller
             ->with('success', $message);
     }
 
-    public function downloadDocument(Request $request, string $nim, string $type, DosenPortalRepository $repository): HttpResponse
+    public function downloadDocument(Request $request, string $nim, string $type, DosenPortalRepository $repository): SymfonyResponse
     {
         $assignment = $this->findAssignmentOrFail($request, $nim, $repository);
 
@@ -183,6 +184,15 @@ class SidangKelayakanController extends Controller
 
         if ($type === 'revisi' && $assignment['revision'] === null) {
             abort(404);
+        }
+
+        $uploadedFile = $repository->resolveUploadedFilePath($request, 'kelayakan', $nim, $type);
+        if ($uploadedFile !== null) {
+            return Storage::disk('local')->download(
+                $uploadedFile['path'],
+                $uploadedFile['downloadName'],
+                ['X-Content-Type-Options' => 'nosniff']
+            );
         }
 
         $doc = $allowed[$type];

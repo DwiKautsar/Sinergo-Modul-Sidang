@@ -45,6 +45,80 @@ class SidangAkhirController extends Controller
             $prefilledTitle = $semproRegistration['title'];
         }
 
+        $fallbackStatusData = [
+            'steps' => [
+                ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+            ],
+            'finalScore' => '85,3',
+            'gradeLetter' => 'A-',
+            'conclusionLabel' => 'Lulus dengan perbaikan kecil/minor',
+            'conclusionTone' => 'passed',
+            'canReapply' => false,
+            'revisionBadge' => $revisionSubmitted ? 'Konfirmasi perbaikan diajukan' : 'Revisi minor, sisa 9 hari',
+            'revisionSubmitted' => $revisionSubmitted,
+            'schedule' => [
+                'dateLabel' => 'Senin, 12 Juni 2025',
+                'timeSlot' => '08:30 - 10:00 WIB',
+                'roomName' => 'Ruang Sidang 1 (Gd. C lt. 2)',
+            ],
+            'supervisors' => $supervisors,
+            'confirmations' => [
+                ['roleLabel' => 'Pembimbing 1', 'status' => 'done', 'statusLabel' => 'Selesai'],
+                ['roleLabel' => 'Pembimbing 2', 'status' => 'waiting', 'statusLabel' => 'Menunggu'],
+                ['roleLabel' => 'Penguji 1', 'status' => 'done', 'statusLabel' => 'Selesai'],
+                ['roleLabel' => 'Penguji 2', 'status' => 'done', 'statusLabel' => 'Selesai'],
+                ['roleLabel' => 'Penguji 3', 'status' => 'waiting', 'statusLabel' => 'Menunggu'],
+                ['roleLabel' => 'Ketua TPPS', 'status' => 'waiting', 'statusLabel' => 'Menunggu'],
+            ],
+            'examiners' => [
+                [
+                    'order' => 1,
+                    'name' => 'Nama Dosen 1',
+                    'tataTulis' => 'Perbaiki penomoran tabel pada Bab III dan sesuaikan format sitasi daftar pustaka dengan pedoman terbaru.',
+                    'penguasaanKonsep' => 'Pemahaman arsitektur sistem sudah baik, pertegas kembali landasan teori pemilihan metode pengujian.',
+                    'substansiPenelitian' => 'Rumusan masalah dan tujuan penelitian selaras. Tambahkan batasan skenario uji pada bagian metodologi.',
+                ],
+                [
+                    'order' => 2,
+                    'name' => 'Nama Dosen 2',
+                    'tataTulis' => 'Konsistensi istilah teknis bahasa asing perlu dimiringkan di seluruh naskah Bab I hingga Bab III.',
+                    'penguasaanKonsep' => 'Mampu menjelaskan alur data dengan jelas saat sesi tanya jawab berlangsung.',
+                    'substansiPenelitian' => 'Perjelas metrik evaluasi performa yang akan digunakan untuk mengukur keberhasilan implementasi.',
+                ],
+                [
+                    'order' => 3,
+                    'name' => 'Nama Dosen 3',
+                    'tataTulis' => 'Struktur penulisan rapi, hanya perlu merapikan resolusi diagram alir agar lebih terbaca.',
+                    'penguasaanKonsep' => 'Cukup menguasai konsep dasar rekayasa perangkat lunak yang diterapkan pada rancangan sistem.',
+                    'substansiPenelitian' => 'Lampirkan contoh instrumen validasi pengguna secara ringkas pada bagian lampiran skripsi.',
+                ],
+            ],
+            'downloads' => [
+                [
+                    'sectionTitle' => 'Hasil Revisi Penguji 1',
+                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_1.rtf',
+                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-1',
+                ],
+                [
+                    'sectionTitle' => 'Hasil Revisi Penguji 2',
+                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_2.rtf',
+                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-2',
+                ],
+                [
+                    'sectionTitle' => 'Hasil Revisi Penguji 3',
+                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_3.rtf',
+                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-3',
+                ],
+            ],
+        ];
+
         return Inertia::render('Mahasiswa/SidangAkhir/Index', [
             'student' => $student,
             'kelayakanCompleted' => $kelayakanCompleted,
@@ -58,79 +132,7 @@ class SidangAkhirController extends Controller
                 ['label' => 'Sidang Kelayakan lulus', 'met' => $kelayakanCompleted],
                 ['label' => 'Konfirmasi Penguji dan Pembimbing', 'met' => $kelayakanCompleted],
             ],
-            'statusData' => [
-                'steps' => [
-                    ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                    ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => 'Selesai', 'state' => 'completed'],
-                ],
-                'finalScore' => '85,3',
-                'gradeLetter' => 'A-',
-                'conclusionLabel' => 'Lulus dengan perbaikan kecil/minor',
-                'conclusionTone' => 'passed',
-                'canReapply' => false,
-                'revisionBadge' => $revisionSubmitted ? 'Konfirmasi perbaikan diajukan' : 'Revisi minor, sisa 9 hari',
-                'revisionSubmitted' => $revisionSubmitted,
-                'schedule' => [
-                    'dateLabel' => 'Senin, 12 Juni 2025',
-                    'timeSlot' => '08:30 - 10:00 WIB',
-                    'roomName' => 'Ruang Sidang 1 (Gd. C lt. 2)',
-                ],
-                'supervisors' => $supervisors,
-                'confirmations' => [
-                    ['roleLabel' => 'Pembimbing 1', 'status' => 'done', 'statusLabel' => 'Selesai'],
-                    ['roleLabel' => 'Pembimbing 2', 'status' => 'waiting', 'statusLabel' => 'Menunggu'],
-                    ['roleLabel' => 'Penguji 1', 'status' => 'done', 'statusLabel' => 'Selesai'],
-                    ['roleLabel' => 'Penguji 2', 'status' => 'done', 'statusLabel' => 'Selesai'],
-                    ['roleLabel' => 'Penguji 3', 'status' => 'waiting', 'statusLabel' => 'Menunggu'],
-                    ['roleLabel' => 'Ketua TPPS', 'status' => 'waiting', 'statusLabel' => 'Menunggu'],
-                ],
-                'examiners' => [
-                    [
-                        'order' => 1,
-                        'name' => 'Nama Dosen 1',
-                        'tataTulis' => 'Perbaiki penomoran tabel pada Bab III dan sesuaikan format sitasi daftar pustaka dengan pedoman terbaru.',
-                        'penguasaanKonsep' => 'Pemahaman arsitektur sistem sudah baik, pertegas kembali landasan teori pemilihan metode pengujian.',
-                        'substansiPenelitian' => 'Rumusan masalah dan tujuan penelitian selaras. Tambahkan batasan skenario uji pada bagian metodologi.',
-                    ],
-                    [
-                        'order' => 2,
-                        'name' => 'Nama Dosen 2',
-                        'tataTulis' => 'Konsistensi istilah teknis bahasa asing perlu dimiringkan di seluruh naskah Bab I hingga Bab III.',
-                        'penguasaanKonsep' => 'Mampu menjelaskan alur data dengan jelas saat sesi tanya jawab berlangsung.',
-                        'substansiPenelitian' => 'Perjelas metrik evaluasi performa yang akan digunakan untuk mengukur keberhasilan implementasi.',
-                    ],
-                    [
-                        'order' => 3,
-                        'name' => 'Nama Dosen 3',
-                        'tataTulis' => 'Struktur penulisan rapi, hanya perlu merapikan resolusi diagram alir agar lebih terbaca.',
-                        'penguasaanKonsep' => 'Cukup menguasai konsep dasar rekayasa perangkat lunak yang diterapkan pada rancangan sistem.',
-                        'substansiPenelitian' => 'Lampirkan contoh instrumen validasi pengguna secara ringkas pada bagian lampiran skripsi.',
-                    ],
-                ],
-                'downloads' => [
-                    [
-                        'sectionTitle' => 'Hasil Revisi Penguji 1',
-                        'fileName' => 'Revisi_Sidang_Akhir_Penguji_1.rtf',
-                        'subtitle' => '1.1 MB · Laporan resmi',
-                        'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-1',
-                    ],
-                    [
-                        'sectionTitle' => 'Hasil Revisi Penguji 2',
-                        'fileName' => 'Revisi_Sidang_Akhir_Penguji_2.rtf',
-                        'subtitle' => '1.1 MB · Laporan resmi',
-                        'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-2',
-                    ],
-                    [
-                        'sectionTitle' => 'Hasil Revisi Penguji 3',
-                        'fileName' => 'Revisi_Sidang_Akhir_Penguji_3.rtf',
-                        'subtitle' => '1.1 MB · Laporan resmi',
-                        'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-3',
-                    ],
-                ],
-            ],
+            'statusData' => $repository->buildSidangAkhirStatusData($request, $supervisors, $revisionSubmitted, $fallbackStatusData),
         ]);
     }
 

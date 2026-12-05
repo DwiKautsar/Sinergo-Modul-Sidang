@@ -38,6 +38,94 @@ class YudisiumController extends Controller
             $thesisTitle = $semproRegistration['title'];
         }
 
+        $fallbackThesisSummary = [
+            'title' => $thesisTitle,
+            'defenseDate' => 'Rabu, 18 Juni 2025',
+            'finalGradeLabel' => '89 / A- (Sangat Memuaskan)',
+            'boardMembers' => [
+                ['role' => 'Pembimbing Utama (I)', 'name' => 'Dr. Hendra Gunawan, M.T.', 'nip' => '197805122003121001', 'statusLabel' => 'Disetujui'],
+                ['role' => 'Pembimbing Pendamping (II)', 'name' => 'Rina Fitriyani, M.Kom.', 'nip' => '198509202008122003', 'statusLabel' => 'Disetujui'],
+                ['role' => 'Ketua Penguji', 'name' => 'Prof. Dr. Ir. Asep Supriatna, M.Sc.', 'nip' => '196903151994031002', 'statusLabel' => 'Disetujui'],
+                ['role' => 'Anggota Penguji I', 'name' => 'Dian Anggraini, S.T., M.Cs.', 'nip' => '198711042012122001', 'statusLabel' => 'Disetujui'],
+                ['role' => 'Anggota Penguji II', 'name' => 'Budi Santoso, M.Kom.', 'nip' => '199002142015041002', 'statusLabel' => 'Disetujui'],
+            ],
+        ];
+
+        $fallbackStatusData = [
+            'steps' => [
+                ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'completed' => true],
+                ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Selesai', 'completed' => true],
+                ['number' => 3, 'label' => 'Rapat Pleno Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
+                ['number' => 4, 'label' => 'SK Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
+                ['number' => 5, 'label' => 'Ujian dan Wisuda', 'statusLabel' => 'Selesai', 'completed' => true],
+            ],
+            'graduationStatus' => 'Lulus Sidang & Yudisium Sah',
+            'predicateLabel' => 'Dengan Pujian (Cum Laude)',
+            'yudisiumWave' => 'Yudisium III',
+            'gpa' => '3.84',
+            'gpaNote' => 'Standar Cum Laude ≥ 3.76',
+            'totalCredits' => '144',
+            'creditsNote' => '100% Syarat Kelulusan RPL',
+            'registrationNumber' => 'YUD-RPL-2025-042',
+            'submittedAt' => is_array($registration) && isset($registration['submittedAt'])
+                ? $registration['submittedAt']
+                : '30 Juni 2025, 14:20 WIB',
+            'studyDuration' => '3 Tahun 10 Bulan (7.8 Sem.)',
+            'skNumber' => 'SK/0000/UN40.C/2025',
+            'ceremony' => [
+                'monthShort' => 'AGS',
+                'day' => '20',
+                'title' => 'Upacara Wisuda UPI Gelombang II Tahun 2025',
+                'location' => 'Gymnasium Kampus Bumi Siliwangi, UPI Bandung',
+                'sessionTime' => 'Sesi Pagi: 07.30 - 12.00 WIB',
+                'togaInfo' => 'Gd. Cibiru · 12–15 Agu',
+                'parentQuota' => 'Kuota: 2 Pendamping',
+                'guideUrl' => '/mahasiswa/yudisium/dokumen/panduan-wisuda',
+            ],
+            'documents' => [
+                [
+                    'key' => 'skl-sementara',
+                    'title' => 'Surat Keterangan Lulus (SKL) Sementara',
+                    'badgeLabel' => 'Tersedia',
+                    'badgeTone' => 'primary',
+                    'description' => 'Sah bertandatangan elektronik Dekan & tera QR Code resmi UPI. Berlaku sah hingga Ijazah asli terbit.',
+                    'meta' => 'Nomor: 1842/UN40.C/AK/2025 · Diterbitkan 05 Juli 2025',
+                    'available' => true,
+                    'buttonLabel' => 'Unduh SKL (.rtf)',
+                    'downloadUrl' => '/mahasiswa/yudisium/dokumen/skl-sementara',
+                ],
+                [
+                    'key' => 'transkrip-final',
+                    'title' => 'Transkrip Nilai Akademik Final',
+                    'badgeLabel' => 'Dalam Proses',
+                    'badgeTone' => 'warning',
+                    'description' => 'Sedang menunggu penetapan Penomoran Ijazah Nasional (PIN) dari Kemendiktisaintek.',
+                    'meta' => 'Perkiraan siap unduh: 08 Juli 2025 bersamaan dengan salinan SK Yudisium.',
+                    'available' => false,
+                    'buttonLabel' => 'Belum Tersedia',
+                    'downloadUrl' => null,
+                ],
+                [
+                    'key' => 'lembar-pengesahan',
+                    'title' => 'Lembar Pengesahan Naskah Skripsi Resmi',
+                    'badgeLabel' => 'Sah Digital',
+                    'badgeTone' => 'primary',
+                    'description' => 'Memuat barcode validasi keabsahan penguji & dewan sidang untuk arsip penjilidan mandiri.',
+                    'meta' => 'Tervalidasi UPI E-Sign',
+                    'available' => true,
+                    'buttonLabel' => 'Unduh Lembar',
+                    'downloadUrl' => '/mahasiswa/yudisium/dokumen/lembar-pengesahan',
+                ],
+            ],
+        ];
+
+        $yudisiumViewData = $repository->buildYudisiumViewData(
+            $request,
+            $thesisTitle,
+            $fallbackThesisSummary,
+            $fallbackStatusData
+        );
+
         return Inertia::render('Mahasiswa/Yudisium/Index', [
             'student' => $student,
             'sidangAkhirCompleted' => $sidangAkhirCompleted,
@@ -48,85 +136,8 @@ class YudisiumController extends Controller
                 ['label' => 'Sidang Akhir lulus', 'met' => $sidangAkhirCompleted],
                 ['label' => 'Konfirmasi Penguji dan Pembimbing', 'met' => $sidangAkhirCompleted],
             ],
-            'thesisSummary' => [
-                'title' => $thesisTitle,
-                'defenseDate' => 'Rabu, 18 Juni 2025',
-                'finalGradeLabel' => '89 / A- (Sangat Memuaskan)',
-                'boardMembers' => [
-                    ['role' => 'Pembimbing Utama (I)', 'name' => 'Dr. Hendra Gunawan, M.T.', 'nip' => '197805122003121001', 'statusLabel' => 'Disetujui'],
-                    ['role' => 'Pembimbing Pendamping (II)', 'name' => 'Rina Fitriyani, M.Kom.', 'nip' => '198509202008122003', 'statusLabel' => 'Disetujui'],
-                    ['role' => 'Ketua Penguji', 'name' => 'Prof. Dr. Ir. Asep Supriatna, M.Sc.', 'nip' => '196903151994031002', 'statusLabel' => 'Disetujui'],
-                    ['role' => 'Anggota Penguji I', 'name' => 'Dian Anggraini, S.T., M.Cs.', 'nip' => '198711042012122001', 'statusLabel' => 'Disetujui'],
-                    ['role' => 'Anggota Penguji II', 'name' => 'Budi Santoso, M.Kom.', 'nip' => '199002142015041002', 'statusLabel' => 'Disetujui'],
-                ],
-            ],
-            'statusData' => [
-                'steps' => [
-                    ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 3, 'label' => 'Rapat Pleno Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 4, 'label' => 'SK Yudisium', 'statusLabel' => 'Selesai', 'completed' => true],
-                    ['number' => 5, 'label' => 'Ujian dan Wisuda', 'statusLabel' => 'Selesai', 'completed' => true],
-                ],
-                'graduationStatus' => 'Lulus Sidang & Yudisium Sah',
-                'predicateLabel' => 'Dengan Pujian (Cum Laude)',
-                'yudisiumWave' => 'Yudisium III',
-                'gpa' => '3.84',
-                'gpaNote' => 'Standar Cum Laude ≥ 3.76',
-                'totalCredits' => '144',
-                'creditsNote' => '100% Syarat Kelulusan RPL',
-                'registrationNumber' => 'YUD-RPL-2025-042',
-                'submittedAt' => is_array($registration) && isset($registration['submittedAt'])
-                    ? $registration['submittedAt']
-                    : '30 Juni 2025, 14:20 WIB',
-                'studyDuration' => '3 Tahun 10 Bulan (7.8 Sem.)',
-                'skNumber' => 'SK/0000/UN40.C/2025',
-                'ceremony' => [
-                    'monthShort' => 'AGS',
-                    'day' => '20',
-                    'title' => 'Upacara Wisuda UPI Gelombang II Tahun 2025',
-                    'location' => 'Gymnasium Kampus Bumi Siliwangi, UPI Bandung',
-                    'sessionTime' => 'Sesi Pagi: 07.30 - 12.00 WIB',
-                    'togaInfo' => 'Gd. Cibiru · 12–15 Agu',
-                    'parentQuota' => 'Kuota: 2 Pendamping',
-                    'guideUrl' => '/mahasiswa/yudisium/dokumen/panduan-wisuda',
-                ],
-                'documents' => [
-                    [
-                        'key' => 'skl-sementara',
-                        'title' => 'Surat Keterangan Lulus (SKL) Sementara',
-                        'badgeLabel' => 'Tersedia',
-                        'badgeTone' => 'primary',
-                        'description' => 'Sah bertandatangan elektronik Dekan & tera QR Code resmi UPI. Berlaku sah hingga Ijazah asli terbit.',
-                        'meta' => 'Nomor: 1842/UN40.C/AK/2025 · Diterbitkan 05 Juli 2025',
-                        'available' => true,
-                        'buttonLabel' => 'Unduh SKL (.rtf)',
-                        'downloadUrl' => '/mahasiswa/yudisium/dokumen/skl-sementara',
-                    ],
-                    [
-                        'key' => 'transkrip-final',
-                        'title' => 'Transkrip Nilai Akademik Final',
-                        'badgeLabel' => 'Dalam Proses',
-                        'badgeTone' => 'warning',
-                        'description' => 'Sedang menunggu penetapan Penomoran Ijazah Nasional (PIN) dari Kemendiktisaintek.',
-                        'meta' => 'Perkiraan siap unduh: 08 Juli 2025 bersamaan dengan salinan SK Yudisium.',
-                        'available' => false,
-                        'buttonLabel' => 'Belum Tersedia',
-                        'downloadUrl' => null,
-                    ],
-                    [
-                        'key' => 'lembar-pengesahan',
-                        'title' => 'Lembar Pengesahan Naskah Skripsi Resmi',
-                        'badgeLabel' => 'Sah Digital',
-                        'badgeTone' => 'primary',
-                        'description' => 'Memuat barcode validasi keabsahan penguji & dewan sidang untuk arsip penjilidan mandiri.',
-                        'meta' => 'Tervalidasi UPI E-Sign',
-                        'available' => true,
-                        'buttonLabel' => 'Unduh Lembar',
-                        'downloadUrl' => '/mahasiswa/yudisium/dokumen/lembar-pengesahan',
-                    ],
-                ],
-            ],
+            'thesisSummary' => $yudisiumViewData['thesisSummary'],
+            'statusData' => $yudisiumViewData['statusData'],
         ]);
     }
 

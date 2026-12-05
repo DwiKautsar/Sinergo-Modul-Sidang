@@ -195,6 +195,8 @@ class MahasiswaPortalRepository
                     ->values()
                     ->all();
             }
+
+            return [];
         }
 
         return array_map(function (array $group) use ($statusBySession): array {
@@ -232,6 +234,8 @@ class MahasiswaPortalRepository
                         && now()->greaterThan($schedule->sidang_date->copy()->endOfDay()->addHours(48)),
                 ];
             }
+
+            return null;
         }
 
         foreach ($fallbackBaseGroups as $group) {
@@ -721,5 +725,472 @@ class MahasiswaPortalRepository
         }
 
         $request->session()->put('yudisium_registration', $payload);
+    }
+
+    /**
+     * @param array<string, mixed> $fallback
+     * @return array<string, mixed>
+     */
+    public function buildSemproStatusData(Request $request, array $fallback): array
+    {
+        $user = $request->user();
+        if (! $this->isPersistedStudent($user)) {
+            return $fallback;
+        }
+
+        $project = $this->getThesisProject($user);
+        $reg = $project
+            ? SidangRegistration::query()
+                ->with(['examiners.examiner'])
+                ->where('thesis_project_id', $project->id)
+                ->where('stage', 'sempro')
+                ->first()
+            : null;
+
+        if ($reg === null) {
+            return [
+                'steps' => [
+                    ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Menunggu', 'completed' => false],
+                    ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Menunggu', 'completed' => false],
+                    ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => 'Menunggu', 'completed' => false],
+                    ['number' => 4, 'label' => 'Desk Evaluation', 'statusLabel' => 'Menunggu', 'completed' => false],
+                    ['number' => 5, 'label' => 'Hasil', 'statusLabel' => 'Menunggu', 'completed' => false],
+                ],
+                'resultLabel' => 'Menunggu pendaftaran Seminar Proposal',
+                'isPassed' => false,
+                'averageScore' => '-',
+                'examiners' => [],
+                'downloads' => $fallback['downloads'] ?? [],
+            ];
+        }
+
+        $verified = ! in_array($reg->status, ['pending_verification', 'revision_needed'], true);
+        $hasExaminers = $reg->examiners->isNotEmpty();
+        $evaluated = $reg->graded_at !== null || in_array($reg->status, ['awaiting_revision', 'completed', 'failed'], true);
+        $finished = $reg->status === 'completed';
+
+        $examiners = $reg->examiners
+            ->sortBy('examiner_order')
+            ->map(function ($examiner): array {
+                $notes = [];
+                if (is_array($examiner->notes) && ! empty($examiner->notes['note'])) {
+                    $notes[] = (string) $examiner->notes['note'];
+                } elseif (is_array($examiner->notes)) {
+                    foreach ($examiner->notes as $value) {
+                        if (is_string($value) && trim($value) !== '') {
+                            $notes[] = $value;
+                        }
+                    }
+                }
+
+                return [
+                    'order' => $examiner->examiner_order,
+                    'name' => $examiner->examiner?->name ?? 'Dewan Penguji',
+                    'notes' => $notes !== [] ? $notes : ['Menunggu catatan evaluasi dari penguji.'],
+                ];
+            })
+            ->values()
+            ->all();
+
+        $resultLabel = match ($reg->status) {
+            'pending_verification' => 'Menunggu verifikasi berkas oleh Kaprodi',
+            'revision_needed' => 'Perlu perbaikan kelengkapan berkas pendaftaran',
+            'ready_plotting' => 'Berkas sah, menunggu penetapan Dewan Penguji',
+            'plotted', 'scheduled' => 'Dewan Penguji ditetapkan, menunggu Desk Evaluation',
+            'awaiting_revision' => 'Layak dengan perbaikan kecil/minor (unggah revisi)',
+            'completed' => 'Layak / Lulus Seminar Proposal',
+            'failed' => 'Belum memenuhi syarat kelayakan proposal',
+            default => 'Dalam proses evaluasi',
+        };
+
+        return [
+            'steps' => [
+                ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'completed' => true],
+                ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => $verified ? 'Selesai' : 'Menunggu', 'completed' => $verified],
+                ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => $hasExaminers ? 'Selesai' : 'Menunggu', 'completed' => $hasExaminers],
+                ['number' => 4, 'label' => 'Desk Evaluation', 'statusLabel' => $evaluated ? 'Selesai' : 'Menunggu', 'completed' => $evaluated],
+                ['number' => 5, 'label' => 'Hasil', 'statusLabel' => $finished ? 'Selesai' : 'Menunggu', 'completed' => $finished],
+            ],
+            'resultLabel' => $resultLabel,
+            'isPassed' => $reg->status !== 'failed' && $reg->status !== 'revision_needed',
+            'averageScore' => $reg->final_score !== null ? number_format((float) $reg->final_score, 1, ',', '') : '-',
+            'examiners' => $examiners,
+            'downloads' => $fallback['downloads'] ?? [],
+        ];
+    }
+
+    /**
+     * @param array<int, string> $supervisors
+     * @param array<string, mixed> $fallback
+     * @return array<string, mixed>
+     */
+    public function buildKelayakanStatusData(Request $request, array $supervisors, array $fallback): array
+    {
+        $user = $request->user();
+        if (! $this->isPersistedStudent($user)) {
+            return $fallback;
+        }
+
+        $project = $this->getThesisProject($user);
+        $reg = $project
+            ? SidangRegistration::query()
+                ->with(['examiners.examiner', 'schedule'])
+                ->where('thesis_project_id', $project->id)
+                ->where('stage', 'kelayakan')
+                ->first()
+            : null;
+
+        if ($reg === null) {
+            return [
+                'steps' => [
+                    ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                ],
+                'finalScore' => '-',
+                'conclusionLabel' => 'Belum mendaftar Sidang Kelayakan',
+                'conclusionTone' => 'revision',
+                'canReapply' => false,
+                'schedule' => [
+                    'dateLabel' => 'Belum dijadwalkan',
+                    'timeSlot' => '-',
+                    'roomName' => '-',
+                    'mode' => 'Tatap Muka (Offline)',
+                ],
+                'supervisors' => $supervisors,
+                'examiners' => [],
+                'downloads' => $fallback['downloads'] ?? [],
+            ];
+        }
+
+        $verified = ! in_array($reg->status, ['pending_verification', 'revision_needed'], true);
+        $hasExaminers = $reg->examiners->isNotEmpty();
+        $hasSchedule = $reg->schedule !== null;
+        $evaluated = $reg->graded_at !== null || in_array($reg->status, ['awaiting_revision', 'completed', 'failed'], true);
+
+        $stepState = static fn (bool $done, bool $previousDone): string => $done ? 'completed' : ($previousDone ? 'current' : 'pending');
+
+        $examiners = $reg->examiners
+            ->sortBy('examiner_order')
+            ->map(function ($examiner): array {
+                $notes = is_array($examiner->notes) ? $examiner->notes : [];
+
+                return [
+                    'order' => $examiner->examiner_order,
+                    'name' => $examiner->examiner?->name ?? 'Dewan Penguji',
+                    'tataTulis' => (string) ($notes['tataTulis'] ?? 'Menunggu catatan evaluasi penguji.'),
+                    'penguasaanKonsep' => (string) ($notes['penguasaanKonsep'] ?? 'Menunggu catatan evaluasi penguji.'),
+                    'substansiPenelitian' => (string) ($notes['substansiPenelitian'] ?? 'Menunggu catatan evaluasi penguji.'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $tone = match ($reg->status) {
+            'completed' => 'passed',
+            'failed' => 'failed',
+            default => 'revision',
+        };
+
+        $conclusionLabel = match ($reg->status) {
+            'pending_verification' => 'Menunggu verifikasi berkas oleh Kaprodi',
+            'revision_needed' => 'Perlu melengkapi berkas pendaftaran',
+            'ready_plotting' => 'Berkas sah, menunggu plotting Dewan Penguji',
+            'plotted' => 'Dewan Penguji ditetapkan, menunggu penjadwalan',
+            'scheduled' => 'Jadwal Sidang Kelayakan telah terbit',
+            'awaiting_revision' => 'Layak dengan perbaikan (silakan unggah berkas revisi)',
+            'completed' => 'Layak menuju Sidang Akhir',
+            'failed' => 'Belum layak, silakan perbaiki & ajukan ulang',
+            default => 'Dalam proses evaluasi',
+        };
+
+        return [
+            'steps' => [
+                ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => $verified ? 'Selesai' : 'Diproses', 'state' => $stepState($verified, true)],
+                ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => $hasExaminers ? 'Selesai' : 'Menunggu', 'state' => $stepState($hasExaminers, $verified)],
+                ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => $hasSchedule ? 'Selesai' : 'Menunggu', 'state' => $stepState($hasSchedule, $hasExaminers)],
+                ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => $reg->status === 'completed' ? 'Selesai' : ($evaluated ? 'Diproses' : 'Menunggu'), 'state' => $stepState($reg->status === 'completed', $hasSchedule || $evaluated)],
+            ],
+            'finalScore' => $reg->final_score !== null ? number_format((float) $reg->final_score, 1, ',', '') : '-',
+            'conclusionLabel' => $conclusionLabel,
+            'conclusionTone' => $tone,
+            'canReapply' => $reg->status === 'failed',
+            'schedule' => [
+                'dateLabel' => $reg->schedule?->date_label ?? 'Menunggu penjadwalan Kaprodi',
+                'timeSlot' => $reg->schedule?->time_slot ?? '-',
+                'roomName' => $reg->schedule?->room_name ?? '-',
+                'mode' => 'Tatap Muka (Offline)',
+            ],
+            'supervisors' => $supervisors,
+            'examiners' => $examiners,
+            'downloads' => $fallback['downloads'] ?? [],
+        ];
+    }
+
+    /**
+     * @param array<int, string> $supervisors
+     * @param array<string, mixed> $fallback
+     * @return array<string, mixed>
+     */
+    public function buildSidangAkhirStatusData(
+        Request $request,
+        array $supervisors,
+        bool $revisionSubmitted,
+        array $fallback
+    ): array {
+        $user = $request->user();
+        if (! $this->isPersistedStudent($user)) {
+            return $fallback;
+        }
+
+        $project = $this->getThesisProject($user);
+        $reg = $project
+            ? SidangRegistration::query()
+                ->with(['examiners.examiner', 'schedule', 'revisions' => fn ($q) => $q->latest('uploaded_at')->latest('id')])
+                ->where('thesis_project_id', $project->id)
+                ->where('stage', 'sidang-akhir')
+                ->first()
+            : null;
+
+        if ($reg === null) {
+            return [
+                'steps' => [
+                    ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                    ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => 'Menunggu', 'state' => 'pending'],
+                ],
+                'finalScore' => '-',
+                'gradeLetter' => '-',
+                'conclusionLabel' => 'Belum mendaftar Sidang Akhir',
+                'conclusionTone' => 'revision',
+                'canReapply' => false,
+                'revisionBadge' => 'Belum ada pendaftaran',
+                'revisionSubmitted' => false,
+                'schedule' => [
+                    'dateLabel' => 'Belum dijadwalkan',
+                    'timeSlot' => '-',
+                    'roomName' => '-',
+                ],
+                'supervisors' => $supervisors,
+                'confirmations' => [],
+                'examiners' => [],
+                'downloads' => $fallback['downloads'] ?? [],
+            ];
+        }
+
+        $verified = ! in_array($reg->status, ['pending_verification', 'revision_needed'], true);
+        $hasExaminers = $reg->examiners->isNotEmpty();
+        $hasSchedule = $reg->schedule !== null;
+        $evaluated = $reg->graded_at !== null || in_array($reg->status, ['awaiting_revision', 'completed', 'failed'], true);
+        $latestRevision = $reg->revisions->first();
+        $stepState = static fn (bool $done, bool $previousDone): string => $done ? 'completed' : ($previousDone ? 'current' : 'pending');
+
+        $confirmations = [];
+        if ($project?->supervisor1) {
+            $supDone = $latestRevision?->supervisor_status === 'approved' || $reg->status === 'completed';
+            $confirmations[] = [
+                'roleLabel' => 'Pembimbing 1',
+                'status' => $supDone ? 'done' : 'waiting',
+                'statusLabel' => $supDone ? 'Selesai' : 'Menunggu',
+            ];
+        }
+        if ($project?->supervisor2) {
+            $supDone = $latestRevision?->supervisor_status === 'approved' || $reg->status === 'completed';
+            $confirmations[] = [
+                'roleLabel' => 'Pembimbing 2',
+                'status' => $supDone ? 'done' : 'waiting',
+                'statusLabel' => $supDone ? 'Selesai' : 'Menunggu',
+            ];
+        }
+        foreach ($reg->examiners->sortBy('examiner_order') as $examiner) {
+            $exDone = $latestRevision?->examiner_status === 'approved' || $reg->status === 'completed';
+            $confirmations[] = [
+                'roleLabel' => 'Penguji '.$examiner->examiner_order,
+                'status' => $exDone ? 'done' : 'waiting',
+                'statusLabel' => $exDone ? 'Selesai' : 'Menunggu',
+            ];
+        }
+
+        $examiners = $reg->examiners
+            ->sortBy('examiner_order')
+            ->map(function ($examiner): array {
+                $notes = is_array($examiner->notes) ? $examiner->notes : [];
+
+                return [
+                    'order' => $examiner->examiner_order,
+                    'name' => $examiner->examiner?->name ?? 'Dewan Penguji',
+                    'tataTulis' => (string) ($notes['tataTulis'] ?? 'Menunggu catatan evaluasi penguji.'),
+                    'penguasaanKonsep' => (string) ($notes['penguasaanKonsep'] ?? 'Menunggu catatan evaluasi penguji.'),
+                    'substansiPenelitian' => (string) ($notes['substansiPenelitian'] ?? 'Menunggu catatan evaluasi penguji.'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $tone = match ($reg->status) {
+            'completed' => 'passed',
+            'failed' => 'failed',
+            default => 'revision',
+        };
+
+        $conclusionLabel = match ($reg->status) {
+            'pending_verification' => 'Menunggu verifikasi berkas oleh Kaprodi',
+            'revision_needed' => 'Perlu melengkapi berkas pendaftaran',
+            'ready_plotting' => 'Berkas sah, menunggu plotting Dewan Penguji',
+            'plotted' => 'Dewan Penguji ditetapkan, menunggu penjadwalan',
+            'scheduled' => 'Jadwal Sidang Akhir telah terbit',
+            'awaiting_revision' => 'Lulus dengan perbaikan (unggah revisi final)',
+            'completed' => 'Lulus Sidang Akhir — Siap mendaftar Yudisium',
+            'failed' => 'Belum lulus Sidang Akhir',
+            default => 'Dalam proses evaluasi',
+        };
+
+        return [
+            'steps' => [
+                ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'state' => 'completed'],
+                ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => $verified ? 'Selesai' : 'Diproses', 'state' => $stepState($verified, true)],
+                ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => $hasExaminers ? 'Selesai' : 'Menunggu', 'state' => $stepState($hasExaminers, $verified)],
+                ['number' => 4, 'label' => 'Jadwal Sidang', 'statusLabel' => $hasSchedule ? 'Selesai' : 'Menunggu', 'state' => $stepState($hasSchedule, $hasExaminers)],
+                ['number' => 5, 'label' => 'Hasil & Perbaikan', 'statusLabel' => $reg->status === 'completed' ? 'Selesai' : ($evaluated ? 'Diproses' : 'Menunggu'), 'state' => $stepState($reg->status === 'completed', $hasSchedule || $evaluated)],
+            ],
+            'finalScore' => $reg->final_score !== null ? number_format((float) $reg->final_score, 1, ',', '') : '-',
+            'gradeLetter' => $reg->grade_letter ?? '-',
+            'conclusionLabel' => $conclusionLabel,
+            'conclusionTone' => $tone,
+            'canReapply' => $reg->status === 'failed',
+            'revisionBadge' => $reg->status === 'completed'
+                ? 'Perbaikan disetujui'
+                : ($revisionSubmitted ? 'Konfirmasi perbaikan diajukan' : ($latestRevision ? 'Menunggu verifikasi penguji' : 'Belum ada revisi diunggah')),
+            'revisionSubmitted' => $revisionSubmitted,
+            'schedule' => [
+                'dateLabel' => $reg->schedule?->date_label ?? 'Menunggu penjadwalan Kaprodi',
+                'timeSlot' => $reg->schedule?->time_slot ?? '-',
+                'roomName' => $reg->schedule?->room_name ?? '-',
+            ],
+            'supervisors' => $supervisors,
+            'confirmations' => $confirmations,
+            'examiners' => $examiners,
+            'downloads' => $fallback['downloads'] ?? [],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $fallbackThesisSummary
+     * @param array<string, mixed> $fallbackStatusData
+     * @return array{thesisSummary: array<string, mixed>, statusData: array<string, mixed>}
+     */
+    public function buildYudisiumViewData(
+        Request $request,
+        string $thesisTitle,
+        array $fallbackThesisSummary,
+        array $fallbackStatusData
+    ): array {
+        $user = $request->user();
+        if (! $this->isPersistedStudent($user)) {
+            return [
+                'thesisSummary' => $fallbackThesisSummary,
+                'statusData' => $fallbackStatusData,
+            ];
+        }
+
+        $project = $this->getThesisProject($user);
+        $sidangAkhirReg = $project
+            ? SidangRegistration::query()
+                ->with(['examiners.examiner', 'schedule'])
+                ->where('thesis_project_id', $project->id)
+                ->where('stage', 'sidang-akhir')
+                ->first()
+            : null;
+        $application = $project?->yudisiumApplication;
+
+        $boardMembers = [];
+        if ($project?->supervisor1) {
+            $boardMembers[] = [
+                'role' => 'Pembimbing Utama (I)',
+                'name' => $project->supervisor1->name,
+                'nip' => $project->supervisor1->nip ?? '-',
+                'statusLabel' => 'Disetujui',
+            ];
+        }
+        if ($project?->supervisor2) {
+            $boardMembers[] = [
+                'role' => 'Pembimbing Pendamping (II)',
+                'name' => $project->supervisor2->name,
+                'nip' => $project->supervisor2->nip ?? '-',
+                'statusLabel' => 'Disetujui',
+            ];
+        }
+        if ($sidangAkhirReg) {
+            foreach ($sidangAkhirReg->examiners->sortBy('examiner_order') as $examiner) {
+                $boardMembers[] = [
+                    'role' => $examiner->examiner_order === 1 ? 'Ketua Penguji' : 'Anggota Penguji '.($examiner->examiner_order - 1),
+                    'name' => $examiner->examiner?->name ?? 'Dewan Penguji',
+                    'nip' => $examiner->examiner?->nip ?? '-',
+                    'statusLabel' => $sidangAkhirReg->status === 'completed' ? 'Disetujui' : 'Terjadwal',
+                ];
+            }
+        }
+
+        $finalScoreLabel = ($sidangAkhirReg?->final_score !== null)
+            ? number_format((float) $sidangAkhirReg->final_score, 1, ',', '').' / '.($sidangAkhirReg->grade_letter ?? '-')
+            : 'Menunggu Penilaian Final';
+
+        $thesisSummary = [
+            'title' => $project?->title ?? $thesisTitle,
+            'defenseDate' => $sidangAkhirReg?->schedule?->date_label ?? 'Belum dijadwalkan',
+            'finalGradeLabel' => $finalScoreLabel,
+            'boardMembers' => $boardMembers,
+        ];
+
+        $isApproved = $application?->status === 'approved';
+        $isSubmitted = $application !== null;
+        $hasTranscriptVerified = (bool) ($application?->transcript_verified ?? false);
+
+        $statusData = [
+            'steps' => [
+                ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => $isSubmitted ? 'Selesai' : 'Menunggu', 'completed' => $isSubmitted],
+                ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => $hasTranscriptVerified ? 'Selesai' : 'Menunggu', 'completed' => $hasTranscriptVerified],
+                ['number' => 3, 'label' => 'Rapat Pleno Yudisium', 'statusLabel' => $isApproved ? 'Selesai' : 'Menunggu', 'completed' => $isApproved],
+                ['number' => 4, 'label' => 'SK Yudisium', 'statusLabel' => $isApproved ? 'Selesai' : 'Menunggu', 'completed' => $isApproved],
+                ['number' => 5, 'label' => 'Ujian dan Wisuda', 'statusLabel' => $isApproved ? 'Selesai' : 'Menunggu', 'completed' => $isApproved],
+            ],
+            'graduationStatus' => $isApproved ? 'Lulus Sidang & Yudisium Sah' : ($isSubmitted ? 'Menunggu Validasi & Pengesahan Kaprodi' : 'Belum mendaftar Yudisium'),
+            'predicateLabel' => $application?->predicate ?? 'Menunggu Penetapan Kaprodi',
+            'yudisiumWave' => 'Periode Berjalan',
+            'gpa' => $application?->gpa !== null ? number_format((float) $application->gpa, 2) : '-',
+            'gpaNote' => 'Standar Cum Laude ≥ 3.76',
+            'totalCredits' => $application?->total_credits !== null ? (string) $application->total_credits : '-',
+            'creditsNote' => 'Syarat Kelulusan Prodi RPL',
+            'registrationNumber' => $application ? 'YUD-RPL-'.str_pad((string) $application->id, 4, '0', STR_PAD_LEFT) : '-',
+            'submittedAt' => ($application?->submitted_at ?? $application?->created_at)
+                ? ($application?->submitted_at ?? $application?->created_at)->format('d M Y, H:i').' WIB'
+                : '-',
+            'studyDuration' => '-',
+            'skNumber' => $application?->sk_number ?? 'Menunggu Penerbitan SK',
+            'ceremony' => $fallbackStatusData['ceremony'],
+            'documents' => array_map(function (array $doc) use ($isApproved, $application): array {
+                if ($doc['key'] === 'skl-sementara') {
+                    $doc['available'] = $isApproved;
+                    $doc['badgeLabel'] = $isApproved ? 'Tersedia' : 'Menunggu SK';
+                    $doc['badgeTone'] = $isApproved ? 'primary' : 'warning';
+                    $doc['buttonLabel'] = $isApproved ? 'Unduh SKL (.rtf)' : 'Belum Tersedia';
+                    $doc['meta'] = $isApproved
+                        ? 'Nomor: '.($application?->sk_number ?? '-').' · Diterbitkan '.($application?->yudisium_date?->format('d M Y') ?? '-')
+                        : 'Menunggu pengesahan SK Yudisium oleh Kaprodi.';
+                }
+
+                return $doc;
+            }, $fallbackStatusData['documents']),
+        ];
+
+        return [
+            'thesisSummary' => $thesisSummary,
+            'statusData' => $statusData,
+        ];
     }
 }

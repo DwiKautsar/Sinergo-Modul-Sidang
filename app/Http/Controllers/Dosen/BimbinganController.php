@@ -8,9 +8,11 @@ use App\Services\DosenWorkspaceState;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class BimbinganController extends Controller
 {
@@ -168,11 +170,20 @@ class BimbinganController extends Controller
             ->with('success', $message);
     }
 
-    public function downloadKelayakanRevision(Request $request, string $nim, DosenPortalRepository $repository): HttpResponse
+    public function downloadKelayakanRevision(Request $request, string $nim, DosenPortalRepository $repository): SymfonyResponse
     {
         $student = $this->findStudentOrFail($request, $nim, $repository);
         if (empty($student['kelayakanRevision'])) {
             abort(404);
+        }
+
+        $uploadedFile = $repository->resolveUploadedFilePath($request, 'kelayakan-revision-bimbingan', $nim, 'revisi');
+        if ($uploadedFile !== null) {
+            return Storage::disk('local')->download(
+                $uploadedFile['path'],
+                $uploadedFile['downloadName'],
+                ['X-Content-Type-Options' => 'nosniff']
+            );
         }
 
         $revision = $student['kelayakanRevision'];

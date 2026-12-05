@@ -11,6 +11,7 @@ use App\Models\ThesisProject;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class DosenPortalRepository
@@ -887,5 +888,93 @@ class DosenPortalRepository
         }
 
         return $fallback;
+    }
+
+    /**
+     * Resolusi berkas unggahan asli pada disk lokal dengan validasi kepemilikan pembimbing/penguji.
+     *
+     * @return array{path: string, downloadName: string}|null
+     */
+    public function resolveUploadedFilePath(
+        Request $request,
+        string $stage,
+        string $nim,
+        string $type
+    ): ?array {
+        $user = $request->user();
+        if (! $this->isPersistedDosen($user)) {
+            return null;
+        }
+
+        if ($stage === 'kelayakan-revision-bimbingan') {
+            $project = $this->findSupervisedProjectOrFail($user, $nim);
+            $registration = SidangRegistration::query()
+                ->where('thesis_project_id', $project->id)
+                ->where('stage', 'kelayakan')
+                ->first();
+
+            $revision = $registration
+                ? SidangRevision::query()
+                    ->where('sidang_registration_id', $registration->id)
+                    ->latest('uploaded_at')
+                    ->latest('id')
+                    ->first()
+                : null;
+
+            if ($revision !== null && $revision->file_path !== '' && Storage::disk('local')->exists($revision->file_path)) {
+                return [
+                    'path' => $revision->file_path,
+                    'downloadName' => $revision->file_name ?: ('Perbaikan_Kelayakan_'.$nim.'.pdf'),
+                ];
+            }
+
+            return null;
+        }
+
+        [$registration] = $this->findAssignedRegistrationOrFail($user, $stage, $nim);
+
+        if ($type === 'revisi') {
+            $revision = SidangRevision::query()
+                ->where('sidang_registration_id', $registration->id)
+                ->latest('uploaded_at')
+                ->latest('id')
+                ->first();
+
+            if ($revision !== null && $revision->file_path !== '' && Storage::disk('local')->exists($revision->file_path)) {
+                return [
+                    'path' => $revision->file_path,
+                    'downloadName' => $revision->file_name ?: ('Revisi_'.$stage.'_'.$nim.'.pdf'),
+                ];
+            }
+
+            return null;
+        }
+
+        $docs = is_array($registration->documents) ? $registration->documents : [];
+        $keyMap = [
+            'proposal' => ['proposalPath', 'proposalFileName'],
+            'turnitin' => ['turnitinPath', 'turnitinFileName'],
+            'draft' => ['draftPath', 'draftFileName'],
+            'skripsi' => ['draftPath', 'draftFileName'],
+            'kartu-bimbingan' => ['guidanceCardPath', 'guidanceCardFileName'],
+            'transkrip' => ['transcriptPath', 'transcriptFileName'],
+            'ptesol' => ['ptesolPath', 'ptesolFileName'],
+            'kompetensi' => ['competencyPath', 'competencyFileName'],
+        ];
+
+        if (! isset($keyMap[$type])) {
+            return null;
+        }
+
+        [$pathKey, $nameKey] = $keyMap[$type];
+        $path = isset($docs[$pathKey]) ? (string) $docs[$pathKey] : '';
+        if ($path !== '' && Storage::disk('local')->exists($path)) {
+            return [
+                'path' => $path,
+                'downloadName' => (string) ($docs[$nameKey] ?? basename($path)),
+            ];
+        }
+
+        return null;
     }
 }

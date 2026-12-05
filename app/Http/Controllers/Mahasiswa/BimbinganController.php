@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Services\MahasiswaPortalRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,10 +13,10 @@ class BimbinganController extends Controller
 {
     public const REQUIRED_SESSIONS_PER_SUPERVISOR = 8;
 
-    public function index(Request $request): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response
     {
         $student = DashboardController::resolveStudentSummary($request);
-        $semproCompleted = $request->session()->get('sempro_registration') !== null;
+        $semproCompleted = $repository->getStageRegistration($request, 'sempro') !== null;
         $guidanceSummary = self::buildGuidanceSummary($request);
 
         return Inertia::render('Mahasiswa/Bimbingan/Index', [
@@ -26,7 +26,7 @@ class BimbinganController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $validated = $request->validate([
             'supervisor_slot' => ['required', 'integer', 'in:1,2'],
@@ -40,20 +40,7 @@ class BimbinganController extends Controller
             'topic.min' => 'Topik bimbingan minimal 5 karakter.',
         ]);
 
-        $sessions = $request->session()->get('guidance_sessions', []);
-        $sessions[] = [
-            'id' => 'usr-'.Str::uuid()->toString(),
-            'supervisorSlot' => (int) $validated['supervisor_slot'],
-            'supervisorName' => (int) $validated['supervisor_slot'] === 1
-                ? 'Yulia Retnowati, M.Kom.'
-                : 'Siti Aminah, S.T., M.T.',
-            'sessionDate' => $validated['session_date'],
-            'topic' => $validated['topic'],
-            'notes' => $validated['notes'] ?: '-',
-            'status' => 'Disetujui',
-        ];
-
-        $request->session()->put('guidance_sessions', $sessions);
+        $repository->addGuidanceSession($request, $validated);
 
         return redirect()
             ->route('mahasiswa.bimbingan.index')
@@ -72,34 +59,7 @@ class BimbinganController extends Controller
      */
     public static function buildGuidanceSummary(Request $request): array
     {
-        $override = $request->session()->get('guidance_sessions_override');
-        $baseline = is_array($override) ? $override : self::baselineSessions();
-        $userSessions = $request->session()->get('guidance_sessions', []);
-
-        $allSessions = array_values(array_merge($baseline, is_array($userSessions) ? $userSessions : []));
-        $p1Count = collect($allSessions)->where('supervisorSlot', 1)->count();
-        $p2Count = collect($allSessions)->where('supervisorSlot', 2)->count();
-
-        return [
-            'p1Count' => $p1Count,
-            'p2Count' => $p2Count,
-            'requiredCount' => self::REQUIRED_SESSIONS_PER_SUPERVISOR,
-            'isRequirementMet' => $p1Count >= self::REQUIRED_SESSIONS_PER_SUPERVISOR
-                && $p2Count >= self::REQUIRED_SESSIONS_PER_SUPERVISOR,
-            'supervisors' => [
-                [
-                    'slot' => 1,
-                    'label' => 'Dosen Pembimbing 1 - Yulia Retnowati, M.Kom.',
-                    'name' => 'Yulia Retnowati, M.Kom.',
-                ],
-                [
-                    'slot' => 2,
-                    'label' => 'Dosen Pembimbing 2 - Siti Aminah, S.T., M.T.',
-                    'name' => 'Siti Aminah, S.T., M.T.',
-                ],
-            ],
-            'sessions' => $allSessions,
-        ];
+        return app(MahasiswaPortalRepository::class)->getGuidanceSummary($request, self::baselineSessions());
     }
 
     /**

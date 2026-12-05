@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Services\MahasiswaPortalRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -14,14 +15,14 @@ use Inertia\Response;
 
 class SidangKelayakanController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response
     {
         $student = DashboardController::resolveStudentSummary($request);
-        $semproRegistration = $request->session()->get('sempro_registration');
+        $semproRegistration = $repository->getStageRegistration($request, 'sempro');
         $semproCompleted = $semproRegistration !== null;
         $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
-        $registration = $request->session()->get('kelayakan_registration');
-        $revisionSubmission = $request->session()->get('kelayakan_revision');
+        $registration = $repository->getStageRegistration($request, 'kelayakan');
+        $revisionSubmission = $repository->getStageRevision($request, 'kelayakan');
 
         $requestedView = $request->query('tab');
         $initialView = ($requestedView === 'status' || ($requestedView !== 'form' && $registration !== null))
@@ -120,9 +121,9 @@ class SidangKelayakanController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
-        if ($request->session()->get('sempro_registration') === null) {
+        if ($repository->getStageRegistration($request, 'sempro') === null) {
             throw ValidationException::withMessages([
                 'sempro' => 'Pendaftaran Seminar Proposal harus diselesaikan sebelum mendaftar Sidang Kelayakan.',
             ]);
@@ -180,7 +181,7 @@ class SidangKelayakanController extends Controller
             Str::uuid()->toString().'.'.($guidanceCardFile->extension() ?: 'pdf')
         );
 
-        $request->session()->put('kelayakan_registration', [
+        $repository->saveStageRegistration($request, 'kelayakan', [
             'title' => $validated['title'],
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
             'draftFileName' => $draftFile->getClientOriginalName(),
@@ -195,14 +196,14 @@ class SidangKelayakanController extends Controller
             'transcriptFileName' => $transcriptFile->getClientOriginalName(),
             'transcriptFileSize' => $this->formatBytes((int) $transcriptFile->getSize()),
             'transcriptPath' => $transcriptPath,
-        ]);
+        ], $validated['title']);
 
         return redirect()
             ->route('mahasiswa.kelayakan.index', ['tab' => 'status'])
             ->with('success', 'Pendaftaran Sidang Kelayakan berhasil dikirim.');
     }
 
-    public function storeRevision(Request $request): RedirectResponse
+    public function storeRevision(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $request->validate([
             'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
@@ -218,7 +219,7 @@ class SidangKelayakanController extends Controller
             Str::uuid()->toString().'.'.($revisionFile->extension() ?: 'pdf')
         );
 
-        $request->session()->put('kelayakan_revision', [
+        $repository->saveStageRevision($request, 'kelayakan', [
             'fileName' => $revisionFile->getClientOriginalName(),
             'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
@@ -230,7 +231,7 @@ class SidangKelayakanController extends Controller
             ->with('success', 'Berkas perbaikan skripsi Sidang Kelayakan berhasil dikirim.');
     }
 
-    public function downloadDocument(Request $request, string $type): HttpResponse
+    public function downloadDocument(Request $request, string $type, MahasiswaPortalRepository $repository): HttpResponse
     {
         $contentMap = [
             'revisi-penguji-1' => [
@@ -261,7 +262,7 @@ class SidangKelayakanController extends Controller
 
         $doc = $contentMap[$type];
         $student = DashboardController::resolveStudentSummary($request);
-        $registration = $request->session()->get('kelayakan_registration');
+        $registration = $repository->getStageRegistration($request, 'kelayakan');
         $title = is_array($registration) && isset($registration['title'])
             ? $registration['title']
             : 'Rancangan Judul Skripsi Tugas Akhir';

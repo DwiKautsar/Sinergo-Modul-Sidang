@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Services\MahasiswaPortalRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -25,12 +26,12 @@ class SeminarProposalController extends Controller
         'Teknologi Tepat Guna & Multimedia',
     ];
 
-    public function index(Request $request): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response
     {
         $student = DashboardController::resolveStudentSummary($request);
         $resumeProgress = DashboardController::buildResumeProgress($request);
-        $registration = $request->session()->get('sempro_registration');
-        $revisionSubmission = $request->session()->get('sempro_revision');
+        $registration = $repository->getStageRegistration($request, 'sempro');
+        $revisionSubmission = $repository->getStageRevision($request, 'sempro');
 
         $requestedView = $request->query('tab');
         $initialView = ($requestedView === 'status' || ($requestedView !== 'form' && $registration !== null))
@@ -97,7 +98,7 @@ class SeminarProposalController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $resumeProgress = DashboardController::buildResumeProgress($request);
         if (! $resumeProgress['isRequirementMet']) {
@@ -143,7 +144,7 @@ class SeminarProposalController extends Controller
             Str::uuid()->toString().'.'.($siasFile->extension() ?: 'jpg')
         );
 
-        $request->session()->put('sempro_registration', [
+        $repository->saveStageRegistration($request, 'sempro', [
             'title' => $validated['title'],
             'researchField' => $validated['research_field'],
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
@@ -156,14 +157,14 @@ class SeminarProposalController extends Controller
             'siasFileName' => $siasFile->getClientOriginalName(),
             'siasFileSize' => $this->formatBytes((int) $siasFile->getSize()),
             'siasPath' => $siasPath,
-        ]);
+        ], $validated['title'], $validated['research_field']);
 
         return redirect()
             ->route('mahasiswa.sempro.index', ['tab' => 'status'])
             ->with('success', 'Pendaftaran Seminar Proposal berhasil dikirim.');
     }
 
-    public function storeRevision(Request $request): RedirectResponse
+    public function storeRevision(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $request->validate([
             'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
@@ -179,7 +180,7 @@ class SeminarProposalController extends Controller
             Str::uuid()->toString().'.'.($revisionFile->extension() ?: 'pdf')
         );
 
-        $request->session()->put('sempro_revision', [
+        $repository->saveStageRevision($request, 'sempro', [
             'fileName' => $revisionFile->getClientOriginalName(),
             'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
@@ -191,10 +192,10 @@ class SeminarProposalController extends Controller
             ->with('success', 'Berkas perbaikan proposal berhasil dikirim.');
     }
 
-    public function downloadDocument(Request $request, string $type): HttpResponse
+    public function downloadDocument(Request $request, string $type, MahasiswaPortalRepository $repository): HttpResponse
     {
         $student = DashboardController::resolveStudentSummary($request);
-        $registration = $request->session()->get('sempro_registration');
+        $registration = $repository->getStageRegistration($request, 'sempro');
         $title = $registration['title'] ?? 'Rancangan Judul Proposal Tugas Akhir';
 
         $contentMap = [

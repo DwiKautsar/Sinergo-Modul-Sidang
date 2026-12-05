@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Services\MahasiswaPortalRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class AttendanceResumeController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $validated = $request->validate([
             'defense_session_id' => ['required', 'integer'],
@@ -25,7 +26,7 @@ class AttendanceResumeController extends Controller
         ]);
 
         $sessionId = (int) $validated['defense_session_id'];
-        $session = DashboardController::findSessionById($sessionId);
+        $session = DashboardController::findSessionById($sessionId, $request);
 
         if ($session === null) {
             throw ValidationException::withMessages([
@@ -50,13 +51,7 @@ class AttendanceResumeController extends Controller
             ? number_format($sizeBytes / 1048576, 2).' MB'
             : number_format(max(1, (int) round($sizeBytes / 1024))).' KB';
 
-        $items = $request->session()->get('attendance_resumes', []);
-        $filtered = array_values(array_filter(
-            $items,
-            fn (array $item) => (int) ($item['defenseSessionId'] ?? 0) !== $sessionId
-        ));
-
-        $filtered[] = [
+        $repository->saveAttendanceResume($request, [
             'id' => (string) Str::uuid(),
             'defenseSessionId' => $sessionId,
             'defenseLabel' => $session['studentName'].' - '.$session['thesisTitle'],
@@ -67,9 +62,7 @@ class AttendanceResumeController extends Controller
             'uploadedAt' => now()->format('d M Y, H:i').' WIB',
             'status' => 'approved',
             'reviewerNote' => null,
-        ];
-
-        $request->session()->put('attendance_resumes', $filtered);
+        ]);
 
         return back()->with(
             'success',

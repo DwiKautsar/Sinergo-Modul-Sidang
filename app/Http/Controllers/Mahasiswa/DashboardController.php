@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Services\MahasiswaPortalRepository;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,23 +12,21 @@ class DashboardController extends Controller
 {
     public const REQUIRED_APPROVED_RESUMES = 2;
 
-    public function beranda(Request $request): Response
+    public function beranda(Request $request, MahasiswaPortalRepository $repository): Response
     {
         $resumeProgress = self::buildResumeProgress($request);
         $isRequirementMet = $resumeProgress['isRequirementMet'];
-        $semproRegistration = $request->session()->get('sempro_registration');
-        $kelayakanRegistration = $request->session()->get('kelayakan_registration');
-        $sidangAkhirRegistration = $request->session()->get('sidang_akhir_registration');
-        $yudisiumRegistration = $request->session()->get('yudisium_registration');
+        $semproRegistration = $repository->getStageRegistration($request, 'sempro');
+        $kelayakanRegistration = $repository->getStageRegistration($request, 'kelayakan');
+        $sidangAkhirRegistration = $repository->getStageRegistration($request, 'sidang-akhir');
+        $yudisiumRegistration = $repository->getYudisiumRegistration($request);
+        $scheduleGroups = $repository->getPublishedScheduleGroups($request, $resumeProgress['items'], self::baseSchedules());
+        $featuredGroup = $scheduleGroups[0] ?? null;
 
         return Inertia::render('Mahasiswa/Beranda', [
             'student' => self::resolveStudentSummary($request),
-            'featuredScheduleDate' => 'Senin, 12 Mei 2025',
-            'featuredSchedules' => array_slice(
-                $this->sampleSchedulesWithStatus($resumeProgress['items'])[0]['sessions'],
-                0,
-                2
-            ),
+            'featuredScheduleDate' => $featuredGroup['dateLabel'] ?? 'Jadwal Sidang Belum Tersedia',
+            'featuredSchedules' => $featuredGroup ? array_slice($featuredGroup['sessions'], 0, 2) : [],
             'stages' => [
                 [
                     'orderLabel' => 'Tahap 01',
@@ -87,13 +86,17 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function jadwalSidang(Request $request): Response
+    public function jadwalSidang(Request $request, MahasiswaPortalRepository $repository): Response
     {
         $resumeProgress = self::buildResumeProgress($request);
 
         return Inertia::render('Mahasiswa/JadwalSidang', [
             'student' => self::resolveStudentSummary($request),
-            'scheduleGroups' => $this->sampleSchedulesWithStatus($resumeProgress['items']),
+            'scheduleGroups' => $repository->getPublishedScheduleGroups(
+                $request,
+                $resumeProgress['items'],
+                self::baseSchedules()
+            ),
             'resumeProgress' => $resumeProgress,
             'audienceRules' => [
                 'Ponsel dan alat komunikasi diatur dalam mode senyap.',
@@ -107,11 +110,22 @@ class DashboardController extends Controller
      */
     public static function resolveStageAccess(Request $request): array
     {
+        if ($request->user()?->role !== 'mahasiswa') {
+            return [
+                'sempro' => false,
+                'bimbingan' => false,
+                'kelayakan' => false,
+                'sidang-akhir' => false,
+                'yudisium' => false,
+            ];
+        }
+
+        $repository = app(MahasiswaPortalRepository::class);
         $resumeProgress = self::buildResumeProgress($request);
-        $hasSempro = $request->session()->get('sempro_registration') !== null;
-        $hasKelayakan = $request->session()->get('kelayakan_registration') !== null;
-        $hasSidangAkhir = $request->session()->get('sidang_akhir_registration') !== null;
-        $hasYudisium = $request->session()->get('yudisium_registration') !== null;
+        $hasSempro = $repository->getStageRegistration($request, 'sempro') !== null;
+        $hasKelayakan = $repository->getStageRegistration($request, 'kelayakan') !== null;
+        $hasSidangAkhir = $repository->getStageRegistration($request, 'sidang-akhir') !== null;
+        $hasYudisium = $repository->getYudisiumRegistration($request) !== null;
 
         return [
             'sempro' => $resumeProgress['isRequirementMet'] || $hasSempro,
@@ -125,8 +139,16 @@ class DashboardController extends Controller
     /**
      * @return array<string, mixed>|null
      */
-    public static function findSessionById(int $sessionId): ?array
+    public static function findSessionById(int $sessionId, ?Request $request = null): ?array
     {
+        if ($request !== null) {
+            return app(MahasiswaPortalRepository::class)->findScheduleSessionById(
+                $request,
+                $sessionId,
+                self::baseSchedules()
+            );
+        }
+
         foreach (self::baseSchedules() as $group) {
             foreach ($group['sessions'] as $session) {
                 if ($session['id'] === $sessionId) {
@@ -186,27 +208,7 @@ class DashboardController extends Controller
      */
     private static function resolveResumeItems(Request $request): array
     {
-        $baseline = [
-            [
-                'id' => 'sample-approved-1',
-                'defenseSessionId' => 2,
-                'defenseLabel' => 'Khalisya Gladi - Implementasi Algoritma Machine Learning untuk Deteksi Dini Kualitas Air Sungai',
-                'fileName' => 'resume-sidang-khalisya.pdf',
-                'fileSizeLabel' => '412 KB',
-                'uploadedAt' => '12 Mei 2025, 14:10 WIB',
-                'status' => 'approved',
-                'reviewerNote' => null,
-            ],
-        ];
-
-        $uploaded = $request->session()->get('attendance_resumes', []);
-
-        $merged = collect($baseline)->keyBy('defenseSessionId');
-        foreach ($uploaded as $item) {
-            $merged->put($item['defenseSessionId'], $item);
-        }
-
-        return $merged->values()->all();
+        return app(MahasiswaPortalRepository::class)->getAttendanceResumeItems($request);
     }
 
     /**

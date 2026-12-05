@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Services\MahasiswaPortalRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -14,13 +15,13 @@ use Inertia\Response;
 
 class YudisiumController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response
     {
         $student = DashboardController::resolveStudentSummary($request);
-        $sidangAkhirRegistration = $request->session()->get('sidang_akhir_registration');
-        $kelayakanRegistration = $request->session()->get('kelayakan_registration');
-        $semproRegistration = $request->session()->get('sempro_registration');
-        $registration = $request->session()->get('yudisium_registration');
+        $sidangAkhirRegistration = $repository->getStageRegistration($request, 'sidang-akhir');
+        $kelayakanRegistration = $repository->getStageRegistration($request, 'kelayakan');
+        $semproRegistration = $repository->getStageRegistration($request, 'sempro');
+        $registration = $repository->getYudisiumRegistration($request);
 
         $sidangAkhirCompleted = $sidangAkhirRegistration !== null;
         $requestedView = $request->query('tab');
@@ -129,9 +130,9 @@ class YudisiumController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
-        if ($request->session()->get('sidang_akhir_registration') === null) {
+        if ($repository->getStageRegistration($request, 'sidang-akhir') === null) {
             throw ValidationException::withMessages([
                 'sidang_akhir' => 'Sidang Akhir harus diselesaikan sebelum mendaftar Yudisium.',
             ]);
@@ -202,7 +203,7 @@ class YudisiumController extends Controller
             Str::uuid()->toString().'.'.($financeClearanceFile->extension() ?: 'pdf')
         );
 
-        $request->session()->put('yudisium_registration', [
+        $repository->saveYudisiumRegistration($request, [
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
             'gitRepoUrl' => $validated['git_repo_url'],
             'finalThesisFileName' => $finalThesisFile->getClientOriginalName(),
@@ -230,10 +231,10 @@ class YudisiumController extends Controller
             ->with('success', 'Pendaftaran Yudisium berhasil dikirim.');
     }
 
-    public function downloadDocument(Request $request, string $type): HttpResponse
+    public function downloadDocument(Request $request, string $type, MahasiswaPortalRepository $repository): HttpResponse
     {
         $student = DashboardController::resolveStudentSummary($request);
-        $sidangAkhirRegistration = $request->session()->get('sidang_akhir_registration');
+        $sidangAkhirRegistration = $repository->getStageRegistration($request, 'sidang-akhir');
         $title = is_array($sidangAkhirRegistration) && isset($sidangAkhirRegistration['title'])
             ? $sidangAkhirRegistration['title']
             : 'Rancangan Judul Skripsi Tugas Akhir';

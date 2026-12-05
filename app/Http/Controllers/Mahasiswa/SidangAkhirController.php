@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Services\MahasiswaPortalRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -14,14 +15,14 @@ use Inertia\Response;
 
 class SidangAkhirController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, MahasiswaPortalRepository $repository): Response
     {
         $student = DashboardController::resolveStudentSummary($request);
-        $kelayakanRegistration = $request->session()->get('kelayakan_registration');
-        $semproRegistration = $request->session()->get('sempro_registration');
-        $registration = $request->session()->get('sidang_akhir_registration');
-        $revisionSubmission = $request->session()->get('sidang_akhir_revision');
-        $revisionSubmitted = (bool) $request->session()->get('sidang_akhir_revision_submitted', false);
+        $kelayakanRegistration = $repository->getStageRegistration($request, 'kelayakan');
+        $semproRegistration = $repository->getStageRegistration($request, 'sempro');
+        $registration = $repository->getStageRegistration($request, 'sidang-akhir');
+        $revisionSubmission = $repository->getStageRevision($request, 'sidang-akhir');
+        $revisionSubmitted = $repository->isSidangAkhirRevisionSubmitted($request);
         $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
 
         $supervisors = array_map(
@@ -133,9 +134,9 @@ class SidangAkhirController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
-        if ($request->session()->get('kelayakan_registration') === null) {
+        if ($repository->getStageRegistration($request, 'kelayakan') === null) {
             throw ValidationException::withMessages([
                 'kelayakan' => 'Sidang Kelayakan harus diselesaikan sebelum mendaftar Sidang Akhir.',
             ]);
@@ -186,7 +187,7 @@ class SidangAkhirController extends Controller
             Str::uuid()->toString().'.'.($competencyFile->extension() ?: 'pdf')
         );
 
-        $request->session()->put('sidang_akhir_registration', [
+        $repository->saveStageRegistration($request, 'sidang-akhir', [
             'title' => $validated['title'],
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
             'draftFileName' => $draftFile->getClientOriginalName(),
@@ -201,14 +202,14 @@ class SidangAkhirController extends Controller
             'competencyFileName' => $competencyFile->getClientOriginalName(),
             'competencyFileSize' => $this->formatBytes((int) $competencyFile->getSize()),
             'competencyPath' => $competencyPath,
-        ]);
+        ], $validated['title']);
 
         return redirect()
             ->route('mahasiswa.sidang-akhir.index', ['tab' => 'status'])
             ->with('success', 'Pendaftaran Sidang Akhir berhasil dikirim.');
     }
 
-    public function storeRevision(Request $request): RedirectResponse
+    public function storeRevision(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $request->validate([
             'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
@@ -224,7 +225,7 @@ class SidangAkhirController extends Controller
             Str::uuid()->toString().'.'.($revisionFile->extension() ?: 'pdf')
         );
 
-        $request->session()->put('sidang_akhir_revision', [
+        $repository->saveStageRevision($request, 'sidang-akhir', [
             'fileName' => $revisionFile->getClientOriginalName(),
             'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
@@ -236,16 +237,16 @@ class SidangAkhirController extends Controller
             ->with('success', 'Berkas perbaikan skripsi Sidang Akhir berhasil dikirim.');
     }
 
-    public function submitRevisionConfirmation(Request $request): RedirectResponse
+    public function submitRevisionConfirmation(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
-        $request->session()->put('sidang_akhir_revision_submitted', true);
+        $repository->markSidangAkhirRevisionSubmitted($request);
 
         return redirect()
             ->route('mahasiswa.sidang-akhir.index', ['tab' => 'status'])
             ->with('success', 'Pengajuan konfirmasi perbaikan berhasil dikirim ke pembimbing dan penguji.');
     }
 
-    public function downloadDocument(Request $request, string $type): HttpResponse
+    public function downloadDocument(Request $request, string $type, MahasiswaPortalRepository $repository): HttpResponse
     {
         $contentMap = [
             'revisi-penguji-1' => [
@@ -276,7 +277,7 @@ class SidangAkhirController extends Controller
 
         $doc = $contentMap[$type];
         $student = DashboardController::resolveStudentSummary($request);
-        $registration = $request->session()->get('sidang_akhir_registration');
+        $registration = $repository->getStageRegistration($request, 'sidang-akhir');
         $title = is_array($registration) && isset($registration['title'])
             ? $registration['title']
             : 'Rancangan Judul Skripsi Tugas Akhir';

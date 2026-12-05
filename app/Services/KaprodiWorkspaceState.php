@@ -132,12 +132,13 @@ class KaprodiWorkspaceState
      * Hitung pemerataan jumlah pengujian (COUNT) dan pembimbingan secara live.
      *
      * @param  array<int, array<string, mixed>>  $plottingItems
+     * @param  array<int, array{name: string, nip: string, expertise: string}>|null  $catalog
      * @return array<int, array{name: string, nip: string, expertise: string, examinerCount: int, supervisorCount: int}>
      */
-    public static function calculateLecturerLoads(array $plottingItems): array
+    public static function calculateLecturerLoads(array $plottingItems, ?array $catalog = null): array
     {
         $loads = [];
-        foreach (self::lecturersCatalog() as $lecturer) {
+        foreach (($catalog ?? self::lecturersCatalog()) as $lecturer) {
             $loads[$lecturer['name']] = [
                 'name' => $lecturer['name'],
                 'nip' => $lecturer['nip'],

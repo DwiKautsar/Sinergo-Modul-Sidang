@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Kaprodi;
 
 use App\Http\Controllers\Controller;
+use App\Services\KaprodiPortalRepository;
 use App\Services\KaprodiWorkspaceState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Inertia\Response;
 
 class PlottingController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, KaprodiPortalRepository $repository): Response
     {
         $kaprodi = KaprodiWorkspaceState::resolveKaprodiSummary();
         $stage = (string) $request->query('stage', 'all');
@@ -22,8 +23,11 @@ class PlottingController extends Controller
         }
         $search = trim((string) $request->query('q', ''));
 
-        $allItems = KaprodiWorkspaceState::getPlottingItems($request);
-        $lecturerLoads = KaprodiWorkspaceState::calculateLecturerLoads($allItems);
+        $allItems = $repository->getPlottingItems($request);
+        $lecturerLoads = KaprodiWorkspaceState::calculateLecturerLoads(
+            $allItems,
+            $repository->lecturersCatalog($request)
+        );
 
         $filtered = $allItems;
         if ($stage !== 'all') {
@@ -52,7 +56,7 @@ class PlottingController extends Controller
         ]);
     }
 
-    public function verify(Request $request, string $stage, string $nim): RedirectResponse
+    public function verify(Request $request, string $stage, string $nim, KaprodiPortalRepository $repository): RedirectResponse
     {
         $validated = $request->validate([
             'decision' => ['required', 'in:approved,rejected'],
@@ -61,26 +65,13 @@ class PlottingController extends Controller
             'note.required' => 'Catatan verifikasi berkas wajib diisi.',
         ]);
 
-        $items = KaprodiWorkspaceState::getPlottingItems($request);
-        $found = false;
-
-        foreach ($items as &$item) {
-            if ($item['stage'] === $stage && $item['nim'] === $nim) {
-                $item['status'] = $validated['decision'] === 'approved'
-                    ? 'ready_plotting'
-                    : 'revision_needed';
-                $item['verificationNote'] = $validated['note'];
-                $found = true;
-                break;
-            }
-        }
-        unset($item);
-
-        if (! $found) {
-            abort(404);
-        }
-
-        KaprodiWorkspaceState::savePlottingItems($request, $items);
+        $repository->verifyRegistration(
+            $request,
+            $stage,
+            $nim,
+            (string) $validated['decision'],
+            (string) $validated['note']
+        );
 
         $message = $validated['decision'] === 'approved'
             ? 'Berkas pendaftaran terverifikasi dan siap untuk plotting dewan penguji.'
@@ -91,11 +82,11 @@ class PlottingController extends Controller
             ->with('success', $message);
     }
 
-    public function assignBoard(Request $request, string $stage, string $nim): RedirectResponse
+    public function assignBoard(Request $request, string $stage, string $nim, KaprodiPortalRepository $repository): RedirectResponse
     {
         $lecturerNames = array_map(
             fn (array $lecturer): string => $lecturer['name'],
-            KaprodiWorkspaceState::lecturersCatalog()
+            $repository->lecturersCatalog($request)
         );
 
         $rules = [
@@ -115,20 +106,19 @@ class PlottingController extends Controller
             'examiner_3.required' => 'Dewan Penguji III wajib dipilih.',
         ]);
 
-        $items = KaprodiWorkspaceState::getPlottingItems($request);
-        $targetIndex = null;
-        foreach ($items as $idx => $item) {
+        $items = $repository->getPlottingItems($request);
+        $target = null;
+        foreach ($items as $item) {
             if ($item['stage'] === $stage && $item['nim'] === $nim) {
-                $targetIndex = $idx;
+                $target = $item;
                 break;
             }
         }
 
-        if ($targetIndex === null) {
+        if ($target === null) {
             abort(404);
         }
 
-        $target = $items[$targetIndex];
         $supervisors = $target['supervisors'];
 
         if (! empty($validated['supervisor_1']) && ! empty($validated['supervisor_2'])) {
@@ -158,22 +148,18 @@ class PlottingController extends Controller
             ]);
         }
 
-        $items[$targetIndex]['supervisors'] = $supervisors;
-        $items[$targetIndex]['examiners'] = $examiners;
-        $items[$targetIndex]['status'] = $items[$targetIndex]['scheduleId'] !== null ? 'scheduled' : 'plotted';
-
-        KaprodiWorkspaceState::savePlottingItems($request, $items);
+        $studentName = $repository->assignBoard($request, $stage, $nim, $supervisors, $examiners);
 
         return redirect()
             ->route('kaprodi.plotting.index', ['stage' => $stage])
-            ->with('success', "Dewan Penguji untuk {$target['studentName']} berhasil ditetapkan.");
+            ->with('success', "Dewan Penguji untuk {$studentName} berhasil ditetapkan.");
     }
 
-    public function assignSupervisors(Request $request, string $nim): RedirectResponse
+    public function assignSupervisors(Request $request, string $nim, KaprodiPortalRepository $repository): RedirectResponse
     {
         $lecturerNames = array_map(
             fn (array $lecturer): string => $lecturer['name'],
-            KaprodiWorkspaceState::lecturersCatalog()
+            $repository->lecturersCatalog($request)
         );
 
         $validated = $request->validate([
@@ -192,36 +178,16 @@ class PlottingController extends Controller
             ]);
         }
 
-        $items = KaprodiWorkspaceState::getPlottingItems($request);
-        $targetIndex = null;
-        foreach ($items as $idx => $item) {
-            if ($item['stage'] === 'sempro' && $item['nim'] === $nim) {
-                $targetIndex = $idx;
-                break;
-            }
-        }
-
-        if ($targetIndex === null) {
-            abort(404);
-        }
-
-        $supervisors = [$validated['supervisor_1'], $validated['supervisor_2']];
-        $existingExaminers = $items[$targetIndex]['examiners'] ?? [];
-        $conflicts = array_values(array_intersect($supervisors, $existingExaminers));
-        if (count($conflicts) > 0) {
-            $conflictNames = implode(', ', $conflicts);
-            throw ValidationException::withMessages([
-                'supervisors' => "Dosen ({$conflictNames}) sudah terplot sebagai Dewan Penguji mahasiswa ini; pilih pembimbing lain atau ubah penguji terlebih dahulu.",
-            ]);
-        }
-
-        $items[$targetIndex]['supervisors'] = $supervisors;
-        $items[$targetIndex]['supervisorSkNumber'] = $validated['sk_number'];
-
-        KaprodiWorkspaceState::savePlottingItems($request, $items);
+        $studentName = $repository->assignSupervisors(
+            $request,
+            $nim,
+            (string) $validated['supervisor_1'],
+            (string) $validated['supervisor_2'],
+            (string) $validated['sk_number']
+        );
 
         return redirect()
             ->route('kaprodi.plotting.index', ['stage' => 'sempro'])
-            ->with('success', "Pembimbing I & II beserta {$validated['sk_number']} untuk {$items[$targetIndex]['studentName']} berhasil diterbitkan.");
+            ->with('success', "Pembimbing I & II beserta {$validated['sk_number']} untuk {$studentName} berhasil diterbitkan.");
     }
 }

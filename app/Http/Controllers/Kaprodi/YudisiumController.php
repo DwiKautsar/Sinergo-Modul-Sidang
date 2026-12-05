@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kaprodi;
 
 use App\Http\Controllers\Controller;
 use App\Services\DosenWorkspaceState;
+use App\Services\KaprodiPortalRepository;
 use App\Services\KaprodiWorkspaceState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,11 +21,11 @@ class YudisiumController extends Controller
         'Memuaskan',
     ];
 
-    public function index(Request $request): Response
+    public function index(Request $request, KaprodiPortalRepository $repository): Response
     {
         $kaprodi = KaprodiWorkspaceState::resolveKaprodiSummary();
         $search = trim((string) $request->query('q', ''));
-        $items = KaprodiWorkspaceState::getYudisiumItems($request);
+        $items = $repository->getYudisiumItems($request);
 
         if ($search !== '') {
             $needle = mb_strtolower($search);
@@ -44,7 +45,7 @@ class YudisiumController extends Controller
         ]);
     }
 
-    public function approve(Request $request, string $nim): RedirectResponse
+    public function approve(Request $request, string $nim, KaprodiPortalRepository $repository): RedirectResponse
     {
         $validated = $request->validate([
             'transcript_verified' => ['accepted'],
@@ -58,45 +59,17 @@ class YudisiumController extends Controller
             'sk_number.required' => 'Nomor SK Yudisium wajib diisi.',
         ]);
 
-        $items = KaprodiWorkspaceState::getYudisiumItems($request);
-        $targetStudentName = null;
-
-        foreach ($items as &$item) {
-            if ($item['nim'] !== $nim) {
-                continue;
-            }
-
-            if ($item['hasGradeE']) {
-                return back()->withErrors([
-                    'transcript_verified' => 'Mahasiswa masih memiliki nilai E pada transkrip sehingga belum dapat disahkan untuk Yudisium.',
-                ]);
-            }
-
-            $item['transcriptVerified'] = true;
-            $item['status'] = 'approved';
-            $item['predicate'] = $validated['predicate'];
-            $item['yudisiumDate'] = $validated['yudisium_date'];
-            $item['skNumber'] = $validated['sk_number'];
-            $targetStudentName = $item['studentName'];
-            break;
-        }
-        unset($item);
-
-        if ($targetStudentName === null) {
-            abort(404);
-        }
-
-        KaprodiWorkspaceState::saveYudisiumItems($request, $items);
+        $targetStudentName = $repository->approveYudisium($request, $nim, $validated);
 
         return redirect()
             ->route('kaprodi.yudisium.index')
             ->with('success', "Yudisium dan SKL untuk {$targetStudentName} berhasil disahkan ({$validated['sk_number']}).");
     }
 
-    public function downloadSk(Request $request, string $nim): HttpResponse
+    public function downloadSk(Request $request, string $nim, KaprodiPortalRepository $repository): HttpResponse
     {
         $target = null;
-        foreach (KaprodiWorkspaceState::getYudisiumItems($request) as $item) {
+        foreach ($repository->getYudisiumItems($request) as $item) {
             if ($item['nim'] === $nim) {
                 $target = $item;
                 break;

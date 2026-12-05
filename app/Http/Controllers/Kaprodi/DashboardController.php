@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Kaprodi;
 
 use App\Http\Controllers\Controller;
+use App\Services\KaprodiPortalRepository;
 use App\Services\KaprodiWorkspaceState;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,13 +11,16 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function beranda(Request $request): Response
+    public function beranda(Request $request, KaprodiPortalRepository $repository): Response
     {
         $kaprodi = KaprodiWorkspaceState::resolveKaprodiSummary();
-        $plottingItems = KaprodiWorkspaceState::getPlottingItems($request);
-        $schedules = KaprodiWorkspaceState::getSchedules($request);
-        $yudisiumItems = KaprodiWorkspaceState::getYudisiumItems($request);
-        $lecturerLoads = KaprodiWorkspaceState::calculateLecturerLoads($plottingItems);
+        $plottingItems = $repository->getPlottingItems($request);
+        $schedules = $repository->getSchedules($request);
+        $yudisiumItems = $repository->getYudisiumItems($request);
+        $lecturerLoads = KaprodiWorkspaceState::calculateLecturerLoads(
+            $plottingItems,
+            $repository->lecturersCatalog($request)
+        );
 
         $pendingVerificationCount = count(array_filter(
             $plottingItems,

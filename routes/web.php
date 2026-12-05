@@ -5,6 +5,7 @@ use App\Http\Controllers\Dosen\DashboardController as DosenDashboardController;
 use App\Http\Controllers\Dosen\SeminarProposalController as DosenSeminarProposalController;
 use App\Http\Controllers\Dosen\SidangAkhirController as DosenSidangAkhirController;
 use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakanController;
+use App\Http\Controllers\Kaprodi\DashboardController as KaprodiDashboardController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
@@ -151,4 +152,11 @@ Route::prefix('dosen')->name('dosen.')->group(function (): void {
 
     Route::get('/pengujian/sidang-akhir/{nim}/dokumen/{type}', [DosenSidangAkhirController::class, 'downloadDocument'])
         ->name('pengujian.akhir.download');
+});
+
+Route::redirect('/kaprodi', '/kaprodi/beranda');
+
+Route::prefix('kaprodi')->name('kaprodi.')->group(function (): void {
+    Route::get('/beranda', [KaprodiDashboardController::class, 'beranda'])
+        ->name('beranda');
 });

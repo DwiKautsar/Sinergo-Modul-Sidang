@@ -209,6 +209,15 @@ export default function DosenLayout({
                 </Link>
 
                 <Link
+                    href="/kaprodi/beranda"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[40px] items-center gap-2.5 rounded-[12px] border border-[#dfe7f7] bg-[#f8faff] px-3.5 py-2 text-[11px] font-semibold text-brand-navy transition hover:bg-brand-card"
+                >
+                    <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
+                    <span>Beralih ke Portal Kaprodi</span>
+                </Link>
+
+                <Link
                     href="/dosen/beranda"
                     className="flex min-h-[44px] items-center gap-3 rounded-[12px] px-3.5 py-2 text-[12px] font-semibold text-[#939caf] transition hover:bg-slate-100 hover:text-slate-700"
                 >

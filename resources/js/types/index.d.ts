@@ -642,3 +642,113 @@ export interface DosenSidangAkhirAssignment {
     submittedAt: string | null;
     revision: DosenRevisionSubmission | null;
 }
+
+export interface KaprodiSummary {
+    name: string;
+    firstName: string;
+    nip: string;
+    initials: string;
+    roleLabel: string;
+    studyProgram: string;
+}
+
+export type KaprodiStageKey = 'sempro' | 'kelayakan' | 'sidang-akhir';
+
+export type KaprodiPlottingStatus =
+    | 'pending_verification'
+    | 'revision_needed'
+    | 'ready_plotting'
+    | 'plotted'
+    | 'scheduled';
+
+export interface KaprodiLecturerLoad {
+    name: string;
+    nip: string;
+    expertise: string;
+    examinerCount: number;
+    supervisorCount: number;
+}
+
+export interface KaprodiPlottingItem {
+    id: string;
+    stage: KaprodiStageKey;
+    stageLabel: string;
+    nim: string;
+    studentName: string;
+    angkatan: number;
+    thesisTitle: string;
+    thesisTrack: 'Jalur Skripsi' | 'Jalur Artikel' | 'Jalur TTG';
+    submittedAt: string;
+    status: KaprodiPlottingStatus;
+    verificationNote: string;
+    documents: Array<{ label: string; info: string }>;
+    supervisors: string[];
+    examiners: string[];
+    scheduleId: string | null;
+}
+
+export interface KaprodiScheduleItem {
+    id: string;
+    itemId: string;
+    stage: KaprodiStageKey;
+    stageLabel: string;
+    durationLabel: string;
+    nim: string;
+    studentName: string;
+    thesisTitle: string;
+    dateLabel: string;
+    timeSlot: string;
+    roomName: string;
+    supervisors: string[];
+    examiners: string[];
+    isPublished: boolean;
+}
+
+export type KaprodiYudisiumStatus = 'pending_check' | 'ready_approval' | 'approved';
+
+export interface KaprodiYudisiumItem {
+    nim: string;
+    studentName: string;
+    angkatan: number;
+    thesisTitle: string;
+    gpa: string;
+    totalCredits: number;
+    hasGradeE: boolean;
+    transcriptVerified: boolean;
+    gitRepoUrl: string;
+    submittedAt: string;
+    status: KaprodiYudisiumStatus;
+    predicate: string | null;
+    yudisiumDate: string | null;
+    skNumber: string | null;
+    documents: Array<{ label: string; status: string }>;
+}
+
+export interface KaprodiDashboardStageLink {
+    key: KaprodiStageKey;
+    label: string;
+    href: string;
+    total: number;
+    pendingVerificationCount: number;
+    readyPlottingCount: number;
+}
+
+export interface KaprodiDashboardCharts {
+    plotting: {
+        totalSubmissions: number;
+        segments: DosenDonutSegment[];
+        stages: KaprodiDashboardStageLink[];
+    };
+    lecturerLoads: KaprodiLecturerLoad[];
+    maxLoadCount: number;
+}
+
+export interface KaprodiPendingApproval {
+    id: string;
+    category: string;
+    studentName: string;
+    nim: string;
+    summary: string;
+    actionLabel: string;
+    href: string;
+}

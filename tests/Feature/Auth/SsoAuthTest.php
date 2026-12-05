@@ -80,6 +80,24 @@ class SsoAuthTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Auth/SsoError')
             ->has('message')
+            ->has('logoutUrl')
+        );
+        $this->assertGuest();
+    }
+
+    public function test_sso_callback_displays_sanitized_error_description_and_logout_url(): void
+    {
+        $response = $this->withSession([
+            'sso_state' => 'valid-state',
+            'sso_nonce' => 'valid-nonce',
+            'sso_code_verifier' => 'valid-verifier',
+        ])->get('/auth/callback?state=valid-state&error=access_denied&error_description=' . urlencode('<b>Role Admin</b> tidak diizinkan mengakses modul ini.'));
+
+        $response->assertStatus(401);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/SsoError')
+            ->where('message', 'Otorisasi SSO ditolak: Role Admin tidak diizinkan mengakses modul ini.')
+            ->where('logoutUrl', fn (string $url) => str_starts_with($url, 'https://verval-two.vercel.app/api/sso/logout?'))
         );
         $this->assertGuest();
     }

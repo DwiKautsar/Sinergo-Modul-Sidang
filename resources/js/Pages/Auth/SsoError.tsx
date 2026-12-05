@@ -1,11 +1,12 @@
 import { Head } from '@inertiajs/react';
-import { AlertCircle, ArrowRight, KeyRound, ShieldAlert } from 'lucide-react';
+import { AlertCircle, ArrowRight, KeyRound, LogOut, ShieldAlert } from 'lucide-react';
 
 interface SsoErrorPageProps {
     message: string;
+    logoutUrl: string;
 }
 
-export default function SsoError({ message }: SsoErrorPageProps) {
+export default function SsoError({ message, logoutUrl }: SsoErrorPageProps) {
     return (
         <>
             <Head title="Gagal Autentikasi SSO — SINERGO" />
@@ -35,7 +36,7 @@ export default function SsoError({ message }: SsoErrorPageProps) {
                             <span>{message}</span>
                         </div>
 
-                        <div className="mt-6">
+                        <div className="mt-6 flex flex-col gap-3">
                             <a
                                 href="/sso/login"
                                 className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#14213d] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1e3159] focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2"
@@ -43,6 +44,14 @@ export default function SsoError({ message }: SsoErrorPageProps) {
                                 <KeyRound className="h-4 w-4 shrink-0" />
                                 <span>Coba Masuk Lagi via SSO</span>
                                 <ArrowRight className="h-4 w-4 shrink-0" />
+                            </a>
+
+                            <a
+                                href={logoutUrl}
+                                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[14px] border border-[#d6e0f3] bg-[#f8faff] px-5 py-2.5 text-sm font-semibold text-[#14213d] transition hover:bg-[#eef3fc] focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2"
+                            >
+                                <LogOut className="h-4 w-4 shrink-0" />
+                                <span>Keluar &amp; Ganti Akun SSO</span>
                             </a>
                         </div>
                     </section>

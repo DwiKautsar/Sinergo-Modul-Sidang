@@ -7,6 +7,7 @@ use App\Services\SsoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -64,10 +65,13 @@ class SsoAuthController extends Controller
         }
 
         if ($request->filled('error')) {
-            return $this->renderSsoError(
-                $request,
-                'Proses otorisasi SSO dibatalkan atau ditolak oleh server identitas.'
-            );
+            $description = trim(strip_tags((string) $request->query('error_description', '')));
+            $safeDescription = $description !== '' ? Str::limit($description, 200) : '';
+            $message = $safeDescription !== ''
+                ? 'Otorisasi SSO ditolak: '.$safeDescription
+                : 'Proses otorisasi SSO dibatalkan atau ditolak oleh server identitas.';
+
+            return $this->renderSsoError($request, $message);
         }
 
         $code = trim((string) $request->query('code', ''));
@@ -99,7 +103,12 @@ class SsoAuthController extends Controller
             $request->session()->put('sso_id_token', $idToken);
 
             return redirect()->intended(SsoService::homeRouteForRole($user->role));
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            Log::warning('SSO callback failed', [
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
             return $this->renderSsoError(
                 $request,
                 'Verifikasi identitas SSO gagal atau role akun tidak memiliki akses ke Modul Sidang.'
@@ -127,6 +136,7 @@ class SsoAuthController extends Controller
     {
         return Inertia::render('Auth/SsoError', [
             'message' => $message,
+            'logoutUrl' => $this->ssoService->buildLogoutUrl(),
         ])->toResponse($request)->setStatusCode(401);
     }
 }

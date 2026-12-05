@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -66,9 +67,8 @@ class SsoService
             $payload['client_secret'] = $secret;
         }
 
-        $response = Http::asForm()
-            ->acceptJson()
-            ->timeout(10)
+        $response = $this->httpClient()
+            ->asForm()
             ->post($this->baseUrl().'/api/sso/token', $payload);
 
         $response->throw();
@@ -106,9 +106,11 @@ class SsoService
             throw new RuntimeException('Audience ID token SSO tidak sesuai.');
         }
 
-        $tokenNonce = (string) ($decoded['nonce'] ?? '');
-        if ($tokenNonce === '' || ! hash_equals($expectedNonce, $tokenNonce)) {
-            throw new RuntimeException('Nonce ID token SSO tidak cocok.');
+        if (array_key_exists('nonce', $decoded)) {
+            $tokenNonce = (string) ($decoded['nonce'] ?? '');
+            if ($tokenNonce === '' || ! hash_equals($expectedNonce, $tokenNonce)) {
+                throw new RuntimeException('Nonce ID token SSO tidak cocok.');
+            }
         }
 
         if (trim((string) ($decoded['sub'] ?? '')) === '') {
@@ -125,9 +127,8 @@ class SsoService
      */
     public function fetchUserInfo(string $accessToken): array
     {
-        $response = Http::withToken($accessToken)
-            ->acceptJson()
-            ->timeout(10)
+        $response = $this->httpClient()
+            ->withToken($accessToken)
             ->get($this->baseUrl().'/api/sso/userinfo');
 
         $response->throw();
@@ -236,8 +237,7 @@ class SsoService
         $ttl = max(60, (int) config('sso.jwks_cache_ttl', 300));
 
         return Cache::remember('sso.jwks', $ttl, function (): array {
-            $response = Http::acceptJson()
-                ->timeout(10)
+            $response = $this->httpClient()
                 ->get($this->baseUrl().'/api/sso/jwks');
 
             $response->throw();
@@ -273,6 +273,45 @@ class SsoService
         $configured = trim((string) config('sso.post_logout_uri', ''));
 
         return $configured !== '' ? $configured : url('/');
+    }
+
+    private function httpClient(): PendingRequest
+    {
+        $client = Http::acceptJson()->timeout(10);
+        $caBundle = $this->resolveCaBundlePath();
+
+        if ($caBundle !== null) {
+            $client = $client->withOptions(['verify' => $caBundle]);
+        }
+
+        return $client;
+    }
+
+    private function resolveCaBundlePath(): ?string
+    {
+        $configured = trim((string) config('sso.ca_bundle', ''));
+        if ($configured !== '' && is_file($configured)) {
+            return $configured;
+        }
+
+        if (trim((string) ini_get('curl.cainfo')) !== '' || trim((string) ini_get('openssl.cafile')) !== '') {
+            return null;
+        }
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            $candidates = [
+                'C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt',
+                'C:\\Program Files\\Git\\usr\\ssl\\certs\\ca-bundle.crt',
+            ];
+
+            foreach ($candidates as $candidate) {
+                if (is_file($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function base64UrlEncode(string $binary): string

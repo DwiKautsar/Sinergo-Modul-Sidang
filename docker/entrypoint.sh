@@ -31,4 +31,21 @@ if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
 fi
 
 php-fpm -D
+
+ready=0
+i=0
+while [ "$i" -lt 20 ]; do
+    if php -r '$s = @fsockopen("127.0.0.1", 9000, $errno, $errstr, 1); if ($s) { fclose($s); exit(0); } exit(1);'; then
+        ready=1
+        break
+    fi
+    i=$((i + 1))
+    sleep 1
+done
+
+if [ "$ready" -ne 1 ]; then
+    echo "ERROR: PHP-FPM gagal mendengarkan pada 127.0.0.1:9000." >&2
+    exit 1
+fi
+
 exec nginx -g "daemon off;"

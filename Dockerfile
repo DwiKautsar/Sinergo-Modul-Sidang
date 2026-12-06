@@ -55,10 +55,12 @@ RUN apk add --no-cache \
     && mkdir -p /run/nginx
 
 COPY docker/php/production.ini /usr/local/etc/php/conf.d/99-production.ini
+COPY docker/php/zz-fpm.conf /usr/local/etc/php-fpm.d/zzz-app.conf
 COPY docker/nginx/default.conf /etc/nginx/http.d/default.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
     && chmod +x /usr/local/bin/entrypoint.sh \
+    && php-fpm -t \
     && nginx -t
 
 COPY . .

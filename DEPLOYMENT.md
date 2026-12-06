@@ -42,6 +42,7 @@ SESSION_LIFETIME=120
 SESSION_ENCRYPT=true
 SESSION_SECURE_COOKIE=true
 SESSION_SAME_SITE=lax
+# Catatan Render Free: tetap gunakan SESSION_DRIVER=file (cookie tidak disarankan karena batas 4096 byte untuk token SSO).
 
 FILESYSTEM_DISK=local
 UPLOADS_DISK=local

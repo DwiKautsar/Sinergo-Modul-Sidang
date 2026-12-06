@@ -40,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
             );
         }
 
-        if (app()->environment('production') && str_starts_with((string) config('app.url'), 'https://')) {
+        if (! app()->environment('testing') && str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
 

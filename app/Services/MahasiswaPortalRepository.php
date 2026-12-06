@@ -93,7 +93,7 @@ class MahasiswaPortalRepository
         $sessionId = (int) $payload['defenseSessionId'];
 
         if ($this->isPersistedStudent($user)) {
-            $scheduleExists = SidangSchedule::query()->whereKey($sessionId)->exists();
+            $scheduleExists = $sessionId > 0 && SidangSchedule::query()->whereKey($sessionId)->exists();
 
             AttendanceResume::updateOrCreate(
                 [
@@ -115,10 +115,33 @@ class MahasiswaPortalRepository
         }
 
         $items = $request->session()->get('attendance_resumes', []);
-        $filtered = array_values(array_filter(
-            $items,
-            fn (array $item): bool => (int) ($item['defenseSessionId'] ?? 0) !== $sessionId
-        ));
+
+        if ($sessionId > 0) {
+            $filtered = array_values(array_filter(
+                $items,
+                fn (array $item): bool => (int) ($item['defenseSessionId'] ?? 0) !== $sessionId
+            ));
+        } else {
+            $normalizedLabel = mb_strtolower(trim((string) ($payload['defenseLabel'] ?? '')));
+            $filtered = array_values(array_filter(
+                $items,
+                fn (array $item): bool => ! (
+                    (int) ($item['defenseSessionId'] ?? 0) <= 0
+                    && mb_strtolower(trim((string) ($item['defenseLabel'] ?? ''))) === $normalizedLabel
+                )
+            ));
+
+            // Beri ID negatif unik agar unggahan eksternal di mode session tidak saling menimpa
+            $minNegativeId = 0;
+            foreach ($filtered as $existing) {
+                $existingId = (int) ($existing['defenseSessionId'] ?? 0);
+                if ($existingId < $minNegativeId) {
+                    $minNegativeId = $existingId;
+                }
+            }
+            $payload['defenseSessionId'] = $minNegativeId - 1;
+        }
+
         $filtered[] = $payload;
 
         $request->session()->put('attendance_resumes', $filtered);

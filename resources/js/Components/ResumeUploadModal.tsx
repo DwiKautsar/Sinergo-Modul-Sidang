@@ -5,6 +5,7 @@ import type { DefenseScheduleItem } from '@/types';
 
 interface ResumeUploadModalProps {
     session: DefenseScheduleItem | null;
+    manualMode?: boolean;
     onClose: () => void;
 }
 
@@ -25,9 +26,15 @@ function formatFileSize(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export default function ResumeUploadModal({ session, onClose }: ResumeUploadModalProps) {
+export default function ResumeUploadModal({
+    session,
+    manualMode = false,
+    onClose,
+}: ResumeUploadModalProps) {
     const [isDragging, setIsDragging] = useState(false);
     const [clientFileError, setClientFileError] = useState<string | null>(null);
+    const isManualMode = !session && manualMode;
+    const isOpen = Boolean(session || manualMode);
 
     const { data, setData, post, processing, progress, errors, clearErrors, reset } = useForm<{
         defense_session_id: number;
@@ -40,13 +47,13 @@ export default function ResumeUploadModal({ session, onClose }: ResumeUploadModa
     });
 
     useEffect(() => {
-        if (!session) {
+        if (!isOpen) {
             return;
         }
 
         setData({
-            defense_session_id: session.id,
-            defense_label: `${session.studentName} - ${session.thesisTitle}`,
+            defense_session_id: session?.id ?? 0,
+            defense_label: session ? `${session.studentName} - ${session.thesisTitle}` : '',
             resume_file: null,
         });
         setClientFileError(null);
@@ -60,13 +67,13 @@ export default function ResumeUploadModal({ session, onClose }: ResumeUploadModa
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [session?.id]);
+    }, [isOpen, session?.id, manualMode]);
 
-    if (!session) {
+    if (!isOpen) {
         return null;
     }
 
-    const isDeadlinePassed = Boolean(session.resumeDeadlinePassed);
+    const isDeadlinePassed = Boolean(session?.resumeDeadlinePassed);
 
     const validateAndAssignFile = (file: File | null) => {
         setClientFileError(null);
@@ -121,6 +128,13 @@ export default function ResumeUploadModal({ session, onClose }: ResumeUploadModa
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
+        if (isManualMode && data.defense_label.trim().length < 10) {
+            setClientFileError(
+                'Identitas sidang yang dihadiri minimal 10 karakter (misal: Nama Penyaji - Judul Skripsi).'
+            );
+            return;
+        }
+
         if (!data.resume_file) {
             setClientFileError('Pilih berkas scan resume terlebih dahulu sebelum mengirim.');
             return;
@@ -130,7 +144,7 @@ export default function ResumeUploadModal({ session, onClose }: ResumeUploadModa
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                reset('resume_file');
+                reset('resume_file', 'defense_label');
                 onClose();
             },
         });
@@ -149,7 +163,7 @@ export default function ResumeUploadModal({ session, onClose }: ResumeUploadModa
             aria-labelledby="resume-modal-title"
         >
             <div
-                className="w-full max-w-[720px] rounded-[12px] bg-brand-card p-6 shadow-xl"
+                className="max-h-[90vh] w-full max-w-[720px] overflow-y-auto rounded-[12px] bg-brand-card p-5 shadow-xl sm:p-6"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-center justify-between gap-4">
@@ -161,9 +175,9 @@ export default function ResumeUploadModal({ session, onClose }: ResumeUploadModa
                         />
                         <h3
                             id="resume-modal-title"
-                            className="font-display text-[20px] font-medium leading-[22px] text-brand-primary"
+                            className="font-display text-[18px] font-medium leading-snug text-brand-primary sm:text-[20px]"
                         >
-                            Resume
+                            {isManualMode ? 'Unggah Resume Sidang Eksternal' : 'Resume'}
                         </h3>
                     </div>
 
@@ -178,14 +192,42 @@ export default function ResumeUploadModal({ session, onClose }: ResumeUploadModa
                     </button>
                 </div>
 
-                <div className="mt-4 rounded-[8px] bg-white p-4">
-                    <p className="text-[13px] font-medium leading-[16px] text-[#454555]">
-                        Sidang yang dipilih
-                    </p>
-                    <p className="mt-1 text-[15px] font-medium leading-[24px] text-brand-primary sm:text-[16px]">
-                        {session.studentName} - {session.thesisTitle}
-                    </p>
-                </div>
+                {isManualMode ? (
+                    <div className="mt-4 rounded-[8px] bg-white p-4">
+                        <label
+                            htmlFor="manual-defense-label"
+                            className="block text-[13px] font-medium leading-[18px] text-[#454555]"
+                        >
+                            Identitas Sidang yang Dihadiri (Nama Penyaji &amp; Judul Skripsi)
+                        </label>
+                        <input
+                            id="manual-defense-label"
+                            type="text"
+                            value={data.defense_label}
+                            onChange={(event) => {
+                                setClientFileError(null);
+                                clearErrors('defense_label');
+                                setData('defense_label', event.target.value);
+                            }}
+                            placeholder="Contoh: Ahmad Fauzi (2101234) - Sistem Monitoring Kehadiran Mahasiswa"
+                            className="mt-2 w-full rounded-[8px] border border-brand-sky-border bg-brand-card-soft px-3.5 py-2.5 text-[14px] text-brand-navy placeholder:text-slate-400 focus:border-brand-primary focus:bg-white focus:outline-none"
+                        />
+                        {errors.defense_label && (
+                            <p className="mt-1.5 text-[12px] font-medium text-rose-600">
+                                {errors.defense_label}
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <div className="mt-4 rounded-[8px] bg-white p-4">
+                        <p className="text-[13px] font-medium leading-[16px] text-[#454555]">
+                            Sidang yang dipilih
+                        </p>
+                        <p className="mt-1 text-[15px] font-medium leading-[24px] text-brand-primary sm:text-[16px]">
+                            {session?.studentName} - {session?.thesisTitle}
+                        </p>
+                    </div>
+                )}
 
                 {isDeadlinePassed ? (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

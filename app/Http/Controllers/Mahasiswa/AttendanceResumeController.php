@@ -16,27 +16,38 @@ class AttendanceResumeController extends Controller
     public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $validated = $request->validate([
-            'defense_session_id' => ['required', 'integer'],
+            'defense_session_id' => ['nullable', 'integer', 'min:0'],
             'defense_label' => ['required', 'string', 'max:255'],
             'resume_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
+            'defense_label.required' => 'Identitas sidang yang dihadiri wajib diisi.',
             'resume_file.required' => 'Berkas scan resume wajib diunggah.',
             'resume_file.mimes' => 'Format berkas harus PDF, JPG, atau PNG.',
             'resume_file.max' => 'Ukuran berkas maksimal 5 MB.',
         ]);
 
-        $sessionId = (int) $validated['defense_session_id'];
-        $session = DashboardController::findSessionById($sessionId, $request);
+        $sessionId = (int) ($validated['defense_session_id'] ?? 0);
+        $defenseLabel = trim((string) $validated['defense_label']);
 
-        if ($session === null) {
-            throw ValidationException::withMessages([
-                'defense_session_id' => 'Sesi sidang yang dipilih tidak ditemukan.',
-            ]);
-        }
+        if ($sessionId > 0) {
+            $session = DashboardController::findSessionById($sessionId, $request);
 
-        if (! empty($session['resumeDeadlinePassed'])) {
+            if ($session === null) {
+                throw ValidationException::withMessages([
+                    'defense_session_id' => 'Sesi sidang yang dipilih tidak ditemukan.',
+                ]);
+            }
+
+            if (! empty($session['resumeDeadlinePassed'])) {
+                throw ValidationException::withMessages([
+                    'defense_session_id' => 'Batas unggah resume 2×24 jam untuk sidang ini telah terlewat.',
+                ]);
+            }
+
+            $defenseLabel = $session['studentName'].' - '.$session['thesisTitle'];
+        } elseif (mb_strlen($defenseLabel) < 10) {
             throw ValidationException::withMessages([
-                'defense_session_id' => 'Batas unggah resume 2×24 jam untuk sidang ini telah terlewat.',
+                'defense_label' => 'Identitas sidang yang dihadiri minimal 10 karakter (misal: Nama Penyaji - Judul Skripsi).',
             ]);
         }
 
@@ -54,7 +65,7 @@ class AttendanceResumeController extends Controller
         $repository->saveAttendanceResume($request, [
             'id' => (string) Str::uuid(),
             'defenseSessionId' => $sessionId,
-            'defenseLabel' => $session['studentName'].' - '.$session['thesisTitle'],
+            'defenseLabel' => $defenseLabel,
             'fileName' => $file->getClientOriginalName(),
             'fileSizeLabel' => $sizeLabel,
             'storedPath' => $storedPath,

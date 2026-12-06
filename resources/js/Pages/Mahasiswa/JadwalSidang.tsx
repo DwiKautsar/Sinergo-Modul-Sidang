@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { CheckCircle2 } from 'lucide-react';
+import { CalendarX2, CheckCircle2, FileText, Upload } from 'lucide-react';
 import { useState } from 'react';
 import ResumeUploadModal from '@/Components/ResumeUploadModal';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
@@ -49,7 +49,9 @@ export default function JadwalSidang({
     flash,
 }: JadwalSidangProps) {
     const [selectedSession, setSelectedSession] = useState<DefenseScheduleItem | null>(null);
+    const [isManualModalOpen, setIsManualModalOpen] = useState(false);
     const isResumeComplete = resumeProgress.isRequirementMet;
+    const resumeItems = resumeProgress.items ?? [];
 
     return (
         <MahasiswaLayout activeMenu="jadwal" student={student} canvasClassName="bg-white">
@@ -81,7 +83,83 @@ export default function JadwalSidang({
                 {/* Grid 12 kolom (8 daftar jadwal + 4 tata tertib) */}
                 <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
                     <div className="min-w-0 space-y-8 xl:col-span-8">
-                        {scheduleGroups.map((group) => (
+                        {resumeItems.length > 0 && (
+                            <section className="rounded-[12px] border border-brand-sky-border bg-brand-card-soft p-5 shadow-[0_4px_6px_rgba(1,1,183,0.04)] sm:p-6">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-sky-border pb-3">
+                                    <div className="flex items-center gap-2">
+                                        <FileText className="h-5 w-5 shrink-0 text-brand-primary" />
+                                        <h2 className="font-display text-[18px] font-medium text-brand-primary">
+                                            Riwayat Resume Kehadiran Anda
+                                        </h2>
+                                    </div>
+                                    <span className="inline-flex items-center rounded-full border border-brand-sky-border bg-white px-3 py-1 text-[12px] font-semibold text-brand-primary">
+                                        {resumeProgress.approvedCount}/{resumeProgress.requiredCount} Resume Sah
+                                    </span>
+                                </div>
+
+                                <ul className="mt-4 space-y-3">
+                                    {resumeItems.map((item) => (
+                                        <li
+                                            key={item.id}
+                                            className="flex flex-col gap-2 rounded-[8px] border border-brand-sky bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                                        >
+                                            <div className="min-w-0 space-y-1">
+                                                <p className="truncate text-[14px] font-semibold text-brand-navy">
+                                                    {item.defenseLabel}
+                                                </p>
+                                                <p className="text-[12px] text-[#454555]">
+                                                    {item.fileName} ({item.fileSizeLabel}) · {item.uploadedAt}
+                                                </p>
+                                            </div>
+                                            <span className="w-fit shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                                                {item.status === 'approved'
+                                                    ? 'Resume Sah'
+                                                    : item.status === 'pending'
+                                                      ? 'Menunggu Verifikasi'
+                                                      : 'Perlu Perbaikan'}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+
+                        {scheduleGroups.length === 0 ? (
+                            <section className="rounded-[12px] border border-brand-sky-border bg-brand-card p-6 text-center shadow-[0_4px_6px_rgba(1,1,183,0.06)] sm:p-8">
+                                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand-primary shadow-2xs">
+                                    <CalendarX2 className="h-6 w-6" />
+                                </div>
+                                <h2 className="mt-4 font-display text-[20px] font-semibold text-brand-primary">
+                                    Belum Ada Jadwal Sidang Terpublikasi
+                                </h2>
+                                <p className="mx-auto mt-2 max-w-xl text-[14px] leading-relaxed text-[#454555]">
+                                    Program Studi belum mempublikasikan jadwal sidang akhir terbaru di
+                                    sistem. Jika Anda telah menghadiri sidang kakak tingkat atau
+                                    memiliki lembar resume yang ditandatangani Kaprodi, unggah
+                                    langsung melalui formulir sidang eksternal.
+                                </p>
+
+                                <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                                    {!isResumeComplete && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsManualModalOpen(true)}
+                                            className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-brand-primary px-5 py-2.5 text-[14px] font-medium text-white shadow-2xs transition hover:bg-brand-deep sm:w-auto"
+                                        >
+                                            <Upload className="h-4 w-4 shrink-0" />
+                                            <span>Unggah Resume Sidang Eksternal</span>
+                                        </button>
+                                    )}
+                                    <a
+                                        href="/mahasiswa/resume-kehadiran/template"
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] border border-brand-sky-border bg-white px-5 py-2.5 text-[14px] font-medium text-brand-primary shadow-2xs transition hover:bg-slate-50 sm:w-auto"
+                                    >
+                                        <span>Unduh Template Resume</span>
+                                    </a>
+                                </div>
+                            </section>
+                        ) : (
+                            scheduleGroups.map((group) => (
                             <section key={group.dateLabel} className="space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-brand-sky px-4 py-2">
                                     <div className="flex items-center gap-2">
@@ -229,7 +307,8 @@ export default function JadwalSidang({
                                     })}
                                 </div>
                             </section>
-                        ))}
+                        ))
+                        )}
                     </div>
 
                     {/* Panel Samping Tata Tertib Penonton */}
@@ -274,6 +353,17 @@ export default function JadwalSidang({
                                         : 'Klik nama atau NIM mahasiswa untuk mengirim resume sidang'}
                                 </p>
                             </div>
+
+                            {scheduleGroups.length > 0 && !isResumeComplete && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsManualModalOpen(true)}
+                                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-[8px] border border-brand-primary/30 bg-white px-4 py-2.5 text-[13px] font-medium text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                                >
+                                    <Upload className="h-4 w-4 shrink-0" />
+                                    <span>Unggah Resume Sidang Eksternal</span>
+                                </button>
+                            )}
                         </div>
                     </aside>
                 </div>
@@ -281,7 +371,11 @@ export default function JadwalSidang({
 
             <ResumeUploadModal
                 session={selectedSession}
-                onClose={() => setSelectedSession(null)}
+                manualMode={isManualModalOpen}
+                onClose={() => {
+                    setSelectedSession(null);
+                    setIsManualModalOpen(false);
+                }}
             />
         </MahasiswaLayout>
     );

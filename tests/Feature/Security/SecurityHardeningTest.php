@@ -30,6 +30,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
         $this->assertStringContainsString("object-src 'none'", $csp);
         $this->assertStringContainsString("base-uri 'self'", $csp);
+        $this->assertStringContainsString("form-action 'self' https://verval-two.vercel.app", $csp);
     }
 
     public function test_filename_sanitizer_strips_traversal_crlf_quotes_and_special_chars(): void

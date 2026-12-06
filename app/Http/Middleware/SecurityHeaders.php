@@ -36,7 +36,7 @@ class SecurityHeaders
 
     private function buildContentSecurityPolicy(): string
     {
-        $ssoOrigin = $this->extractOrigin((string) config('sso.base_url', ''));
+        $ssoOrigin = $this->extractOrigin((string) config('sso.url', ''));
         $formAction = $ssoOrigin !== null ? "'self' {$ssoOrigin}" : "'self'";
 
         if (app()->environment('local') && is_file(public_path('hot'))) {

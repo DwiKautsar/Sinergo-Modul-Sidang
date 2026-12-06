@@ -227,6 +227,7 @@ class SsoService
     public function buildLogoutUrl(?string $idTokenHint = null): string
     {
         $params = [
+            'client_id' => $this->clientId(),
             'post_logout_redirect_uri' => $this->resolvePostLogoutUri(),
         ];
 

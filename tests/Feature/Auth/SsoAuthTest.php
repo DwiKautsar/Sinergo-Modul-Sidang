@@ -127,6 +127,9 @@ class SsoAuthTest extends TestCase
         $response->assertStatus(302);
         $location = (string) $response->headers->get('Location');
         $this->assertStringStartsWith('https://verval-two.vercel.app/api/sso/logout?', $location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame('sinergo-modul-sidang', $query['client_id'] ?? null);
+        $this->assertNotEmpty($query['post_logout_redirect_uri'] ?? null);
         $this->assertGuest();
     }
 

@@ -71,17 +71,23 @@ export default function Show({
     assignment,
     flash,
 }: KelayakanShowProps) {
+    const isLocked = assignment.decision !== null;
+
     const form = useForm({
-        tata_tulis: assignment.scores.tataTulis,
-        penguasaan_konsep: assignment.scores.penguasaanKonsep,
-        substansi_penelitian: assignment.scores.substansiPenelitian,
+        tata_tulis: isLocked && assignment.scores.tataTulis !== null ? String(assignment.scores.tataTulis) : '',
+        penguasaan_konsep:
+            isLocked && assignment.scores.penguasaanKonsep !== null
+                ? String(assignment.scores.penguasaanKonsep)
+                : '',
+        substansi_penelitian:
+            isLocked && assignment.scores.substansiPenelitian !== null
+                ? String(assignment.scores.substansiPenelitian)
+                : '',
         note_tata_tulis: assignment.notes.tataTulis,
         note_penguasaan_konsep: assignment.notes.penguasaanKonsep,
         note_substansi_penelitian: assignment.notes.substansiPenelitian,
         decision: (assignment.decision ?? 'layak_perbaikan_minor') as KelayakanDecision,
     });
-
-    const isLocked = assignment.decision !== null;
 
     const liveAverage = (
         (Number(form.data.tata_tulis || 0) +
@@ -327,10 +333,12 @@ export default function Show({
                                                 min={0}
                                                 max={100}
                                                 step="0.5"
+                                                required
+                                                placeholder="0 - 100"
                                                 disabled={isLocked}
                                                 value={form.data.tata_tulis}
-                                                onChange={(e) => form.setData('tata_tulis', Number(e.target.value))}
-                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                onChange={(e) => form.setData('tata_tulis', e.target.value)}
+                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                             />
                                         </td>
                                     </tr>
@@ -345,10 +353,12 @@ export default function Show({
                                                 min={0}
                                                 max={100}
                                                 step="0.5"
+                                                required
+                                                placeholder="0 - 100"
                                                 disabled={isLocked}
                                                 value={form.data.penguasaan_konsep}
-                                                onChange={(e) => form.setData('penguasaan_konsep', Number(e.target.value))}
-                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                onChange={(e) => form.setData('penguasaan_konsep', e.target.value)}
+                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                             />
                                         </td>
                                     </tr>
@@ -363,10 +373,12 @@ export default function Show({
                                                 min={0}
                                                 max={100}
                                                 step="0.5"
+                                                required
+                                                placeholder="0 - 100"
                                                 disabled={isLocked}
                                                 value={form.data.substansi_penelitian}
-                                                onChange={(e) => form.setData('substansi_penelitian', Number(e.target.value))}
-                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                onChange={(e) => form.setData('substansi_penelitian', e.target.value)}
+                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                             />
                                         </td>
                                     </tr>

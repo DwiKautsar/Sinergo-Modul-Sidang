@@ -79,12 +79,10 @@ export default function Show({
     };
 
     const d04Form = useForm({
-        discipline_score: student.d04Evaluation?.disciplineScore ?? 88,
-        methodology_score: student.d04Evaluation?.methodologyScore ?? 86,
-        product_quality_score: student.d04Evaluation?.productQualityScore ?? 87,
-        note:
-            student.d04Evaluation?.note ??
-            'Mahasiswa menunjukkan kemandirian dan progres implementasi skripsi yang konsisten sepanjang sesi bimbingan.',
+        discipline_score: student.d04Evaluation ? String(student.d04Evaluation.disciplineScore) : '',
+        methodology_score: student.d04Evaluation ? String(student.d04Evaluation.methodologyScore) : '',
+        product_quality_score: student.d04Evaluation ? String(student.d04Evaluation.productQualityScore) : '',
+        note: student.d04Evaluation?.note ?? '',
     });
 
     const isD04Unlocked = student.approvedCount >= student.requiredSessions;
@@ -432,11 +430,13 @@ export default function Show({
                                         type="number"
                                         min={0}
                                         max={100}
+                                        required
+                                        placeholder="0 - 100"
                                         value={d04Form.data.discipline_score}
                                         onChange={(e) =>
-                                            d04Form.setData('discipline_score', Number(e.target.value))
+                                            d04Form.setData('discipline_score', e.target.value)
                                         }
-                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy focus:border-brand-primary focus:outline-none"
+                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
                                     />
                                 </label>
 
@@ -448,11 +448,13 @@ export default function Show({
                                         type="number"
                                         min={0}
                                         max={100}
+                                        required
+                                        placeholder="0 - 100"
                                         value={d04Form.data.methodology_score}
                                         onChange={(e) =>
-                                            d04Form.setData('methodology_score', Number(e.target.value))
+                                            d04Form.setData('methodology_score', e.target.value)
                                         }
-                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy focus:border-brand-primary focus:outline-none"
+                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
                                     />
                                 </label>
 
@@ -464,11 +466,13 @@ export default function Show({
                                         type="number"
                                         min={0}
                                         max={100}
+                                        required
+                                        placeholder="0 - 100"
                                         value={d04Form.data.product_quality_score}
                                         onChange={(e) =>
-                                            d04Form.setData('product_quality_score', Number(e.target.value))
+                                            d04Form.setData('product_quality_score', e.target.value)
                                         }
-                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy focus:border-brand-primary focus:outline-none"
+                                        className="mt-2 w-full rounded-lg border border-[#cfdcf4] px-3 py-2 text-[13px] font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
                                     />
                                 </label>
                             </div>
@@ -479,9 +483,11 @@ export default function Show({
                                 </span>
                                 <textarea
                                     rows={3}
+                                    required
+                                    placeholder="Tuliskan catatan evaluasi pembimbing berdasarkan progres 8 sesi bimbingan..."
                                     value={d04Form.data.note}
                                     onChange={(e) => d04Form.setData('note', e.target.value)}
-                                    className="mt-1.5 w-full rounded-xl border border-[#cfdcf4] bg-white p-3 text-[12px] text-brand-navy focus:border-brand-primary focus:outline-none"
+                                    className="mt-1.5 w-full rounded-xl border border-[#cfdcf4] bg-white p-3 text-[12px] text-brand-navy placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
                                 />
                             </label>
 

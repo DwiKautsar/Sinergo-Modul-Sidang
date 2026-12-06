@@ -758,7 +758,11 @@ class MahasiswaPortalRepository
     {
         $user = $request->user();
         if (! $this->isPersistedStudent($user)) {
-            return $fallback;
+            return array_merge($fallback, [
+                'isEvaluated' => true,
+                'requiresRevision' => true,
+                'isFailed' => false,
+            ]);
         }
 
         $project = $this->getThesisProject($user);
@@ -780,65 +784,111 @@ class MahasiswaPortalRepository
                     ['number' => 5, 'label' => 'Hasil', 'statusLabel' => 'Menunggu', 'completed' => false],
                 ],
                 'resultLabel' => 'Menunggu pendaftaran Seminar Proposal',
-                'isPassed' => false,
+                'isPassed' => true,
+                'isEvaluated' => false,
+                'requiresRevision' => false,
+                'isFailed' => false,
                 'averageScore' => '-',
                 'examiners' => [],
-                'downloads' => $fallback['downloads'] ?? [],
+                'downloads' => [],
             ];
         }
 
         $verified = ! in_array($reg->status, ['pending_verification', 'revision_needed'], true);
-        $hasExaminers = $reg->examiners->isNotEmpty();
-        $evaluated = $reg->graded_at !== null || in_array($reg->status, ['awaiting_revision', 'completed', 'failed'], true);
-        $finished = $reg->status === 'completed';
+        $totalExaminers = $reg->examiners->count();
+        $lockedCount = $reg->examiners->filter(fn ($examiner): bool => $examiner->locked_at !== null)->count();
+        $hasExaminers = $totalExaminers > 0;
+        $allEvaluated = $hasExaminers && $lockedCount === $totalExaminers && $reg->graded_at !== null;
+        $finished = $allEvaluated && $reg->status === 'completed';
+        $isFailed = $allEvaluated && $reg->status === 'failed';
+        $requiresRevision = $allEvaluated && $reg->status === 'awaiting_revision';
 
-        $examiners = $reg->examiners
-            ->sortBy('examiner_order')
-            ->map(function ($examiner): array {
-                $notes = [];
-                if (is_array($examiner->notes) && ! empty($examiner->notes['note'])) {
-                    $notes[] = (string) $examiner->notes['note'];
-                } elseif (is_array($examiner->notes)) {
-                    foreach ($examiner->notes as $value) {
-                        if (is_string($value) && trim($value) !== '') {
-                            $notes[] = $value;
+        $examiners = $allEvaluated
+            ? $reg->examiners
+                ->sortBy('examiner_order')
+                ->map(function ($examiner): array {
+                    $notes = [];
+                    if (is_array($examiner->notes) && ! empty($examiner->notes['note'])) {
+                        $notes[] = (string) $examiner->notes['note'];
+                    } elseif (is_array($examiner->notes)) {
+                        foreach ($examiner->notes as $value) {
+                            if (is_string($value) && trim($value) !== '') {
+                                $notes[] = $value;
+                            }
                         }
                     }
+
+                    return [
+                        'order' => $examiner->examiner_order,
+                        'name' => $examiner->examiner?->name ?? 'Dewan Penguji',
+                        'notes' => $notes !== [] ? $notes : ['Tidak ada catatan tambahan dari penguji.'],
+                    ];
+                })
+                ->values()
+                ->all()
+            : [];
+
+        $baseDownloads = $fallback['downloads'] ?? [];
+        if (! $allEvaluated) {
+            $downloads = [];
+        } else {
+            $showRevisionDocs = $requiresRevision || $isFailed || $reg->decision === 'pass_with_revision';
+            $showGuidanceCard = $finished;
+
+            $downloads = array_values(array_filter(
+                $baseDownloads,
+                function (array $doc) use ($showRevisionDocs, $showGuidanceCard): bool {
+                    $url = (string) ($doc['downloadUrl'] ?? '');
+                    if (str_contains($url, 'kartu-bimbingan')) {
+                        return $showGuidanceCard;
+                    }
+
+                    return $showRevisionDocs;
                 }
+            ));
+        }
 
-                return [
-                    'order' => $examiner->examiner_order,
-                    'name' => $examiner->examiner?->name ?? 'Dewan Penguji',
-                    'notes' => $notes !== [] ? $notes : ['Menunggu catatan evaluasi dari penguji.'],
-                ];
-            })
-            ->values()
-            ->all();
+        if ($reg->status === 'pending_verification') {
+            $resultLabel = 'Menunggu verifikasi berkas oleh Kaprodi';
+        } elseif ($reg->status === 'revision_needed') {
+            $resultLabel = 'Perlu perbaikan kelengkapan berkas pendaftaran';
+        } elseif ($reg->status === 'ready_plotting') {
+            $resultLabel = 'Berkas sah, menunggu penetapan Dewan Penguji';
+        } elseif (! $allEvaluated) {
+            $resultLabel = $hasExaminers
+                ? "Menunggu penilaian seluruh Dewan Penguji ({$lockedCount}/{$totalExaminers} penguji selesai)"
+                : 'Menunggu proses Desk Evaluation Dewan Penguji';
+        } else {
+            $resultLabel = match ($reg->status) {
+                'awaiting_revision' => 'Layak dengan perbaikan kecil/minor (unggah revisi)',
+                'completed' => $reg->decision === 'pass_no_revision'
+                    ? 'Layak / Lulus Tanpa Revisi'
+                    : 'Layak / Lulus Seminar Proposal',
+                'failed' => 'Belum memenuhi syarat kelayakan proposal',
+                default => 'Evaluasi selesai',
+            };
+        }
 
-        $resultLabel = match ($reg->status) {
-            'pending_verification' => 'Menunggu verifikasi berkas oleh Kaprodi',
-            'revision_needed' => 'Perlu perbaikan kelengkapan berkas pendaftaran',
-            'ready_plotting' => 'Berkas sah, menunggu penetapan Dewan Penguji',
-            'plotted', 'scheduled' => 'Dewan Penguji ditetapkan, menunggu Desk Evaluation',
-            'awaiting_revision' => 'Layak dengan perbaikan kecil/minor (unggah revisi)',
-            'completed' => 'Layak / Lulus Seminar Proposal',
-            'failed' => 'Belum memenuhi syarat kelayakan proposal',
-            default => 'Dalam proses evaluasi',
-        };
+        $deskStatusLabel = $allEvaluated
+            ? 'Selesai'
+            : ($hasExaminers ? "Menunggu ({$lockedCount}/{$totalExaminers})" : 'Menunggu');
 
         return [
             'steps' => [
                 ['number' => 1, 'label' => 'Berkas terkirim', 'statusLabel' => 'Selesai', 'completed' => true],
                 ['number' => 2, 'label' => 'Verifikasi Prodi', 'statusLabel' => $verified ? 'Selesai' : 'Menunggu', 'completed' => $verified],
                 ['number' => 3, 'label' => 'Penguji ditetapkan', 'statusLabel' => $hasExaminers ? 'Selesai' : 'Menunggu', 'completed' => $hasExaminers],
-                ['number' => 4, 'label' => 'Desk Evaluation', 'statusLabel' => $evaluated ? 'Selesai' : 'Menunggu', 'completed' => $evaluated],
+                ['number' => 4, 'label' => 'Desk Evaluation', 'statusLabel' => $deskStatusLabel, 'completed' => $allEvaluated],
                 ['number' => 5, 'label' => 'Hasil', 'statusLabel' => $finished ? 'Selesai' : 'Menunggu', 'completed' => $finished],
             ],
             'resultLabel' => $resultLabel,
-            'isPassed' => $reg->status !== 'failed' && $reg->status !== 'revision_needed',
-            'averageScore' => $reg->final_score !== null ? number_format((float) $reg->final_score, 1, ',', '') : '-',
+            'isPassed' => ! $isFailed && $reg->status !== 'revision_needed',
+            'isEvaluated' => $allEvaluated,
+            'requiresRevision' => $requiresRevision,
+            'isFailed' => $isFailed,
+            'averageScore' => $allEvaluated && $reg->final_score !== null ? number_format((float) $reg->final_score, 1, ',', '') : '-',
             'examiners' => $examiners,
-            'downloads' => $fallback['downloads'] ?? [],
+            'downloads' => $downloads,
         ];
     }
 

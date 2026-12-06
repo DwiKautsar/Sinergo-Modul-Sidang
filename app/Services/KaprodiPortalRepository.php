@@ -222,6 +222,12 @@ class KaprodiPortalRepository
         }
 
         $registration = $this->findRegistrationByStageAndNim('sempro', $nim);
+        if ($registration->status !== 'completed') {
+            throw ValidationException::withMessages([
+                'supervisors' => 'Penetapan Pembimbing & SK hanya dapat dilakukan setelah tahap Seminar Proposal dinyatakan selesai/lulus oleh seluruh Dewan Penguji.',
+            ]);
+        }
+
         $project = $registration->thesisProject;
         $studentName = $project?->student?->name ?? 'Mahasiswa';
 

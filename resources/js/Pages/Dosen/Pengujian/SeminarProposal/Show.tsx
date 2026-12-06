@@ -93,17 +93,27 @@ export default function Show({
     assignment,
     flash,
 }: SemproShowProps) {
+    const isLocked = assignment.decision !== null;
+
     const form = useForm({
-        relevance: assignment.scores.relevance,
-        problem_analysis: assignment.scores.problemAnalysis,
-        literature_gap: assignment.scores.literatureGap,
-        methodology: assignment.scores.methodology,
-        writing_quality: assignment.scores.writingQuality,
+        relevance: isLocked && assignment.scores.relevance !== null ? String(assignment.scores.relevance) : '',
+        problem_analysis:
+            isLocked && assignment.scores.problemAnalysis !== null
+                ? String(assignment.scores.problemAnalysis)
+                : '',
+        literature_gap:
+            isLocked && assignment.scores.literatureGap !== null
+                ? String(assignment.scores.literatureGap)
+                : '',
+        methodology:
+            isLocked && assignment.scores.methodology !== null ? String(assignment.scores.methodology) : '',
+        writing_quality:
+            isLocked && assignment.scores.writingQuality !== null
+                ? String(assignment.scores.writingQuality)
+                : '',
         note: assignment.note,
         decision: (assignment.decision ?? 'pass_with_revision') as SemproDecision,
     });
-
-    const isLocked = assignment.decision !== null;
 
     const weightedValues = RUBRIC_ROWS.map((row) => ({
         ...row,
@@ -305,12 +315,14 @@ export default function Show({
                                                     min={0}
                                                     max={100}
                                                     step="0.5"
+                                                    required
+                                                    placeholder="0 - 100"
                                                     disabled={isLocked}
                                                     value={form.data[row.field]}
                                                     onChange={(e) =>
-                                                        form.setData(row.field, Number(e.target.value))
+                                                        form.setData(row.field, e.target.value)
                                                     }
-                                                    className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                    className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                                 />
                                             </td>
                                             <td className="px-6 py-4 text-right font-bold text-brand-navy">

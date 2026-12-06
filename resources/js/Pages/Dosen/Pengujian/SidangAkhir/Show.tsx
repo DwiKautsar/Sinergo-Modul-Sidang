@@ -75,18 +75,24 @@ export default function Show({
     assignment,
     flash,
 }: SidangAkhirShowProps) {
+    const isLocked = assignment.decision !== null;
+
     const form = useForm({
-        perbaikan_isi: assignment.scores.perbaikanIsi,
-        penyajian: assignment.scores.penyajian,
-        mempertahankan: assignment.scores.mempertahankan,
-        etika_bahasa: assignment.scores.etikaBahasa,
+        perbaikan_isi:
+            isLocked && assignment.scores.perbaikanIsi !== null ? String(assignment.scores.perbaikanIsi) : '',
+        penyajian:
+            isLocked && assignment.scores.penyajian !== null ? String(assignment.scores.penyajian) : '',
+        mempertahankan:
+            isLocked && assignment.scores.mempertahankan !== null
+                ? String(assignment.scores.mempertahankan)
+                : '',
+        etika_bahasa:
+            isLocked && assignment.scores.etikaBahasa !== null ? String(assignment.scores.etikaBahasa) : '',
         note_tata_tulis: assignment.notes.tataTulis,
         note_penguasaan_konsep: assignment.notes.penguasaanKonsep,
         note_substansi_penelitian: assignment.notes.substansiPenelitian,
         decision: (assignment.decision ?? 'lulus_dengan_perbaikan') as SidangAkhirDecision,
     });
-
-    const isLocked = assignment.decision !== null;
 
     const liveExaminerAvg =
         (Number(form.data.perbaikan_isi || 0) +
@@ -336,10 +342,12 @@ export default function Show({
                                                 min={0}
                                                 max={100}
                                                 step="0.5"
+                                                required
+                                                placeholder="0 - 100"
                                                 disabled={isLocked}
                                                 value={form.data.perbaikan_isi}
-                                                onChange={(e) => form.setData('perbaikan_isi', Number(e.target.value))}
-                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                onChange={(e) => form.setData('perbaikan_isi', e.target.value)}
+                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                             />
                                         </td>
                                     </tr>
@@ -354,10 +362,12 @@ export default function Show({
                                                 min={0}
                                                 max={100}
                                                 step="0.5"
+                                                required
+                                                placeholder="0 - 100"
                                                 disabled={isLocked}
                                                 value={form.data.penyajian}
-                                                onChange={(e) => form.setData('penyajian', Number(e.target.value))}
-                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                onChange={(e) => form.setData('penyajian', e.target.value)}
+                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                             />
                                         </td>
                                     </tr>
@@ -372,10 +382,12 @@ export default function Show({
                                                 min={0}
                                                 max={100}
                                                 step="0.5"
+                                                required
+                                                placeholder="0 - 100"
                                                 disabled={isLocked}
                                                 value={form.data.mempertahankan}
-                                                onChange={(e) => form.setData('mempertahankan', Number(e.target.value))}
-                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                onChange={(e) => form.setData('mempertahankan', e.target.value)}
+                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                             />
                                         </td>
                                     </tr>
@@ -390,10 +402,12 @@ export default function Show({
                                                 min={0}
                                                 max={100}
                                                 step="0.5"
+                                                required
+                                                placeholder="0 - 100"
                                                 disabled={isLocked}
                                                 value={form.data.etika_bahasa}
-                                                onChange={(e) => form.setData('etika_bahasa', Number(e.target.value))}
-                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
+                                                onChange={(e) => form.setData('etika_bahasa', e.target.value)}
+                                                className="w-24 rounded-lg border border-[#b7ccf2] bg-white px-2.5 py-1.5 text-center font-bold text-brand-navy placeholder:font-normal placeholder:text-slate-400 focus:border-brand-primary focus:outline-none disabled:bg-slate-50"
                                             />
                                         </td>
                                     </tr>

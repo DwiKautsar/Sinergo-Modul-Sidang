@@ -89,7 +89,9 @@ export default function SeminarProposalIndex({
     };
 
     const canSubmitSempro = resumeProgress.isRequirementMet;
-    const isFailed = !statusData.isPassed;
+    const isEvaluated = statusData.isEvaluated ?? true;
+    const isFailed = statusData.isFailed ?? !statusData.isPassed;
+    const requiresRevision = statusData.requiresRevision ?? (!isFailed && isEvaluated);
 
     return (
         <MahasiswaLayout activeMenu="pendaftaran" student={student} canvasClassName="bg-brand-canvas">
@@ -449,7 +451,7 @@ export default function SeminarProposalIndex({
                             </div>
                         </section>
 
-                        {/* Hasil Desk Evaluation Full-Width (Figma 1559:9452 & 1559:9714) */}
+                        {/* Hasil Desk Evaluation Full-Width */}
                         <section className="space-y-5 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6">
                             <div className="flex items-center justify-between gap-2">
                                 <h2 className="font-display text-[22px] font-semibold text-brand-primary sm:text-[24px]">
@@ -462,108 +464,132 @@ export default function SeminarProposalIndex({
                                 />
                             </div>
 
-                            <div className="flex flex-col gap-4 rounded-[10px] border border-brand-sky bg-[#f7f9ff] p-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <p className="text-[13px] font-medium text-brand-navy">
-                                        Skor akhir
+                            {!isEvaluated ? (
+                                <div className="rounded-[10px] border border-brand-sky bg-white p-4">
+                                    <p className="text-[13px] font-medium text-[#5c6a84]">
+                                        Status Evaluasi
                                     </p>
-                                    <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
-                                        {statusData.averageScore}
+                                    <p className="mt-1 text-[15px] font-semibold text-brand-primary">
+                                        {statusData.resultLabel}
+                                    </p>
+                                    <p className="mt-1.5 text-[13px] text-[#5c6a84]">
+                                        Nilai akhir, kesimpulan, catatan penguji, serta berkas tindak lanjut akan ditampilkan setelah seluruh Dewan Penguji menyelesaikan penilaian.
                                     </p>
                                 </div>
-
-                                <div className="space-y-1.5 sm:text-right">
-                                    <p className="text-[13px] font-medium text-brand-navy">
-                                        Kesimpulan
-                                    </p>
-                                    <span
-                                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium text-white ${
-                                            isFailed ? 'bg-[#b3261e]' : 'bg-[#1bb354]'
-                                        }`}
-                                    >
-                                        {!isFailed ? (
-                                            <img
-                                                src="/images/figma/icons/check-white.svg"
-                                                alt=""
-                                                className="h-3.5 w-3.5 shrink-0"
-                                            />
-                                        ) : (
-                                            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                        )}
-                                        <span>{statusData.resultLabel}</span>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="space-y-3">
-                                <h3 className="font-display text-[20px] font-medium text-brand-primary">
-                                    Catatan Penguji
-                                </h3>
-
-                                <div className="space-y-3">
-                                    {statusData.examiners.map((examiner) => (
-                                        <div
-                                            key={examiner.order}
-                                            className="rounded-[10px] border border-brand-sky bg-white/80 p-4"
-                                        >
-                                            <p className="border-b border-brand-sky/70 pb-2 text-[15px] font-medium text-brand-navy">
-                                                {examiner.name}
+                            ) : (
+                                <>
+                                    <div className="flex flex-col gap-4 rounded-[10px] border border-brand-sky bg-[#f7f9ff] p-4 sm:flex-row sm:items-center sm:justify-between">
+                                        <div>
+                                            <p className="text-[13px] font-medium text-brand-navy">
+                                                Skor akhir
                                             </p>
-                                            <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-[13px] leading-[1.5] text-brand-navy">
-                                                {examiner.notes.map((note, idx) => (
-                                                    <li key={idx}>{note}</li>
-                                                ))}
-                                            </ol>
+                                            <p className="mt-0.5 text-[28px] font-semibold leading-tight text-brand-navy">
+                                                {statusData.averageScore}
+                                            </p>
                                         </div>
-                                    ))}
-                                </div>
-                            </div>
+
+                                        <div className="space-y-1.5 sm:text-right">
+                                            <p className="text-[13px] font-medium text-brand-navy">
+                                                Kesimpulan
+                                            </p>
+                                            <span
+                                                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[13px] font-medium text-white ${
+                                                    isFailed
+                                                        ? 'bg-[#b3261e]'
+                                                        : requiresRevision
+                                                          ? 'bg-amber-600'
+                                                          : 'bg-[#1bb354]'
+                                                }`}
+                                            >
+                                                {!isFailed ? (
+                                                    <img
+                                                        src="/images/figma/icons/check-white.svg"
+                                                        alt=""
+                                                        className="h-3.5 w-3.5 shrink-0"
+                                                    />
+                                                ) : (
+                                                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                                )}
+                                                <span>{statusData.resultLabel}</span>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {statusData.examiners.length > 0 && (
+                                        <div className="space-y-3">
+                                            <h3 className="font-display text-[20px] font-medium text-brand-primary">
+                                                Catatan Penguji
+                                            </h3>
+
+                                            <div className="space-y-3">
+                                                {statusData.examiners.map((examiner) => (
+                                                    <div
+                                                        key={examiner.order}
+                                                        className="rounded-[10px] border border-brand-sky bg-white/80 p-4"
+                                                    >
+                                                        <p className="border-b border-brand-sky/70 pb-2 text-[15px] font-medium text-brand-navy">
+                                                            {examiner.name}
+                                                        </p>
+                                                        <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-[13px] leading-[1.5] text-brand-navy">
+                                                            {examiner.notes.map((note, idx) => (
+                                                                <li key={idx}>{note}</li>
+                                                            ))}
+                                                        </ol>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </>
+                            )}
                         </section>
 
-                        {/* Dokumen Unduhan (Hasil Revisi Penguji I & II + Template Kartu Bimbingan) */}
-                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                            {statusData.downloads.map((doc) => (
-                                <div key={doc.sectionTitle} className="space-y-2">
-                                    <p className="text-[15px] font-medium text-brand-navy">
-                                        {doc.sectionTitle}
-                                    </p>
-                                    <div className="flex items-center justify-between gap-3 rounded-[12px] border border-dashed border-brand-sky bg-white p-5">
-                                        <div className="flex min-w-0 items-center gap-3.5">
-                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-brand-sky">
+                        {/* Dokumen Unduhan (tampil dinamis sesuai hasil penilaian & status selesai) */}
+                        {statusData.downloads.length > 0 && (
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                                {statusData.downloads.map((doc) => (
+                                    <div key={doc.sectionTitle} className="space-y-2">
+                                        <p className="text-[15px] font-medium text-brand-navy">
+                                            {doc.sectionTitle}
+                                        </p>
+                                        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-dashed border-brand-sky bg-white p-5">
+                                            <div className="flex min-w-0 items-center gap-3.5">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-brand-sky">
+                                                    <img
+                                                        src="/images/figma/icons/file-doc.svg"
+                                                        alt=""
+                                                        className="shrink-0"
+                                                    />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-[15px] font-medium text-brand-navy">
+                                                        {doc.fileName}
+                                                    </p>
+                                                    <p className="text-[13px] text-brand-navy/80">
+                                                        {doc.subtitle}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <a
+                                                href={doc.downloadUrl}
+                                                className="inline-flex h-10 shrink-0 items-center justify-center rounded-[8px] border border-[#c9d3e6] bg-[#f2f7ff] px-3.5 transition hover:bg-brand-sky/40"
+                                                aria-label={`Unduh ${doc.sectionTitle}`}
+                                            >
                                                 <img
-                                                    src="/images/figma/icons/file-doc.svg"
+                                                    src="/images/figma/icons/download-dark.svg"
                                                     alt=""
                                                     className="shrink-0"
                                                 />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="truncate text-[15px] font-medium text-brand-navy">
-                                                    {doc.fileName}
-                                                </p>
-                                                <p className="text-[13px] text-brand-navy/80">
-                                                    {doc.subtitle}
-                                                </p>
-                                            </div>
+                                            </a>
                                         </div>
-
-                                        <a
-                                            href={doc.downloadUrl}
-                                            className="inline-flex h-10 shrink-0 items-center justify-center rounded-[8px] border border-[#c9d3e6] bg-[#f2f7ff] px-3.5 transition hover:bg-brand-sky/40"
-                                            aria-label={`Unduh ${doc.sectionTitle}`}
-                                        >
-                                            <img
-                                                src="/images/figma/icons/download-dark.svg"
-                                                alt=""
-                                                className="shrink-0"
-                                            />
-                                        </a>
                                     </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        )}
 
-                        {isFailed ? (
-                            /* Varian Tidak Lulus: Banner + Tombol Daftar Ulang (Figma 1559:9714) */
+                        {isFailed && (
+                            /* Varian Tidak Lulus: Banner + Tombol Daftar Ulang */
                             <section className="flex flex-col gap-4 rounded-[12px] border border-rose-200 bg-rose-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="text-[14px] font-medium text-brand-navy">
                                     Silakan perbaiki proposal sebelum mendaftar kembali pada gelombang berikutnya.
@@ -577,8 +603,10 @@ export default function SeminarProposalIndex({
                                     <span>Daftar Ulang</span>
                                 </button>
                             </section>
-                        ) : (
-                            /* Perbaikan Proposal (Figma 1559:9452) */
+                        )}
+
+                        {requiresRevision && (
+                            /* Perbaikan Proposal (hanya muncul bila ada keputusan revisi) */
                             <form
                                 onSubmit={handleRevisionSubmit}
                                 className="space-y-4 rounded-[12px] border border-brand-sky bg-[#f2f7ff] p-6"

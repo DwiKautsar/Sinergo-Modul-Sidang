@@ -37,7 +37,7 @@ const STAGE_TABS = [
     { key: 'sidang-akhir' as const, label: 'Sidang Akhir' },
 ] as const;
 
-const STATUS_BADGES = {
+const STATUS_BADGES: Record<string, { label: string; className: string }> = {
     pending_verification: {
         label: 'Perlu Verifikasi Berkas',
         className: 'border-amber-200 bg-amber-50 text-amber-800',
@@ -58,7 +58,19 @@ const STATUS_BADGES = {
         label: 'Sudah Dijadwalkan',
         className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     },
-} as const;
+    awaiting_revision: {
+        label: 'Menunggu Revisi Mahasiswa',
+        className: 'border-amber-200 bg-amber-50 text-amber-800',
+    },
+    completed: {
+        label: 'Selesai / Lulus',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    },
+    failed: {
+        label: 'Tidak Lulus / Uji Ulang',
+        className: 'border-rose-200 bg-rose-50 text-rose-700',
+    },
+};
 
 export default function Index({
     kaprodi,
@@ -298,7 +310,10 @@ export default function Index({
                                     </tr>
                                 ) : (
                                     items.map((item) => {
-                                        const badge = STATUS_BADGES[item.status];
+                                        const badge = STATUS_BADGES[item.status] ?? {
+                                            label: item.status,
+                                            className: 'border-slate-200 bg-slate-50 text-slate-700',
+                                        };
                                         return (
                                             <tr key={item.id} className="align-top transition hover:bg-[#f7faff]">
                                                 <td className="px-6 py-4">
@@ -370,20 +385,6 @@ export default function Index({
                                                             <FileCheck className="h-3.5 w-3.5 text-brand-primary" />
                                                             <span>Verifikasi Berkas</span>
                                                         </button>
-                                                        {item.stage === 'sempro' && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openSupervisorModal(item)}
-                                                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-brand-sky-border bg-[#f4f8ff] px-3 py-1.5 text-[11px] font-semibold text-brand-primary transition hover:bg-[#e6efff]"
-                                                            >
-                                                                <UserCheck className="h-3.5 w-3.5" />
-                                                                <span>
-                                                                    {item.supervisorSkNumber
-                                                                        ? 'Ubah Pembimbing & SK'
-                                                                        : 'Tetapkan Pembimbing & SK'}
-                                                                </span>
-                                                            </button>
-                                                        )}
                                                         {item.status !== 'pending_verification' &&
                                                             item.status !== 'revision_needed' && (
                                                                 <button
@@ -396,6 +397,21 @@ export default function Index({
                                                                         {item.examiners.length > 0
                                                                             ? 'Ubah Penguji'
                                                                             : 'Plot Penguji'}
+                                                                    </span>
+                                                                </button>
+                                                            )}
+                                                        {item.stage === 'sempro' &&
+                                                            item.status === 'completed' && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openSupervisorModal(item)}
+                                                                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-brand-sky-border bg-[#f4f8ff] px-3 py-1.5 text-[11px] font-semibold text-brand-primary transition hover:bg-[#e6efff]"
+                                                                >
+                                                                    <UserCheck className="h-3.5 w-3.5" />
+                                                                    <span>
+                                                                        {item.supervisorSkNumber
+                                                                            ? 'Ubah Pembimbing & SK'
+                                                                            : 'Tetapkan Pembimbing & SK'}
                                                                     </span>
                                                                 </button>
                                                             )}

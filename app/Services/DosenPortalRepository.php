@@ -383,11 +383,11 @@ class DosenPortalRepository
 
             if ($stage === 'sempro') {
                 $scores = is_array($myExaminer?->scores) ? $myExaminer->scores : [
-                    'relevance' => 85,
-                    'problemAnalysis' => 85,
-                    'literatureGap' => 85,
-                    'methodology' => 85,
-                    'writingQuality' => 85,
+                    'relevance' => null,
+                    'problemAnalysis' => null,
+                    'literatureGap' => null,
+                    'methodology' => null,
+                    'writingQuality' => null,
                 ];
                 $notes = is_array($myExaminer?->notes) ? ($myExaminer->notes['note'] ?? '') : '';
 
@@ -397,7 +397,7 @@ class DosenPortalRepository
                     'turnitinFileName' => $docs['turnitinFileName'] ?? $this->findDocNameByKeyword($docs, 'Turnitin', 'Turnitin_'.$base['nim'].'.pdf'),
                     'turnitinFileSize' => $docs['turnitinFileSize'] ?? 'PDF',
                     'scores' => $scores,
-                    'finalScore' => $myExaminer?->final_score !== null ? (float) $myExaminer->final_score : DosenWorkspaceState::calculateSemproScore($scores),
+                    'finalScore' => $myExaminer?->final_score !== null ? (float) $myExaminer->final_score : 0.0,
                     'note' => $notes,
                 ]);
             }
@@ -425,9 +425,9 @@ class DosenPortalRepository
 
             if ($stage === 'kelayakan') {
                 $scores = is_array($myExaminer?->scores) ? $myExaminer->scores : [
-                    'tataTulis' => 85,
-                    'penguasaanKonsep' => 85,
-                    'substansiPenelitian' => 85,
+                    'tataTulis' => null,
+                    'penguasaanKonsep' => null,
+                    'substansiPenelitian' => null,
                 ];
                 $notes = is_array($myExaminer?->notes) ? $myExaminer->notes : [
                     'tataTulis' => '',
@@ -449,7 +449,7 @@ class DosenPortalRepository
                     ],
                     'supervisors' => $supervisors,
                     'scores' => $scores,
-                    'finalScore' => $myExaminer?->final_score !== null ? (float) $myExaminer->final_score : DosenWorkspaceState::calculateKelayakanScore($scores),
+                    'finalScore' => $myExaminer?->final_score !== null ? (float) $myExaminer->final_score : 0.0,
                     'notes' => $notes,
                 ]);
             }
@@ -457,13 +457,13 @@ class DosenPortalRepository
             $supEvals = $project?->supervisorEvaluations ?? collect();
             $supervisorAvg = $supEvals->isNotEmpty()
                 ? round((float) $supEvals->avg('final_score'), 2)
-                : 85.0;
+                : 0.0;
 
             $scores = is_array($myExaminer?->scores) ? $myExaminer->scores : [
-                'perbaikanIsi' => 86,
-                'penyajian' => 85,
-                'mempertahankan' => 86,
-                'etikaBahasa' => 87,
+                'perbaikanIsi' => null,
+                'penyajian' => null,
+                'mempertahankan' => null,
+                'etikaBahasa' => null,
             ];
             $notes = is_array($myExaminer?->notes) ? $myExaminer->notes : [
                 'tataTulis' => '',
@@ -472,10 +472,12 @@ class DosenPortalRepository
             ];
             $examinerAvg = $myExaminer?->final_score !== null
                 ? (float) $myExaminer->final_score
-                : DosenWorkspaceState::calculateSidangAkhirExaminerAverage($scores);
+                : 0.0;
             $integratedScore = $reg->final_score !== null
                 ? (float) $reg->final_score
-                : DosenWorkspaceState::calculateIntegratedFinalScore($supervisorAvg, $examinerAvg);
+                : ($myExaminer?->final_score !== null
+                    ? DosenWorkspaceState::calculateIntegratedFinalScore($supervisorAvg, $examinerAvg)
+                    : 0.0);
 
             return array_merge($base, [
                 'schedule' => $schedule,
@@ -494,7 +496,7 @@ class DosenPortalRepository
                 'scores' => $scores,
                 'examinerScoreAverage' => $examinerAvg,
                 'integratedFinalScore' => $integratedScore,
-                'gradeLetter' => $reg->grade_letter ?? DosenWorkspaceState::resolveGradeLetter($integratedScore),
+                'gradeLetter' => $reg->grade_letter ?? ($integratedScore > 0 ? DosenWorkspaceState::resolveGradeLetter($integratedScore) : '-'),
                 'notes' => $notes,
             ]);
         })->values()->all();
@@ -557,9 +559,8 @@ class DosenPortalRepository
         }
 
         [$registration, $examiner] = $this->findAssignedRegistrationOrFail($user, 'sempro', $nim);
-        $needsRevision = $decision === 'pass_with_revision';
 
-        DB::transaction(function () use ($registration, $examiner, $scores, $finalScore, $note, $decision, $needsRevision): void {
+        DB::transaction(function () use ($registration, $examiner, $scores, $finalScore, $note, $decision): void {
             $examiner->forceFill([
                 'scores' => $scores,
                 'final_score' => $finalScore,
@@ -568,14 +569,33 @@ class DosenPortalRepository
                 'locked_at' => now(),
             ])->save();
 
-            $lockedAvg = $registration->examiners()->whereNotNull('locked_at')->avg('final_score');
-            $final = $lockedAvg !== null ? round((float) $lockedAvg, 2) : $finalScore;
+            $allExaminers = $registration->examiners()->get();
+            $lockedExaminers = $allExaminers->filter(fn (SidangExaminer $item): bool => $item->locked_at !== null);
+
+            if ($allExaminers->isEmpty() || $lockedExaminers->count() < $allExaminers->count()) {
+                return;
+            }
+
+            $avgScore = round((float) $lockedExaminers->avg('final_score'), 2);
+            $failCount = $lockedExaminers->where('decision', 'fail_reapply')->count();
+            $revisionCount = $lockedExaminers->where('decision', 'pass_with_revision')->count();
+
+            if ($failCount === $allExaminers->count() || ($failCount > 0 && $avgScore < 60.0)) {
+                $finalDecision = 'fail_reapply';
+                $finalStatus = 'failed';
+            } elseif ($failCount > 0 || $revisionCount > 0) {
+                $finalDecision = 'pass_with_revision';
+                $finalStatus = 'awaiting_revision';
+            } else {
+                $finalDecision = 'pass_no_revision';
+                $finalStatus = 'completed';
+            }
 
             $registration->forceFill([
-                'status' => $needsRevision ? 'awaiting_revision' : ($decision === 'fail_reapply' ? 'failed' : 'completed'),
-                'final_score' => $final,
-                'grade_letter' => DosenWorkspaceState::resolveGradeLetter($final),
-                'decision' => $decision,
+                'status' => $finalStatus,
+                'final_score' => $avgScore,
+                'grade_letter' => DosenWorkspaceState::resolveGradeLetter($avgScore),
+                'decision' => $finalDecision,
                 'graded_at' => now(),
             ])->save();
         });
@@ -642,7 +662,7 @@ class DosenPortalRepository
 
         [$registration, $examiner] = $this->findAssignedRegistrationOrFail($user, 'kelayakan', $nim);
 
-        DB::transaction(function () use ($registration, $examiner, $scores, $finalScore, $notes, $decision, $needsRevision): void {
+        DB::transaction(function () use ($registration, $examiner, $scores, $finalScore, $notes, $decision): void {
             $examiner->forceFill([
                 'scores' => $scores,
                 'final_score' => $finalScore,
@@ -651,14 +671,37 @@ class DosenPortalRepository
                 'locked_at' => now(),
             ])->save();
 
-            $lockedAvg = $registration->examiners()->whereNotNull('locked_at')->avg('final_score');
-            $final = $lockedAvg !== null ? round((float) $lockedAvg, 2) : $finalScore;
+            $allExaminers = $registration->examiners()->get();
+            $lockedExaminers = $allExaminers->filter(fn (SidangExaminer $item): bool => $item->locked_at !== null);
+
+            if ($allExaminers->isEmpty() || $lockedExaminers->count() < $allExaminers->count()) {
+                return;
+            }
+
+            $avgScore = round((float) $lockedExaminers->avg('final_score'), 2);
+            $failCount = $lockedExaminers->where('decision', 'tidak_layak')->count();
+            $majorCount = $lockedExaminers->where('decision', 'layak_perbaikan_mayor')->count();
+            $minorCount = $lockedExaminers->where('decision', 'layak_perbaikan_minor')->count();
+
+            if ($failCount >= 2 || ($failCount > 0 && $avgScore < 60.0)) {
+                $finalDecision = 'tidak_layak';
+                $finalStatus = 'failed';
+            } elseif ($failCount > 0 || $majorCount > 0) {
+                $finalDecision = 'layak_perbaikan_mayor';
+                $finalStatus = 'awaiting_revision';
+            } elseif ($minorCount > 0) {
+                $finalDecision = 'layak_perbaikan_minor';
+                $finalStatus = 'awaiting_revision';
+            } else {
+                $finalDecision = 'layak_tanpa_perbaikan';
+                $finalStatus = 'completed';
+            }
 
             $registration->forceFill([
-                'status' => $needsRevision ? 'awaiting_revision' : ($decision === 'tidak_layak' ? 'failed' : 'completed'),
-                'final_score' => $final,
-                'grade_letter' => DosenWorkspaceState::resolveGradeLetter($final),
-                'decision' => $decision,
+                'status' => $finalStatus,
+                'final_score' => $avgScore,
+                'grade_letter' => DosenWorkspaceState::resolveGradeLetter($avgScore),
+                'decision' => $finalDecision,
                 'graded_at' => now(),
             ])->save();
         });
@@ -744,17 +787,35 @@ class DosenPortalRepository
                 'locked_at' => now(),
             ])->save();
 
-            $lockedAvg = $registration->examiners()->whereNotNull('locked_at')->avg('final_score');
-            $allExaminersAvg = $lockedAvg !== null ? round((float) $lockedAvg, 2) : $examinerAverage;
+            $allExaminers = $registration->examiners()->get();
+            $lockedExaminers = $allExaminers->filter(fn (SidangExaminer $item): bool => $item->locked_at !== null);
+
+            if ($allExaminers->isEmpty() || $lockedExaminers->count() < $allExaminers->count()) {
+                return;
+            }
+
+            $allExaminersAvg = round((float) $lockedExaminers->avg('final_score'), 2);
             $integratedScore = DosenWorkspaceState::calculateIntegratedFinalScore($supervisorAverage, $allExaminersAvg);
 
+            $failCount = $lockedExaminers->where('decision', 'tidak_lulus')->count();
+            $revisionCount = $lockedExaminers->where('decision', 'lulus_dengan_perbaikan')->count();
+
+            if ($failCount >= 2 || ($failCount > 0 && $integratedScore < 60.0)) {
+                $finalDecision = 'tidak_lulus';
+                $finalStatus = 'failed';
+            } elseif ($failCount > 0 || $revisionCount > 0) {
+                $finalDecision = 'lulus_dengan_perbaikan';
+                $finalStatus = 'awaiting_revision';
+            } else {
+                $finalDecision = 'lulus_tanpa_perbaikan';
+                $finalStatus = 'completed';
+            }
+
             $registration->forceFill([
-                'status' => $decision === 'lulus_dengan_perbaikan'
-                    ? 'awaiting_revision'
-                    : ($decision === 'tidak_lulus' ? 'failed' : 'completed'),
+                'status' => $finalStatus,
                 'final_score' => $integratedScore,
                 'grade_letter' => DosenWorkspaceState::resolveGradeLetter($integratedScore),
-                'decision' => $decision,
+                'decision' => $finalDecision,
                 'graded_at' => now(),
             ])->save();
         });

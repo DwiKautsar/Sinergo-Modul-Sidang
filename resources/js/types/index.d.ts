@@ -62,6 +62,9 @@ export interface SemproStatusData {
     steps: SemproStatusStep[];
     resultLabel: string;
     isPassed: boolean;
+    isEvaluated?: boolean;
+    requiresRevision?: boolean;
+    isFailed?: boolean;
     averageScore: string;
     examiners: SemproExaminerInfo[];
     downloads: SemproDownloadItem[];
@@ -520,11 +523,11 @@ export interface DosenBoardMemberStatus {
 }
 
 export interface DosenSemproRubricScores {
-    relevance: number;
-    problemAnalysis: number;
-    literatureGap: number;
-    methodology: number;
-    writingQuality: number;
+    relevance: number | null;
+    problemAnalysis: number | null;
+    literatureGap: number | null;
+    methodology: number | null;
+    writingQuality: number | null;
 }
 
 export type SemproDecision = 'pass_no_revision' | 'pass_with_revision' | 'fail_reapply';
@@ -550,9 +553,9 @@ export interface DosenSemproAssignment {
 }
 
 export interface DosenKelayakanRubricScores {
-    tataTulis: number;
-    penguasaanKonsep: number;
-    substansiPenelitian: number;
+    tataTulis: number | null;
+    penguasaanKonsep: number | null;
+    substansiPenelitian: number | null;
 }
 
 export interface DosenKelayakanNotes {
@@ -600,10 +603,10 @@ export interface DosenKelayakanAssignment {
 }
 
 export interface DosenSidangAkhirRubricScores {
-    perbaikanIsi: number;
-    penyajian: number;
-    mempertahankan: number;
-    etikaBahasa: number;
+    perbaikanIsi: number | null;
+    penyajian: number | null;
+    mempertahankan: number | null;
+    etikaBahasa: number | null;
 }
 
 export interface DosenSidangAkhirNotes {
@@ -668,7 +671,10 @@ export type KaprodiPlottingStatus =
     | 'revision_needed'
     | 'ready_plotting'
     | 'plotted'
-    | 'scheduled';
+    | 'scheduled'
+    | 'awaiting_revision'
+    | 'completed'
+    | 'failed';
 
 export interface KaprodiLecturerLoad {
     name: string;

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\DosenWorkspaceState;
 use App\Services\KaprodiPortalRepository;
 use App\Services\KaprodiWorkspaceState;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -92,9 +93,12 @@ class YudisiumController extends Controller
             'Disahkan Oleh : ' . KaprodiWorkspaceState::resolveKaprodiSummary()['name'],
         ]);
 
+        $safeFilename = FilenameSanitizer::sanitize('SK_Yudisium_SKL_'.$nim.'.rtf', 'SK_Yudisium_SKL.rtf');
+
         return response($content, 200, [
             'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="SK_Yudisium_SKL_' . $nim . '.rtf"',
+            'Content-Disposition' => 'attachment; filename="'.$safeFilename.'"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 }

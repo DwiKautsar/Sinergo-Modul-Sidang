@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -191,16 +192,16 @@ class SidangKelayakanController extends Controller
         $repository->saveStageRegistration($request, 'kelayakan', [
             'title' => $validated['title'],
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
-            'draftFileName' => $draftFile->getClientOriginalName(),
+            'draftFileName' => FilenameSanitizer::sanitize($draftFile->getClientOriginalName(), 'draft_kelayakan.pdf'),
             'draftFileSize' => $this->formatBytes((int) $draftFile->getSize()),
             'draftPath' => $draftPath,
-            'turnitinFileName' => $turnitinFile->getClientOriginalName(),
+            'turnitinFileName' => FilenameSanitizer::sanitize($turnitinFile->getClientOriginalName(), 'turnitin_kelayakan.pdf'),
             'turnitinFileSize' => $this->formatBytes((int) $turnitinFile->getSize()),
             'turnitinPath' => $turnitinPath,
-            'guidanceCardFileName' => $guidanceCardFile->getClientOriginalName(),
+            'guidanceCardFileName' => FilenameSanitizer::sanitize($guidanceCardFile->getClientOriginalName(), 'kartu_bimbingan.pdf'),
             'guidanceCardFileSize' => $this->formatBytes((int) $guidanceCardFile->getSize()),
             'guidanceCardPath' => $guidanceCardPath,
-            'transcriptFileName' => $transcriptFile->getClientOriginalName(),
+            'transcriptFileName' => FilenameSanitizer::sanitize($transcriptFile->getClientOriginalName(), 'transkrip.pdf'),
             'transcriptFileSize' => $this->formatBytes((int) $transcriptFile->getSize()),
             'transcriptPath' => $transcriptPath,
         ], $validated['title']);
@@ -212,6 +213,12 @@ class SidangKelayakanController extends Controller
 
     public function storeRevision(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
+        if ($repository->isPersistedStudent($request->user()) && $repository->getStageRegistration($request, 'kelayakan') === null) {
+            throw ValidationException::withMessages([
+                'revision_file' => 'Anda belum memiliki pendaftaran Sidang Kelayakan yang aktif.',
+            ]);
+        }
+
         $request->validate([
             'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
         ], [
@@ -227,7 +234,7 @@ class SidangKelayakanController extends Controller
         );
 
         $repository->saveStageRevision($request, 'kelayakan', [
-            'fileName' => $revisionFile->getClientOriginalName(),
+            'fileName' => FilenameSanitizer::sanitize($revisionFile->getClientOriginalName(), 'perbaikan_kelayakan.pdf'),
             'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
             'filePath' => $revisionPath,

@@ -102,7 +102,7 @@ class SsoAuthController extends Controller
             $request->session()->regenerate();
             $request->session()->put('sso_id_token', $idToken);
 
-            return redirect()->intended(SsoService::homeRouteForRole($user->role));
+            return redirect()->to(self::resolveSafeIntendedUrl($request, $user->role));
         } catch (Throwable $e) {
             Log::warning('SSO callback failed', [
                 'exception' => $e::class,
@@ -130,6 +130,58 @@ class SsoAuthController extends Controller
         return Inertia::location(
             $this->ssoService->buildLogoutUrl(is_string($idToken) ? $idToken : null)
         );
+    }
+
+    /**
+     * Pastikan tujuan redirect pasca-login tetap same-origin dan sesuai otorisasi role pengguna.
+     */
+    public static function resolveSafeIntendedUrl(Request $request, ?string $role): string
+    {
+        $fallback = SsoService::homeRouteForRole($role);
+        $rawIntended = $request->session()->pull('url.intended');
+
+        if (! is_string($rawIntended)) {
+            return $fallback;
+        }
+
+        $intended = trim($rawIntended);
+        if ($intended === '' || str_starts_with($intended, '//') || preg_match('/[\x00-\x1F\x7F\\\\]/', $intended) === 1) {
+            return $fallback;
+        }
+
+        $parsed = parse_url($intended);
+        if (! is_array($parsed)) {
+            return $fallback;
+        }
+
+        if (isset($parsed['scheme']) || isset($parsed['host'])) {
+            $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+            $host = strtolower((string) ($parsed['host'] ?? ''));
+            if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+                return $fallback;
+            }
+
+            $intendedOrigin = $scheme.'://'.$host.(isset($parsed['port']) ? ':'.$parsed['port'] : '');
+            if ($intendedOrigin !== strtolower($request->getSchemeAndHttpHost())) {
+                return $fallback;
+            }
+        }
+
+        $path = '/'.ltrim((string) ($parsed['path'] ?? ''), '/');
+        $allowedByRole = match ($role) {
+            'mahasiswa' => str_starts_with($path, '/mahasiswa'),
+            'dosen' => str_starts_with($path, '/dosen'),
+            'kaprodi' => str_starts_with($path, '/kaprodi') || str_starts_with($path, '/dosen'),
+            default => false,
+        };
+
+        if (! $allowedByRole) {
+            return $fallback;
+        }
+
+        return isset($parsed['query']) && $parsed['query'] !== ''
+            ? $path.'?'.$parsed['query']
+            : $path;
     }
 
     private function renderSsoError(Request $request, string $message): SymfonyResponse

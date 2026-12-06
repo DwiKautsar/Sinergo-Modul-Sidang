@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -66,7 +67,7 @@ class AttendanceResumeController extends Controller
             'id' => (string) Str::uuid(),
             'defenseSessionId' => $sessionId,
             'defenseLabel' => $defenseLabel,
-            'fileName' => $file->getClientOriginalName(),
+            'fileName' => FilenameSanitizer::sanitize($file->getClientOriginalName(), 'resume.pdf'),
             'fileSizeLabel' => $sizeLabel,
             'storedPath' => $storedPath,
             'fileHash' => $fileHash,

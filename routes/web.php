@@ -30,12 +30,14 @@ Route::get('/', function (Request $request) {
 })->name('home');
 
 Route::get('/login', [SsoAuthController::class, 'redirectToSso'])
+    ->middleware('throttle:sso-auth')
     ->name('login');
 
 Route::get('/sso/login', [SsoAuthController::class, 'redirectToSso'])
+    ->middleware('throttle:sso-auth')
     ->name('sso.launch');
 
-Route::prefix('auth')->name('sso.')->group(function (): void {
+Route::prefix('auth')->name('sso.')->middleware('throttle:sso-auth')->group(function (): void {
     Route::get('/login', [SsoAuthController::class, 'redirectToSso'])
         ->name('login');
 
@@ -61,9 +63,11 @@ Route::prefix('mahasiswa')
         ->name('bimbingan.index');
 
     Route::post('/bimbingan', [BimbinganController::class, 'store'])
+        ->middleware('throttle:portal-mutations')
         ->name('bimbingan.store');
 
     Route::post('/resume-kehadiran', [AttendanceResumeController::class, 'store'])
+        ->middleware('throttle:file-uploads')
         ->name('resume.store');
 
     Route::get('/resume-kehadiran/template', [AttendanceResumeController::class, 'downloadTemplate'])
@@ -73,9 +77,11 @@ Route::prefix('mahasiswa')
         ->name('sempro.index');
 
     Route::post('/seminar-proposal', [SeminarProposalController::class, 'store'])
+        ->middleware('throttle:file-uploads')
         ->name('sempro.store');
 
     Route::post('/seminar-proposal/perbaikan', [SeminarProposalController::class, 'storeRevision'])
+        ->middleware('throttle:file-uploads')
         ->name('sempro.revision.store');
 
     Route::get('/seminar-proposal/dokumen/{type}', [SeminarProposalController::class, 'downloadDocument'])
@@ -85,9 +91,11 @@ Route::prefix('mahasiswa')
         ->name('kelayakan.index');
 
     Route::post('/sidang-kelayakan', [SidangKelayakanController::class, 'store'])
+        ->middleware('throttle:file-uploads')
         ->name('kelayakan.store');
 
     Route::post('/sidang-kelayakan/perbaikan', [SidangKelayakanController::class, 'storeRevision'])
+        ->middleware('throttle:file-uploads')
         ->name('kelayakan.revision.store');
 
     Route::get('/sidang-kelayakan/dokumen/{type}', [SidangKelayakanController::class, 'downloadDocument'])
@@ -97,12 +105,15 @@ Route::prefix('mahasiswa')
         ->name('sidang-akhir.index');
 
     Route::post('/sidang-akhir', [SidangAkhirController::class, 'store'])
+        ->middleware('throttle:file-uploads')
         ->name('sidang-akhir.store');
 
     Route::post('/sidang-akhir/perbaikan', [SidangAkhirController::class, 'storeRevision'])
+        ->middleware('throttle:file-uploads')
         ->name('sidang-akhir.revision.store');
 
     Route::post('/sidang-akhir/ajukan-konfirmasi', [SidangAkhirController::class, 'submitRevisionConfirmation'])
+        ->middleware('throttle:portal-mutations')
         ->name('sidang-akhir.confirm-revision');
 
     Route::get('/sidang-akhir/dokumen/{type}', [SidangAkhirController::class, 'downloadDocument'])
@@ -112,6 +123,7 @@ Route::prefix('mahasiswa')
         ->name('yudisium.index');
 
     Route::post('/yudisium', [YudisiumController::class, 'store'])
+        ->middleware('throttle:file-uploads')
         ->name('yudisium.store');
 
     Route::get('/yudisium/dokumen/{type}', [YudisiumController::class, 'downloadDocument'])
@@ -123,6 +135,7 @@ Route::redirect('/dosen', '/dosen/beranda');
 Route::prefix('dosen')
     ->name('dosen.')
     ->middleware(['auth', 'portal.role:dosen,kaprodi'])
+    ->where(['nim' => '[A-Za-z0-9._-]{3,32}'])
     ->group(function (): void {
     Route::get('/beranda', [DosenDashboardController::class, 'beranda'])
         ->name('beranda');
@@ -135,15 +148,18 @@ Route::prefix('dosen')
 
     Route::post('/bimbingan/{nim}/sesi/{sessionNumber}', [DosenBimbinganController::class, 'reviewSession'])
         ->whereNumber('sessionNumber')
+        ->middleware('throttle:portal-mutations')
         ->name('bimbingan.session.review');
 
     Route::post('/bimbingan/{nim}/nilai-d04', [DosenBimbinganController::class, 'storeEvaluation'])
+        ->middleware('throttle:portal-mutations')
         ->name('bimbingan.d04.store');
 
     Route::get('/bimbingan/{nim}/kartu-bimbingan', [DosenBimbinganController::class, 'downloadCard'])
         ->name('bimbingan.card.download');
 
     Route::post('/bimbingan/{nim}/revisi-kelayakan', [DosenBimbinganController::class, 'reviewKelayakanRevision'])
+        ->middleware('throttle:portal-mutations')
         ->name('bimbingan.kelayakan.review');
 
     Route::get('/bimbingan/{nim}/revisi-kelayakan/unduh', [DosenBimbinganController::class, 'downloadKelayakanRevision'])
@@ -156,9 +172,11 @@ Route::prefix('dosen')
         ->name('pengujian.sempro.show');
 
     Route::post('/pengujian/seminar-proposal/{nim}/nilai', [DosenSeminarProposalController::class, 'storeEvaluation'])
+        ->middleware('throttle:portal-mutations')
         ->name('pengujian.sempro.store');
 
     Route::post('/pengujian/seminar-proposal/{nim}/verifikasi-revisi', [DosenSeminarProposalController::class, 'verifyRevision'])
+        ->middleware('throttle:portal-mutations')
         ->name('pengujian.sempro.revision.verify');
 
     Route::get('/pengujian/seminar-proposal/{nim}/dokumen/{type}', [DosenSeminarProposalController::class, 'downloadDocument'])
@@ -171,9 +189,11 @@ Route::prefix('dosen')
         ->name('pengujian.kelayakan.show');
 
     Route::post('/pengujian/sidang-kelayakan/{nim}/nilai', [DosenSidangKelayakanController::class, 'storeEvaluation'])
+        ->middleware('throttle:portal-mutations')
         ->name('pengujian.kelayakan.store');
 
     Route::post('/pengujian/sidang-kelayakan/{nim}/verifikasi-revisi', [DosenSidangKelayakanController::class, 'verifyRevision'])
+        ->middleware('throttle:portal-mutations')
         ->name('pengujian.kelayakan.revision.verify');
 
     Route::get('/pengujian/sidang-kelayakan/{nim}/dokumen/{type}', [DosenSidangKelayakanController::class, 'downloadDocument'])
@@ -186,9 +206,11 @@ Route::prefix('dosen')
         ->name('pengujian.akhir.show');
 
     Route::post('/pengujian/sidang-akhir/{nim}/nilai', [DosenSidangAkhirController::class, 'storeEvaluation'])
+        ->middleware('throttle:portal-mutations')
         ->name('pengujian.akhir.store');
 
     Route::post('/pengujian/sidang-akhir/{nim}/verifikasi-revisi', [DosenSidangAkhirController::class, 'verifyRevision'])
+        ->middleware('throttle:portal-mutations')
         ->name('pengujian.akhir.revision.verify');
 
     Route::get('/pengujian/sidang-akhir/{nim}/dokumen/{type}', [DosenSidangAkhirController::class, 'downloadDocument'])
@@ -200,6 +222,7 @@ Route::redirect('/kaprodi', '/kaprodi/beranda');
 Route::prefix('kaprodi')
     ->name('kaprodi.')
     ->middleware(['auth', 'portal.role:kaprodi'])
+    ->where(['nim' => '[A-Za-z0-9._-]{3,32}'])
     ->group(function (): void {
     Route::get('/beranda', [KaprodiDashboardController::class, 'beranda'])
         ->name('beranda');
@@ -208,27 +231,33 @@ Route::prefix('kaprodi')
         ->name('plotting.index');
 
     Route::post('/plotting/{stage}/{nim}/verifikasi', [KaprodiPlottingController::class, 'verify'])
+        ->middleware('throttle:portal-mutations')
         ->name('plotting.verify');
 
     Route::post('/plotting/{stage}/{nim}/penguji', [KaprodiPlottingController::class, 'assignBoard'])
+        ->middleware('throttle:portal-mutations')
         ->name('plotting.assign');
 
     Route::post('/plotting/sempro/{nim}/pembimbing', [KaprodiPlottingController::class, 'assignSupervisors'])
+        ->middleware('throttle:portal-mutations')
         ->name('plotting.supervisors');
 
     Route::get('/jadwal', [KaprodiScheduleController::class, 'index'])
         ->name('jadwal.index');
 
     Route::post('/jadwal', [KaprodiScheduleController::class, 'store'])
+        ->middleware('throttle:portal-mutations')
         ->name('jadwal.store');
 
     Route::post('/jadwal/{id}/publikasi', [KaprodiScheduleController::class, 'togglePublish'])
+        ->middleware('throttle:portal-mutations')
         ->name('jadwal.publish');
 
     Route::get('/yudisium', [KaprodiYudisiumController::class, 'index'])
         ->name('yudisium.index');
 
     Route::post('/yudisium/{nim}/sahkan', [KaprodiYudisiumController::class, 'approve'])
+        ->middleware('throttle:portal-mutations')
         ->name('yudisium.approve');
 
     Route::get('/yudisium/{nim}/skl', [KaprodiYudisiumController::class, 'downloadSk'])

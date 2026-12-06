@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -197,16 +198,16 @@ class SidangAkhirController extends Controller
         $repository->saveStageRegistration($request, 'sidang-akhir', [
             'title' => $validated['title'],
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
-            'draftFileName' => $draftFile->getClientOriginalName(),
+            'draftFileName' => FilenameSanitizer::sanitize($draftFile->getClientOriginalName(), 'naskah_akhir.pdf'),
             'draftFileSize' => $this->formatBytes((int) $draftFile->getSize()),
             'draftPath' => $draftPath,
-            'turnitinFileName' => $turnitinFile->getClientOriginalName(),
+            'turnitinFileName' => FilenameSanitizer::sanitize($turnitinFile->getClientOriginalName(), 'turnitin_akhir.pdf'),
             'turnitinFileSize' => $this->formatBytes((int) $turnitinFile->getSize()),
             'turnitinPath' => $turnitinPath,
-            'ptesolFileName' => $ptesolFile->getClientOriginalName(),
+            'ptesolFileName' => FilenameSanitizer::sanitize($ptesolFile->getClientOriginalName(), 'ptesol.pdf'),
             'ptesolFileSize' => $this->formatBytes((int) $ptesolFile->getSize()),
             'ptesolPath' => $ptesolPath,
-            'competencyFileName' => $competencyFile->getClientOriginalName(),
+            'competencyFileName' => FilenameSanitizer::sanitize($competencyFile->getClientOriginalName(), 'kompetensi.pdf'),
             'competencyFileSize' => $this->formatBytes((int) $competencyFile->getSize()),
             'competencyPath' => $competencyPath,
         ], $validated['title']);
@@ -218,6 +219,12 @@ class SidangAkhirController extends Controller
 
     public function storeRevision(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
+        if ($repository->isPersistedStudent($request->user()) && $repository->getStageRegistration($request, 'sidang-akhir') === null) {
+            throw ValidationException::withMessages([
+                'revision_file' => 'Anda belum memiliki pendaftaran Sidang Akhir yang aktif.',
+            ]);
+        }
+
         $request->validate([
             'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
         ], [
@@ -233,7 +240,7 @@ class SidangAkhirController extends Controller
         );
 
         $repository->saveStageRevision($request, 'sidang-akhir', [
-            'fileName' => $revisionFile->getClientOriginalName(),
+            'fileName' => FilenameSanitizer::sanitize($revisionFile->getClientOriginalName(), 'perbaikan_sidang_akhir.pdf'),
             'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
             'filePath' => $revisionPath,
@@ -246,6 +253,12 @@ class SidangAkhirController extends Controller
 
     public function submitRevisionConfirmation(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
+        if ($repository->isPersistedStudent($request->user()) && $repository->getStageRegistration($request, 'sidang-akhir') === null) {
+            throw ValidationException::withMessages([
+                'revision' => 'Anda belum memiliki pendaftaran Sidang Akhir yang aktif.',
+            ]);
+        }
+
         $repository->markSidangAkhirRevisionSubmitted($request);
 
         return redirect()

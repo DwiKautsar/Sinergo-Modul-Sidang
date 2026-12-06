@@ -34,6 +34,12 @@ class BimbinganController extends Controller
 
     public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
+        if ($repository->isPersistedStudent($request->user()) && ! DashboardController::resolveStageAccess($request)['bimbingan']) {
+            return redirect()
+                ->route('mahasiswa.beranda.alias')
+                ->with('warning', 'Tahap Bimbingan masih terkunci. Selesaikan pendaftaran Seminar Proposal terlebih dahulu.');
+        }
+
         $validated = $request->validate([
             'supervisor_slot' => ['required', 'integer', 'in:1,2'],
             'session_date' => ['required', 'date'],

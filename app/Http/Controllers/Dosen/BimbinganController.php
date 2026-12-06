@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dosen;
 use App\Http\Controllers\Controller;
 use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response as HttpResponse;
@@ -134,9 +135,12 @@ class BimbinganController extends Controller
 
         $content = DosenWorkspaceState::buildRtfDocument('KARTU BIMBINGAN SKRIPSI — SI RPL UPI', $lines);
 
+        $safeCardName = FilenameSanitizer::sanitize((string) $student['guidanceCardFileName'], 'Kartu_Bimbingan.rtf');
+
         return response($content, 200, [
             'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="' . $student['guidanceCardFileName'] . '"',
+            'Content-Disposition' => 'attachment; filename="'.$safeCardName.'"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -194,9 +198,12 @@ class BimbinganController extends Controller
             "Catatan Mahasiswa : {$revision['studentNote']}",
         ]);
 
+        $safeRevisionName = FilenameSanitizer::sanitize((string) $revision['fileName'], 'Perbaikan_Kelayakan.rtf');
+
         return response($content, 200, [
             'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="' . $revision['fileName'] . '"',
+            'Content-Disposition' => 'attachment; filename="'.$safeRevisionName.'"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -155,13 +156,13 @@ class SeminarProposalController extends Controller
             'title' => $validated['title'],
             'researchField' => $validated['research_field'],
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
-            'proposalFileName' => $proposalFile->getClientOriginalName(),
+            'proposalFileName' => FilenameSanitizer::sanitize($proposalFile->getClientOriginalName(), 'proposal.pdf'),
             'proposalFileSize' => $this->formatBytes((int) $proposalFile->getSize()),
             'proposalPath' => $proposalPath,
-            'turnitinFileName' => $turnitinFile->getClientOriginalName(),
+            'turnitinFileName' => FilenameSanitizer::sanitize($turnitinFile->getClientOriginalName(), 'turnitin.pdf'),
             'turnitinFileSize' => $this->formatBytes((int) $turnitinFile->getSize()),
             'turnitinPath' => $turnitinPath,
-            'siasFileName' => $siasFile->getClientOriginalName(),
+            'siasFileName' => FilenameSanitizer::sanitize($siasFile->getClientOriginalName(), 'sias.png'),
             'siasFileSize' => $this->formatBytes((int) $siasFile->getSize()),
             'siasPath' => $siasPath,
         ], $validated['title'], $validated['research_field']);
@@ -173,6 +174,12 @@ class SeminarProposalController extends Controller
 
     public function storeRevision(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
+        if ($repository->isPersistedStudent($request->user()) && $repository->getStageRegistration($request, 'sempro') === null) {
+            throw ValidationException::withMessages([
+                'revision_file' => 'Anda belum memiliki pendaftaran Seminar Proposal yang aktif.',
+            ]);
+        }
+
         $request->validate([
             'revision_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
         ], [
@@ -188,7 +195,7 @@ class SeminarProposalController extends Controller
         );
 
         $repository->saveStageRevision($request, 'sempro', [
-            'fileName' => $revisionFile->getClientOriginalName(),
+            'fileName' => FilenameSanitizer::sanitize($revisionFile->getClientOriginalName(), 'perbaikan_sempro.pdf'),
             'fileSize' => $this->formatBytes((int) $revisionFile->getSize()),
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
             'filePath' => $revisionPath,

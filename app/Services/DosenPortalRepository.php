@@ -9,6 +9,7 @@ use App\Models\SidangRevision;
 use App\Models\SupervisorEvaluation;
 use App\Models\ThesisProject;
 use App\Models\User;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -985,7 +986,10 @@ class DosenPortalRepository
             if ($revision !== null && $revision->file_path !== '' && Storage::disk('local')->exists($revision->file_path)) {
                 return [
                     'path' => $revision->file_path,
-                    'downloadName' => $revision->file_name ?: ('Perbaikan_Kelayakan_'.$nim.'.pdf'),
+                    'downloadName' => FilenameSanitizer::sanitize(
+                        $revision->file_name ?: ('Perbaikan_Kelayakan_'.$nim.'.pdf'),
+                        'Perbaikan_Kelayakan.pdf'
+                    ),
                 ];
             }
 
@@ -1004,7 +1008,10 @@ class DosenPortalRepository
             if ($revision !== null && $revision->file_path !== '' && Storage::disk('local')->exists($revision->file_path)) {
                 return [
                     'path' => $revision->file_path,
-                    'downloadName' => $revision->file_name ?: ('Revisi_'.$stage.'_'.$nim.'.pdf'),
+                    'downloadName' => FilenameSanitizer::sanitize(
+                        $revision->file_name ?: ('Revisi_'.$stage.'_'.$nim.'.pdf'),
+                        'Revisi_Sidang.pdf'
+                    ),
                 ];
             }
 
@@ -1032,7 +1039,10 @@ class DosenPortalRepository
         if ($path !== '' && Storage::disk('local')->exists($path)) {
             return [
                 'path' => $path,
-                'downloadName' => (string) ($docs[$nameKey] ?? basename($path)),
+                'downloadName' => FilenameSanitizer::sanitize(
+                    (string) ($docs[$nameKey] ?? basename($path)),
+                    basename($path)
+                ),
             ];
         }
 

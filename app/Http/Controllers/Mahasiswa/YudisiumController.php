@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -220,22 +221,22 @@ class YudisiumController extends Controller
         $repository->saveYudisiumRegistration($request, [
             'submittedAt' => now()->format('d M Y, H:i').' WIB',
             'gitRepoUrl' => $validated['git_repo_url'],
-            'finalThesisFileName' => $finalThesisFile->getClientOriginalName(),
+            'finalThesisFileName' => FilenameSanitizer::sanitize($finalThesisFile->getClientOriginalName(), 'naskah_final.pdf'),
             'finalThesisFileSize' => $this->formatBytes((int) $finalThesisFile->getSize()),
             'finalThesisPath' => $finalThesisPath,
-            'repositoryReceiptFileName' => $repoReceiptFile->getClientOriginalName(),
+            'repositoryReceiptFileName' => FilenameSanitizer::sanitize($repoReceiptFile->getClientOriginalName(), 'repositori.pdf'),
             'repositoryReceiptFileSize' => $this->formatBytes((int) $repoReceiptFile->getSize()),
             'repositoryReceiptPath' => $repoReceiptPath,
-            'libraryClearanceFileName' => $libraryClearanceFile->getClientOriginalName(),
+            'libraryClearanceFileName' => FilenameSanitizer::sanitize($libraryClearanceFile->getClientOriginalName(), 'bebas_pustaka.pdf'),
             'libraryClearanceFileSize' => $this->formatBytes((int) $libraryClearanceFile->getSize()),
             'libraryClearancePath' => $libraryClearancePath,
-            'diplomaBirthCertFileName' => $diplomaBirthCertFile->getClientOriginalName(),
+            'diplomaBirthCertFileName' => FilenameSanitizer::sanitize($diplomaBirthCertFile->getClientOriginalName(), 'ijazah_akta.pdf'),
             'diplomaBirthCertFileSize' => $this->formatBytes((int) $diplomaBirthCertFile->getSize()),
             'diplomaBirthCertPath' => $diplomaBirthCertPath,
-            'graduationPhotoFileName' => $graduationPhotoFile->getClientOriginalName(),
+            'graduationPhotoFileName' => FilenameSanitizer::sanitize($graduationPhotoFile->getClientOriginalName(), 'pasfoto.png'),
             'graduationPhotoFileSize' => $this->formatBytes((int) $graduationPhotoFile->getSize()),
             'graduationPhotoPath' => $graduationPhotoPath,
-            'financeClearanceFileName' => $financeClearanceFile->getClientOriginalName(),
+            'financeClearanceFileName' => FilenameSanitizer::sanitize($financeClearanceFile->getClientOriginalName(), 'bebas_ikk.pdf'),
             'financeClearanceFileSize' => $this->formatBytes((int) $financeClearanceFile->getSize()),
             'financeClearancePath' => $financeClearancePath,
         ]);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dosen;
 use App\Http\Controllers\Controller;
 use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
+use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -197,10 +198,12 @@ class SidangAkhirController extends Controller
 
         $doc = $allowed[$type];
         $content = DosenWorkspaceState::buildRtfDocument($doc['title'], $doc['lines']);
+        $safeFilename = FilenameSanitizer::sanitize((string) $doc['filename'], 'Dokumen_Sidang_Akhir.rtf');
 
         return response($content, 200, [
             'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="' . $doc['filename'] . '"',
+            'Content-Disposition' => 'attachment; filename="'.$safeFilename.'"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

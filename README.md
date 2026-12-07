@@ -1,58 +1,100 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div align="center">
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# SINERGO — Modul Sidang Tugas Akhir
 
-## About Laravel
+**Sistem Informasi Pengelolaan Sidang Tugas Akhir & Yudisium**  
+Program Studi Rekayasa Perangkat Lunak S1 · Universitas Pendidikan Indonesia (Kampus di Cibiru)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+[![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](./Dockerfile)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+</div>
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+**SINERGO — Modul Sidang Tugas Akhir** adalah aplikasi web untuk mendukung pengelolaan administrasi dan pelaksanaan tugas akhir mahasiswa pada Program Studi Rekayasa Perangkat Lunak (S1) UPI Kampus di Cibiru, terintegrasi dengan layanan Single Sign-On (SSO) program studi.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Ruang Lingkup Portal
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Portal | Deskripsi Singkat |
+| :--- | :--- |
+| **Mahasiswa** | Pemantauan jadwal sidang terbuka, pencatatan bimbingan, serta pendaftaran dan pelacakan status tahapan tugas akhir hingga yudisium. |
+| **Dosen** | Pengelolaan bimbingan mahasiswa serta penelaahan dan penilaian ujian tugas akhir sesuai penugasan. |
+| **Kaprodi** | Verifikasi pendaftaran, pengelolaan penjadwalan & penugasan dosen, serta pengesahan akhir yudisium. |
 
-## Agentic Development
+---
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Tech Stack
+
+| Lapisan | Teknologi |
+| :--- | :--- |
+| **Backend** | PHP 8.4+, Laravel `^13.17`, Inertia.js (`inertiajs/inertia-laravel ^3.8`) |
+| **Frontend** | React `^19.3`, TypeScript `^7.0`, `@inertiajs/react ^3.11`, Tailwind CSS `^4.0`, Vite `^8.0`, Lucide React |
+| **Autentikasi** | OpenID Connect (OIDC) dengan `firebase/php-jwt ^7.2` |
+| **Database** | PostgreSQL |
+| **Dokumen** | `phpoffice/phpword ^1.1` |
+| **Containerization** | Docker (`php:8.4-fpm-alpine` + `nginx`) |
+
+---
+
+## Instalasi & Pengembangan Lokal
+
+### Prasyarat
+- **PHP `>= 8.4`** beserta ekstensi `pdo_pgsql`, `pgsql`, `zip`, `intl`, `openssl`, `mbstring`
+- **Composer 2**
+- **Node.js `>= 20`** dan `npm`
+- Instance **PostgreSQL** dan kredensial SSO yang aktif
+
+### Langkah Setup
+1. **Clone repository dan masuk ke direktori proyek:**
+   ```bash
+   git clone https://github.com/Sistem-Informasi-RPL-UPI/Sinergo-Modul-Sidang.git
+   cd Sinergo-Modul-Sidang
+   ```
+2. **Instal dependensi backend dan frontend:**
+   ```bash
+   composer install
+   npm install
+   ```
+3. **Siapkan konfigurasi environment:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Sesuaikan konfigurasi database (`DB_*`) dan autentikasi (`SSO_*`) pada berkas `.env`.
+4. **Jalankan migrasi basis data:**
+   ```bash
+   php artisan migrate
+   ```
+5. **Jalankan server pengembangan:**
+   ```bash
+   composer run dev
+   ```
+   Atau jalankan build aset statis tanpa dev server Vite:
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+
+---
+
+## Pengujian
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+npx tsc --noEmit
+npm run build
+./vendor/bin/phpunit --testdox
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Lisensi
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Proyek ini dikembangkan untuk lingkungan internal Program Studi Rekayasa Perangkat Lunak S1, Universitas Pendidikan Indonesia (Kampus di Cibiru) dan dilisensikan di bawah [MIT License](https://opensource.org/licenses/MIT).

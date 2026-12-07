@@ -155,6 +155,8 @@ class OfficialDocumentGeneratorTest extends TestCase
         $this->assertStringContainsString('C. RINGKASAN MATERI YANG DIPRESENTASIKAN', $docXml);
         $this->assertStringContainsString('Mahasiswa yang Disidangkan', $docXml);
         $this->assertStringContainsString('M. Iqbal Ardimansyah, S.T., M.Kom.', $docXml);
+        $this->assertStringContainsString('w:leader="dot"', $docXml);
+        $this->assertGreaterThanOrEqual(40, substr_count($docXml, '<w:tab/>'));
     }
 
     private function extractDocumentXml(string $binary): string

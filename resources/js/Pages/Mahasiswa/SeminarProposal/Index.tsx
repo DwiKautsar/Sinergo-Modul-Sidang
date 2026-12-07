@@ -1,8 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
+import LegacyArchiveBanner from '@/Components/LegacyArchiveBanner';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
+    LegacyArchiveInfo,
     ResumeProgressSummary,
     SemproRegistrationData,
     SemproRevisionData,
@@ -19,6 +21,8 @@ interface SeminarProposalProps extends SharedPageProps {
     revisionSubmission: SemproRevisionData | null;
     statusData: SemproStatusData;
     initialView: 'form' | 'status';
+    fastTrackUnlocked?: boolean;
+    legacyArchive?: LegacyArchiveInfo | null;
 }
 
 function formatSize(bytes: number): string {
@@ -36,6 +40,8 @@ export default function SeminarProposalIndex({
     revisionSubmission,
     statusData,
     initialView,
+    fastTrackUnlocked = false,
+    legacyArchive,
     flash,
 }: SeminarProposalProps) {
     const [activeView, setActiveView] = useState<'form' | 'status'>(initialView);
@@ -88,7 +94,7 @@ export default function SeminarProposalIndex({
         });
     };
 
-    const canSubmitSempro = resumeProgress.isRequirementMet;
+    const canSubmitSempro = resumeProgress.isRequirementMet || fastTrackUnlocked;
     const isEvaluated = statusData.isEvaluated ?? true;
     const isFailed = statusData.isFailed ?? !statusData.isPassed;
     const requiresRevision = statusData.requiresRevision ?? (!isFailed && isEvaluated);
@@ -125,6 +131,8 @@ export default function SeminarProposalIndex({
                         <span>{flash.success}</span>
                     </div>
                 )}
+
+                <LegacyArchiveBanner archive={legacyArchive} />
 
                 {/* Shared Top Cards: Data Mahasiswa + Syarat Pendaftaran */}
                 <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">

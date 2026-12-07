@@ -22,7 +22,8 @@ class BimbinganController extends Controller
         }
 
         $student = DashboardController::resolveStudentSummary($request);
-        $semproCompleted = $repository->getStageRegistration($request, 'sempro') !== null;
+        $semproCompleted = $repository->getStageRegistration($request, 'sempro') !== null
+            || $repository->getFastTrackState($request)['rank'] >= 2;
         $guidanceSummary = self::buildGuidanceSummary($request);
 
         return Inertia::render('Mahasiswa/Bimbingan/Index', [

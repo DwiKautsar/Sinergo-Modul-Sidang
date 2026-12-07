@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Services\OfficialDocumentGenerator;
 use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,11 +38,12 @@ class SidangAkhirController extends Controller
             $guidanceSummary['supervisors']
         );
 
-        $kelayakanCompleted = $kelayakanRegistration !== null;
+        $kelayakanCompleted = $kelayakanRegistration !== null || $repository->getFastTrackState($request)['rank'] >= 3;
         $initialView = ($registration !== null && ($registration['status'] ?? '') !== 'failed')
             ? 'status'
             : 'form';
 
+        $fastTrackTitle = $repository->getFastTrackState($request)['title'];
         $prefilledTitle = 'Rancang Bangun Sistem Informasi Manajemen Tugas Akhir Berbasis Web';
         if (is_array($registration) && ! empty($registration['title'])) {
             $prefilledTitle = $registration['title'];
@@ -49,6 +51,8 @@ class SidangAkhirController extends Controller
             $prefilledTitle = $kelayakanRegistration['title'];
         } elseif (is_array($semproRegistration) && ! empty($semproRegistration['title'])) {
             $prefilledTitle = $semproRegistration['title'];
+        } elseif (is_string($fastTrackTitle) && trim($fastTrackTitle) !== '') {
+            $prefilledTitle = $fastTrackTitle;
         }
 
         $fallbackStatusData = [
@@ -106,20 +110,20 @@ class SidangAkhirController extends Controller
             'downloads' => [
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji 1',
-                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_1.rtf',
-                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_1.docx',
+                    'subtitle' => 'Form Perbaikan Sidang Akhir Resmi',
                     'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-1',
                 ],
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji 2',
-                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_2.rtf',
-                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_2.docx',
+                    'subtitle' => 'Form Perbaikan Sidang Akhir Resmi',
                     'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-2',
                 ],
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji 3',
-                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_3.rtf',
-                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'fileName' => 'Revisi_Sidang_Akhir_Penguji_3.docx',
+                    'subtitle' => 'Form Perbaikan Sidang Akhir Resmi',
                     'downloadUrl' => '/mahasiswa/sidang-akhir/dokumen/revisi-penguji-3',
                 ],
             ],
@@ -133,6 +137,7 @@ class SidangAkhirController extends Controller
             'registration' => $registration,
             'revisionSubmission' => $revisionSubmission,
             'initialView' => $initialView,
+            'legacyArchive' => $repository->buildLegacyArchiveInfo($request, 'sidang-akhir'),
             'requirements' => [
                 ['label' => 'Periode Pendaftaran dibuka', 'met' => true],
                 ['label' => 'Sidang Kelayakan lulus', 'met' => $kelayakanCompleted],
@@ -144,7 +149,7 @@ class SidangAkhirController extends Controller
 
     public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
-        if ($repository->getStageRegistration($request, 'kelayakan') === null) {
+        if ($repository->getStageRegistration($request, 'kelayakan') === null && $repository->getFastTrackState($request)['rank'] < 3) {
             throw ValidationException::withMessages([
                 'kelayakan' => 'Sidang Kelayakan harus diselesaikan sebelum mendaftar Sidang Akhir.',
             ]);
@@ -266,65 +271,90 @@ class SidangAkhirController extends Controller
             ->with('success', 'Pengajuan konfirmasi perbaikan berhasil dikirim ke pembimbing dan penguji.');
     }
 
-    public function downloadDocument(Request $request, string $type, MahasiswaPortalRepository $repository): HttpResponse
-    {
-        $contentMap = [
-            'revisi-penguji-1' => [
-                'filename' => 'Revisi_Sidang_Akhir_Penguji_1.rtf',
-                'heading' => 'FORM CATATAN PERBAIKAN SIDANG AKHIR - PENGUJI 1',
-                'body' => 'Tata Tulis: Perbaiki penomoran tabel Bab III. Penguasaan Konsep: Pertegas landasan teori pengujian. Substansi: Tambahkan batasan skenario uji.',
-            ],
-            'revisi-penguji-2' => [
-                'filename' => 'Revisi_Sidang_Akhir_Penguji_2.rtf',
-                'heading' => 'FORM CATATAN PERBAIKAN SIDANG AKHIR - PENGUJI 2',
-                'body' => 'Tata Tulis: Konsistensi istilah asing. Penguasaan Konsep: Alur data jelas. Substansi: Perjelas metrik evaluasi performa.',
-            ],
-            'revisi-penguji-3' => [
-                'filename' => 'Revisi_Sidang_Akhir_Penguji_3.rtf',
-                'heading' => 'FORM CATATAN PERBAIKAN SIDANG AKHIR - PENGUJI 3',
-                'body' => 'Tata Tulis: Rapikan resolusi diagram alir. Penguasaan Konsep: Baik. Substansi: Lampirkan instrumen validasi pengguna.',
-            ],
-            'form-revisi' => [
-                'filename' => 'Form_Catatan_Perbaikan_Sidang_Akhir.rtf',
-                'heading' => 'REKAP CATATAN PERBAIKAN SIDANG AKHIR (3 PENGUJI)',
-                'body' => 'Meliputi aspek Tata Tulis, Penguasaan Konsep/Teori Dasar, dan Substansi Penelitian.',
-            ],
+    public function downloadDocument(
+        Request $request,
+        string $type,
+        MahasiswaPortalRepository $repository,
+        OfficialDocumentGenerator $generator
+    ): HttpResponse {
+        $filenameMap = [
+            'revisi-penguji-1' => 'Revisi_Sidang_Akhir_Penguji_1.docx',
+            'revisi-penguji-2' => 'Revisi_Sidang_Akhir_Penguji_2.docx',
+            'revisi-penguji-3' => 'Revisi_Sidang_Akhir_Penguji_3.docx',
+            'form-revisi' => 'Form_Catatan_Perbaikan_Sidang_Akhir.docx',
         ];
 
-        if (! array_key_exists($type, $contentMap)) {
+        if (! array_key_exists($type, $filenameMap)) {
             abort(404);
         }
 
-        $doc = $contentMap[$type];
         $student = DashboardController::resolveStudentSummary($request);
         $registration = $repository->getStageRegistration($request, 'sidang-akhir');
+        $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
+        $supervisors = array_map(
+            static fn (array $sup): string => $sup['name'],
+            $guidanceSummary['supervisors']
+        );
+
         $title = is_array($registration) && isset($registration['title'])
-            ? $registration['title']
+            ? (string) $registration['title']
             : 'Rancangan Judul Skripsi Tugas Akhir';
 
-        $safeName = str_replace(['\\', '{', '}'], '', $student['name']);
-        $safeNim = str_replace(['\\', '{', '}'], '', $student['nim']);
-        $safeTitle = str_replace(['\\', '{', '}'], '', $title);
+        $statusData = $repository->buildSidangAkhirStatusData($request, $supervisors, false, [
+            'examiners' => [
+                [
+                    'order' => 1,
+                    'name' => 'Penguji 1',
+                    'tataTulis' => 'Perbaiki penomoran tabel Bab III.',
+                    'penguasaanKonsep' => 'Pertegas landasan teori pengujian.',
+                    'substansiPenelitian' => 'Tambahkan batasan skenario uji.',
+                ],
+                [
+                    'order' => 2,
+                    'name' => 'Penguji 2',
+                    'tataTulis' => 'Konsistensi istilah asing.',
+                    'penguasaanKonsep' => 'Alur data jelas.',
+                    'substansiPenelitian' => 'Perjelas metrik evaluasi performa.',
+                ],
+                [
+                    'order' => 3,
+                    'name' => 'Penguji 3',
+                    'tataTulis' => 'Rapikan resolusi diagram alir.',
+                    'penguasaanKonsep' => 'Baik.',
+                    'substansiPenelitian' => 'Lampirkan instrumen validasi pengguna.',
+                ],
+            ],
+            'downloads' => [],
+        ]);
 
-        $rtf = <<<RTF
-{\\rtf1\\ansi\\deff0
-{\\fonttbl{\\f0 Times New Roman;}}
-\\fs24
-\\qc\\b {$doc['heading']}\\b0\\par
-\\qc Program Studi Rekayasa Perangkat Lunak - UPI Kampus Cibiru\\par
-\\par
-\\ql Nama  : {$safeName}\\par
-NIM   : {$safeNim}\\par
-Judul : {$safeTitle}\\par
-\\par
-\\b Catatan:\\b0\\par
-{$doc['body']}\\par
-}
-RTF;
+        $examinersByOrder = collect($statusData['examiners'] ?? [])->keyBy('order');
+        $examinerRows = [];
+        for ($order = 1; $order <= 3; $order++) {
+            $item = $examinersByOrder->get($order, []);
+            $parts = [];
+            foreach (['Tata Tulis' => 'tataTulis', 'Konsep' => 'penguasaanKonsep', 'Substansi' => 'substansiPenelitian'] as $label => $key) {
+                $val = trim((string) ($item[$key] ?? ''));
+                if ($val !== '') {
+                    $parts[] = "{$label}: {$val}";
+                }
+            }
 
-        return response($rtf, 200, [
-            'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="'.$doc['filename'].'"',
+            $examinerRows[] = [
+                'name' => (string) ($item['name'] ?? 'Penguji '.$order),
+                'notes' => $parts !== [] ? implode("\n", $parts) : '-',
+            ];
+        }
+
+        $binary = $generator->buildFormRevisiSidangAkhir([
+            'studentName' => $student['name'],
+            'nim' => $student['nim'],
+            'title' => $title,
+            'examiners' => $examinerRows,
+        ]);
+
+        return response($binary, 200, [
+            'Content-Type' => OfficialDocumentGenerator::DOCX_MIME,
+            'Content-Disposition' => 'attachment; filename="'.$filenameMap[$type].'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

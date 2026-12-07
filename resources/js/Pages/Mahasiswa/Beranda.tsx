@@ -280,7 +280,11 @@ export default function Beranda({
                                             ) : (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                                     <CheckCircle2 className="h-3.5 w-3.5" />
-                                                    {stage.status === 'in_progress' ? 'Terdaftar' : 'Terbuka'}
+                                                    {stage.status === 'completed'
+                                                        ? 'Lulus (Migrasi)'
+                                                        : stage.status === 'in_progress'
+                                                          ? 'Terdaftar'
+                                                          : 'Terbuka'}
                                                 </span>
                                             )}
                                             <span className="rounded-[4px] border border-brand-sky-border bg-brand-card-soft px-1.5 py-0.5 text-[12px] font-normal text-brand-deep">

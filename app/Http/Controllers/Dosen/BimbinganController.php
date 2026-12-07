@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Models\GuidanceSession;
+use App\Models\ThesisProject;
 use App\Services\DosenPortalRepository;
 use App\Services\DosenWorkspaceState;
+use App\Services\OfficialDocumentGenerator;
 use App\Support\FilenameSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -113,32 +116,84 @@ class BimbinganController extends Controller
             ->with('success', "Nilai Akhir Pembimbing untuk {$studentName} berhasil disimpan dan dikunci.");
     }
 
-    public function downloadCard(Request $request, string $nim, DosenPortalRepository $repository): HttpResponse
-    {
+    public function downloadCard(
+        Request $request,
+        string $nim,
+        DosenPortalRepository $repository,
+        OfficialDocumentGenerator $generator
+    ): HttpResponse {
         $student = $this->findStudentOrFail($request, $nim, $repository);
 
-        $lines = [
-            "Nama Mahasiswa : {$student['studentName']}",
-            "NIM : {$student['nim']}",
-            "{$student['supervisorRole']} : " . DosenWorkspaceState::resolveLecturerSummary()['name'],
-            $student['skNumber'],
-            "Judul Skripsi : {$student['thesisTitle']}",
-            "Progres Pengesahan : {$student['approvedCount']}/{$student['requiredSessions']} Sesi Sah",
-            '',
-            'Riwayat Sesi Bimbingan:',
-        ];
+        $lecturerName = $request->user()?->exists
+            ? $request->user()->name
+            : DosenWorkspaceState::resolveLecturerSummary()['name'];
 
-        foreach ($student['sessions'] as $session) {
-            $lines[] = "#{$session['sessionNumber']} ({$session['sessionDate']}) [{$session['status']}] - {$session['studentMaterial']}";
-            $lines[] = "   Catatan Dosen: {$session['lecturerNote']}";
+        $supervisor1 = $student['supervisorRole'] === 'Pembimbing 1' ? $lecturerName : '-';
+        $supervisor2 = $student['supervisorRole'] === 'Pembimbing 2' ? $lecturerName : '-';
+
+        $mapSessions = static fn (array $sessions): array => array_map(
+            static fn (array $session): array => [
+                'date' => (string) ($session['sessionDate'] ?? '-'),
+                'topic' => (string) ($session['studentMaterial'] ?? '-'),
+                'note' => (string) ($session['lecturerNote'] ?? '-'),
+                'status' => match ($session['status'] ?? 'pending') {
+                    'approved' => 'Disetujui',
+                    'rejected' => 'Ditolak',
+                    default => 'Menunggu',
+                },
+            ],
+            $sessions
+        );
+
+        $p1Sessions = $student['supervisorRole'] === 'Pembimbing 1' ? $mapSessions($student['sessions']) : [];
+        $p2Sessions = $student['supervisorRole'] === 'Pembimbing 2' ? $mapSessions($student['sessions']) : [];
+
+        if ($request->user()?->exists) {
+            $project = ThesisProject::query()
+                ->with(['supervisor1', 'supervisor2', 'guidanceSessions' => fn ($q) => $q->orderBy('session_number')])
+                ->whereHas('student', fn ($q) => $q->where('nim', $nim))
+                ->first();
+
+            if ($project !== null) {
+                $supervisor1 = $project->supervisor1?->name ?? $supervisor1;
+                $supervisor2 = $project->supervisor2?->name ?? $supervisor2;
+
+                $mapModelSessions = static fn (int $slot): array => $project->guidanceSessions
+                    ->where('supervisor_slot', $slot)
+                    ->values()
+                    ->map(static fn (GuidanceSession $session): array => [
+                        'date' => $session->session_date?->format('Y-m-d') ?? '-',
+                        'topic' => $session->student_material,
+                        'note' => $session->lecturer_note ?: '-',
+                        'status' => match ($session->status) {
+                            'approved' => 'Disetujui',
+                            'rejected' => 'Ditolak',
+                            default => 'Menunggu',
+                        },
+                    ])
+                    ->all();
+
+                $p1Sessions = $mapModelSessions(1);
+                $p2Sessions = $mapModelSessions(2);
+            }
         }
 
-        $content = DosenWorkspaceState::buildRtfDocument('KARTU BIMBINGAN SKRIPSI — SI RPL UPI', $lines);
+        $binary = $generator->buildKartuBimbingan([
+            'studentName' => (string) $student['studentName'],
+            'nim' => (string) $student['nim'],
+            'title' => (string) $student['thesisTitle'],
+            'supervisor1' => $supervisor1,
+            'supervisor2' => $supervisor2,
+            'p1Sessions' => $p1Sessions,
+            'p2Sessions' => $p2Sessions,
+        ]);
 
-        $safeCardName = FilenameSanitizer::sanitize((string) $student['guidanceCardFileName'], 'Kartu_Bimbingan.rtf');
+        $fallbackName = "Kartu_Bimbingan_{$student['nim']}.docx";
+        $rawName = preg_replace('/\.rtf$/i', '.docx', (string) ($student['guidanceCardFileName'] ?? $fallbackName)) ?: $fallbackName;
+        $safeCardName = FilenameSanitizer::sanitize($rawName, 'Kartu_Bimbingan.docx');
 
-        return response($content, 200, [
-            'Content-Type' => 'application/rtf',
+        return response($binary, 200, [
+            'Content-Type' => OfficialDocumentGenerator::DOCX_MIME,
             'Content-Disposition' => 'attachment; filename="'.$safeCardName.'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);

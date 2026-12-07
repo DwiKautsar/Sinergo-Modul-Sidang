@@ -9,10 +9,12 @@ use App\Http\Controllers\Dosen\SidangKelayakanController as DosenSidangKelayakan
 use App\Http\Controllers\Kaprodi\DashboardController as KaprodiDashboardController;
 use App\Http\Controllers\Kaprodi\PlottingController as KaprodiPlottingController;
 use App\Http\Controllers\Kaprodi\ScheduleController as KaprodiScheduleController;
+use App\Http\Controllers\Kaprodi\StudentManagementController as KaprodiStudentManagementController;
 use App\Http\Controllers\Kaprodi\YudisiumController as KaprodiYudisiumController;
 use App\Http\Controllers\Mahasiswa\AttendanceResumeController;
 use App\Http\Controllers\Mahasiswa\BimbinganController;
 use App\Http\Controllers\Mahasiswa\DashboardController;
+use App\Http\Controllers\Mahasiswa\LegacyArchiveController;
 use App\Http\Controllers\Mahasiswa\SeminarProposalController;
 use App\Http\Controllers\Mahasiswa\SidangAkhirController;
 use App\Http\Controllers\Mahasiswa\SidangKelayakanController;
@@ -128,6 +130,13 @@ Route::prefix('mahasiswa')
 
     Route::get('/yudisium/dokumen/{type}', [YudisiumController::class, 'downloadDocument'])
         ->name('yudisium.document');
+
+    Route::post('/arsip-migrasi/{stage}', [LegacyArchiveController::class, 'store'])
+        ->middleware('throttle:file-uploads')
+        ->name('legacy-archive.store');
+
+    Route::get('/arsip-migrasi/{stage}/unduh', [LegacyArchiveController::class, 'download'])
+        ->name('legacy-archive.download');
 });
 
 Route::redirect('/dosen', '/dosen/beranda');
@@ -262,4 +271,14 @@ Route::prefix('kaprodi')
 
     Route::get('/yudisium/{nim}/skl', [KaprodiYudisiumController::class, 'downloadSk'])
         ->name('yudisium.skl');
+
+    Route::get('/mahasiswa', [KaprodiStudentManagementController::class, 'index'])
+        ->name('mahasiswa.index');
+
+    Route::post('/mahasiswa/{nim}/penempatan', [KaprodiStudentManagementController::class, 'updatePlacement'])
+        ->middleware('throttle:portal-mutations')
+        ->name('mahasiswa.placement');
+
+    Route::get('/mahasiswa/{nim}/arsip/{stage}', [KaprodiStudentManagementController::class, 'downloadArchive'])
+        ->name('mahasiswa.archive.download');
 });

@@ -73,7 +73,8 @@ class DosenBimbinganTest extends TestCase
     {
         $okResponse = $this->get('/dosen/bimbingan/2300010/kartu-bimbingan');
         $okResponse->assertStatus(200);
-        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Bagas_Kartu_Bimbingan.rtf"');
+        $okResponse->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Bagas_Kartu_Bimbingan.docx"');
 
         $missingResponse = $this->get('/dosen/bimbingan/9999999/kartu-bimbingan');
         $missingResponse->assertStatus(404);

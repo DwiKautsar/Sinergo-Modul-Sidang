@@ -19,7 +19,26 @@ class ThesisProject extends Model
         'supervisor_2_id',
         'supervisor_sk_number',
         'current_stage',
+        'fast_track_stage',
+        'fast_track_note',
+        'legacy_archives',
     ];
+
+    /** @var array<string, string> */
+    protected $casts = [
+        'legacy_archives' => 'array',
+    ];
+
+    public static function stageRank(?string $stage): int
+    {
+        return match ($stage) {
+            'sempro' => 1,
+            'kelayakan' => 2,
+            'sidang-akhir' => 3,
+            'yudisium' => 4,
+            default => 0,
+        };
+    }
 
     public function student(): BelongsTo
     {

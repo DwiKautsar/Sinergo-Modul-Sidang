@@ -204,7 +204,8 @@ class ExampleTest extends TestCase
     {
         $okResponse = $this->get('/mahasiswa/seminar-proposal/dokumen/kartu-bimbingan');
         $okResponse->assertStatus(200);
-        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Template_Kartu_Bimbingan.rtf"');
+        $okResponse->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Template_Kartu_Bimbingan.docx"');
 
         $badResponse = $this->get('/mahasiswa/seminar-proposal/dokumen/../../.env');
         $badResponse->assertStatus(404);
@@ -381,7 +382,8 @@ class ExampleTest extends TestCase
     {
         $okResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-1');
         $okResponse->assertStatus(200);
-        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Revisi_Kelayakan_Penguji_1.rtf"');
+        $okResponse->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Revisi_Kelayakan_Penguji_1.docx"');
 
         $badResponse = $this->get('/mahasiswa/sidang-kelayakan/dokumen/invalid-file');
         $badResponse->assertStatus(404);
@@ -469,7 +471,8 @@ class ExampleTest extends TestCase
 
         $okResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/revisi-penguji-1');
         $okResponse->assertStatus(200);
-        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Revisi_Sidang_Akhir_Penguji_1.rtf"');
+        $okResponse->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $okResponse->assertHeader('Content-Disposition', 'attachment; filename="Revisi_Sidang_Akhir_Penguji_1.docx"');
 
         $badResponse = $this->get('/mahasiswa/sidang-akhir/dokumen/invalid-file');
         $badResponse->assertStatus(404);

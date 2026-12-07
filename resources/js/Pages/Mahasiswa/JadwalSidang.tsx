@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { CalendarX2, CheckCircle2, FileText, Upload } from 'lucide-react';
+import { CalendarX2, CheckCircle2, FileText } from 'lucide-react';
 import { useState } from 'react';
 import ResumeUploadModal from '@/Components/ResumeUploadModal';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
@@ -49,7 +49,6 @@ export default function JadwalSidang({
     flash,
 }: JadwalSidangProps) {
     const [selectedSession, setSelectedSession] = useState<DefenseScheduleItem | null>(null);
-    const [isManualModalOpen, setIsManualModalOpen] = useState(false);
     const isResumeComplete = resumeProgress.isRequirementMet;
     const resumeItems = resumeProgress.items ?? [];
 
@@ -133,23 +132,12 @@ export default function JadwalSidang({
                                     Belum Ada Jadwal Sidang Terpublikasi
                                 </h2>
                                 <p className="mx-auto mt-2 max-w-xl text-[14px] leading-relaxed text-[#454555]">
-                                    Program Studi belum mempublikasikan jadwal sidang akhir terbaru di
-                                    sistem. Jika Anda telah menghadiri sidang kakak tingkat atau
-                                    memiliki lembar resume yang ditandatangani Kaprodi, unggah
-                                    langsung melalui formulir sidang eksternal.
+                                    Program Studi belum mempublikasikan jadwal sidang akhir RPL terbaru di
+                                    sistem. Silakan pantau halaman ini secara berkala untuk melihat jadwal
+                                    sidang terbuka berikutnya.
                                 </p>
 
                                 <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                                    {!isResumeComplete && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsManualModalOpen(true)}
-                                            className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-brand-primary px-5 py-2.5 text-[14px] font-medium text-white shadow-2xs transition hover:bg-brand-deep sm:w-auto"
-                                        >
-                                            <Upload className="h-4 w-4 shrink-0" />
-                                            <span>Unggah Resume Sidang Eksternal</span>
-                                        </button>
-                                    )}
                                     <a
                                         href="/mahasiswa/resume-kehadiran/template"
                                         className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] border border-brand-sky-border bg-white px-5 py-2.5 text-[14px] font-medium text-brand-primary shadow-2xs transition hover:bg-slate-50 sm:w-auto"
@@ -353,17 +341,6 @@ export default function JadwalSidang({
                                         : 'Klik nama atau NIM mahasiswa untuk mengirim resume sidang'}
                                 </p>
                             </div>
-
-                            {scheduleGroups.length > 0 && !isResumeComplete && (
-                                <button
-                                    type="button"
-                                    onClick={() => setIsManualModalOpen(true)}
-                                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-[8px] border border-brand-primary/30 bg-white px-4 py-2.5 text-[13px] font-medium text-brand-primary transition hover:bg-brand-primary hover:text-white"
-                                >
-                                    <Upload className="h-4 w-4 shrink-0" />
-                                    <span>Unggah Resume Sidang Eksternal</span>
-                                </button>
-                            )}
                         </div>
                     </aside>
                 </div>
@@ -371,11 +348,7 @@ export default function JadwalSidang({
 
             <ResumeUploadModal
                 session={selectedSession}
-                manualMode={isManualModalOpen}
-                onClose={() => {
-                    setSelectedSession(null);
-                    setIsManualModalOpen(false);
-                }}
+                onClose={() => setSelectedSession(null)}
             />
         </MahasiswaLayout>
     );

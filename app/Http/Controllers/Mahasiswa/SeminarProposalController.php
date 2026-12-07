@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Services\OfficialDocumentGenerator;
 use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,19 +77,19 @@ class SeminarProposalController extends Controller
             'downloads' => [
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji I',
-                    'fileName' => 'Revisi_Sempro_Penguji_1.rtf',
+                    'fileName' => 'Revisi_Sempro_Penguji_1.docx',
                     'subtitle' => 'Form Evaluasi & Catatan Perbaikan',
                     'downloadUrl' => '/mahasiswa/seminar-proposal/dokumen/revisi-penguji-1',
                 ],
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji II',
-                    'fileName' => 'Revisi_Sempro_Penguji_2.rtf',
+                    'fileName' => 'Revisi_Sempro_Penguji_2.docx',
                     'subtitle' => 'Form Evaluasi & Catatan Perbaikan',
                     'downloadUrl' => '/mahasiswa/seminar-proposal/dokumen/revisi-penguji-2',
                 ],
                 [
                     'sectionTitle' => 'Template Kartu Bimbingan',
-                    'fileName' => 'Template_Kartu_Bimbingan.rtf',
+                    'fileName' => 'Template_Kartu_Bimbingan.docx',
                     'subtitle' => 'Minimal 8x bimbingan per pembimbing',
                     'downloadUrl' => '/mahasiswa/seminar-proposal/dokumen/kartu-bimbingan',
                 ],
@@ -102,6 +103,8 @@ class SeminarProposalController extends Controller
             'registration' => $registration,
             'revisionSubmission' => $revisionSubmission,
             'initialView' => $initialView,
+            'fastTrackUnlocked' => $repository->getFastTrackState($request)['rank'] >= 1,
+            'legacyArchive' => $repository->buildLegacyArchiveInfo($request, 'sempro'),
             'statusData' => $repository->buildSemproStatusData($request, $fallbackStatusData),
         ]);
     }
@@ -109,7 +112,8 @@ class SeminarProposalController extends Controller
     public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
         $resumeProgress = DashboardController::buildResumeProgress($request);
-        if (! $resumeProgress['isRequirementMet']) {
+        $fastTrackRank = $repository->getFastTrackState($request)['rank'];
+        if (! $resumeProgress['isRequirementMet'] && $fastTrackRank < 1) {
             throw ValidationException::withMessages([
                 'resume' => 'Minimal 2 resume kehadiran sidang sah diperlukan sebelum mendaftar Seminar Proposal.',
             ]);
@@ -206,58 +210,96 @@ class SeminarProposalController extends Controller
             ->with('success', 'Berkas perbaikan proposal berhasil dikirim.');
     }
 
-    public function downloadDocument(Request $request, string $type, MahasiswaPortalRepository $repository): HttpResponse
-    {
+    public function downloadDocument(
+        Request $request,
+        string $type,
+        MahasiswaPortalRepository $repository,
+        OfficialDocumentGenerator $generator
+    ): HttpResponse {
         $student = DashboardController::resolveStudentSummary($request);
         $registration = $repository->getStageRegistration($request, 'sempro');
-        $title = $registration['title'] ?? 'Rancangan Judul Proposal Tugas Akhir';
+        $title = is_array($registration) && ! empty($registration['title'])
+            ? (string) $registration['title']
+            : 'Rancangan Judul Proposal Tugas Akhir';
 
-        $contentMap = [
-            'revisi-penguji-1' => [
-                'filename' => 'Revisi_Sempro_Penguji_1.rtf',
-                'heading' => 'FORMULIR HASIL EVALUASI SEMINAR PROPOSAL - PENGUJI 1',
-                'body' => "1. Perjelas metodologi pengujian perangkat lunak pada Bab 3.\\par\n2. Tambahkan studi pustaka terkait arsitektur microservices.",
-            ],
-            'revisi-penguji-2' => [
-                'filename' => 'Revisi_Sempro_Penguji_2.rtf',
-                'heading' => 'FORMULIR HASIL EVALUASI SEMINAR PROPOSAL - PENGUJI 2',
-                'body' => "1. Ruang lingkup batasan masalah perlu ditegaskan.\\par\n2. Perbaiki format kutipan sitasi IEEE.",
-            ],
-            'kartu-bimbingan' => [
-                'filename' => 'Template_Kartu_Bimbingan.rtf',
-                'heading' => 'KARTU KEGIATAN BIMBINGAN TUGAS AKHIR (S1)',
-                'body' => "Minimal 8x bimbingan dengan Pembimbing I dan 8x bimbingan dengan Pembimbing II sebelum Sidang Kelayakan.",
-            ],
-        ];
+        $cohort = preg_match('/^(\d{2})/', (string) $student['nim'], $matches)
+            ? '20'.$matches[1]
+            : '-';
 
-        if (! array_key_exists($type, $contentMap)) {
+        $statusData = $repository->buildSemproStatusData($request, [
+            'examiners' => [
+                [
+                    'order' => 1,
+                    'name' => 'Penguji 1',
+                    'notes' => [
+                        'Perjelas metodologi pengujian perangkat lunak pada Bab 3.',
+                        'Tambahkan studi pustaka terkait arsitektur sistem yang diusulkan.',
+                    ],
+                ],
+                [
+                    'order' => 2,
+                    'name' => 'Penguji 2',
+                    'notes' => [
+                        'Ruang lingkup batasan masalah perlu ditegaskan.',
+                        'Perbaiki format kutipan sitasi sesuai pedoman.',
+                    ],
+                ],
+            ],
+            'downloads' => [],
+        ]);
+
+        $examiners = collect($statusData['examiners'] ?? [])->keyBy('order');
+
+        if ($type === 'kartu-bimbingan') {
+            $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
+            $sessions = collect($guidanceSummary['sessions'] ?? []);
+
+            $mapSessions = static fn (int $slot): array => $sessions
+                ->where('supervisorSlot', $slot)
+                ->values()
+                ->map(static fn (array $item): array => [
+                    'date' => (string) ($item['sessionDate'] ?? '-'),
+                    'topic' => (string) ($item['topic'] ?? '-'),
+                    'note' => (string) ($item['notes'] ?? '-'),
+                    'status' => (string) ($item['status'] ?? 'Menunggu'),
+                ])
+                ->all();
+
+            $binary = $generator->buildKartuBimbingan([
+                'studentName' => $student['name'],
+                'nim' => $student['nim'],
+                'title' => $title,
+                'supervisor1' => $guidanceSummary['supervisors'][0]['name'] ?? '-',
+                'supervisor2' => $guidanceSummary['supervisors'][1]['name'] ?? '-',
+                'p1Sessions' => $mapSessions(1),
+                'p2Sessions' => $mapSessions(2),
+            ]);
+
+            $filename = 'Template_Kartu_Bimbingan.docx';
+        } elseif (in_array($type, ['revisi-penguji-1', 'revisi-penguji-2'], true)) {
+            $order = $type === 'revisi-penguji-1' ? 1 : 2;
+            $examiner = $examiners->get($order);
+            $notes = is_array($examiner) && ! empty($examiner['notes'])
+                ? array_values($examiner['notes'])
+                : ['Belum ada catatan evaluasi dari Penguji '.$order.'.'];
+
+            $binary = $generator->buildFormRevisiSempro([
+                'periodLabel' => 'Periode '.now()->translatedFormat('F Y'),
+                'studentName' => $student['name'],
+                'nim' => $student['nim'],
+                'cohort' => $cohort,
+                'title' => $title,
+                'notes' => $notes,
+            ]);
+
+            $filename = "Revisi_Sempro_Penguji_{$order}.docx";
+        } else {
             abort(404);
         }
 
-        $doc = $contentMap[$type];
-        $safeName = str_replace(['\\', '{', '}'], '', $student['name']);
-        $safeNim = str_replace(['\\', '{', '}'], '', $student['nim']);
-        $safeTitle = str_replace(['\\', '{', '}'], '', $title);
-
-        $rtf = <<<RTF
-{\\rtf1\\ansi\\deff0
-{\\fonttbl{\\f0 Times New Roman;}}
-\\fs24
-\\qc\\b {$doc['heading']}\\b0\\par
-\\qc Program Studi Rekayasa Perangkat Lunak - UPI Kampus Cibiru\\par
-\\par
-\\ql Nama : {$safeName}\\par
-NIM  : {$safeNim}\\par
-Judul: {$safeTitle}\\par
-\\par
-\\b Catatan / Keterangan:\\b0\\par
-{$doc['body']}\\par
-}
-RTF;
-
-        return response($rtf, 200, [
-            'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="'.$doc['filename'].'"',
+        return response($binary, 200, [
+            'Content-Type' => OfficialDocumentGenerator::DOCX_MIME,
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

@@ -4,62 +4,32 @@ namespace Tests\Feature\E2E;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class CrossRoleWorkflowTest extends TestCase
 {
-    public function test_cold_start_manual_resume_validates_label_length(): void
+    public function test_external_manual_resume_without_valid_rpl_schedule_is_rejected(): void
     {
         Storage::fake('local');
         $this->actingAsMahasiswa();
 
-        $response = $this->from('/mahasiswa/jadwal-sidang')->post('/mahasiswa/resume-kehadiran', [
-            'defense_session_id' => 0,
-            'defense_label' => 'Pendek',
-            'resume_file' => UploadedFile::fake()->create('resume-manual.pdf', 256, 'application/pdf'),
-        ]);
-
-        $response->assertRedirect('/mahasiswa/jadwal-sidang');
-        $response->assertSessionHasErrors('defense_label');
-        $this->assertCount(0, Storage::disk('local')->files('resumes'));
-    }
-
-    public function test_cold_start_multiple_manual_resumes_do_not_overwrite_and_unlock_sempro(): void
-    {
-        Storage::fake('local');
-        $this->actingAsMahasiswa();
-
-        $firstResponse = $this->from('/mahasiswa/jadwal-sidang')->post('/mahasiswa/resume-kehadiran', [
+        $zeroSessionResponse = $this->from('/mahasiswa/jadwal-sidang')->post('/mahasiswa/resume-kehadiran', [
             'defense_session_id' => 0,
             'defense_label' => 'Ahmad Fauzi (2101234) - Sistem Monitoring Kehadiran Mahasiswa',
-            'resume_file' => UploadedFile::fake()->create('resume-eksternal-1.pdf', 320, 'application/pdf'),
+            'resume_file' => UploadedFile::fake()->create('resume-eksternal.pdf', 256, 'application/pdf'),
         ]);
 
-        $firstResponse->assertRedirect('/mahasiswa/jadwal-sidang');
-        $firstResponse->assertSessionHas('success');
+        $zeroSessionResponse->assertRedirect('/mahasiswa/jadwal-sidang');
+        $zeroSessionResponse->assertSessionHasErrors('defense_session_id');
 
-        $secondResponse = $this->from('/mahasiswa/jadwal-sidang')->post('/mahasiswa/resume-kehadiran', [
+        $missingSessionResponse = $this->from('/mahasiswa/jadwal-sidang')->post('/mahasiswa/resume-kehadiran', [
             'defense_label' => 'Siti Rahmawati (2105678) - Implementasi Automated Testing REST API',
-            'resume_file' => UploadedFile::fake()->create('resume-eksternal-2.pdf', 410, 'application/pdf'),
+            'resume_file' => UploadedFile::fake()->create('resume-eksternal-2.pdf', 256, 'application/pdf'),
         ]);
 
-        $secondResponse->assertRedirect('/mahasiswa/jadwal-sidang');
-        $secondResponse->assertSessionHas('success');
-
-        $this->assertCount(2, Storage::disk('local')->files('resumes'));
-
-        $jadwalResponse = $this->get('/mahasiswa/jadwal-sidang');
-        $jadwalResponse->assertStatus(200);
-        $jadwalResponse->assertInertia(fn (Assert $page) => $page
-            ->component('Mahasiswa/JadwalSidang')
-            ->where('resumeProgress.approvedCount', 3)
-            ->where('resumeProgress.isRequirementMet', true)
-            ->has('resumeProgress.items', 3)
-        );
-
-        $semproPage = $this->get('/mahasiswa/seminar-proposal');
-        $semproPage->assertStatus(200);
+        $missingSessionResponse->assertRedirect('/mahasiswa/jadwal-sidang');
+        $missingSessionResponse->assertSessionHasErrors('defense_session_id');
+        $this->assertCount(0, Storage::disk('local')->files('resumes'));
     }
 
     public function test_mahasiswa_stage_guards_redirect_locked_stages_and_unlock_after_sempro(): void
@@ -82,9 +52,9 @@ class CrossRoleWorkflowTest extends TestCase
         $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
 
         $this->post('/mahasiswa/resume-kehadiran', [
-            'defense_session_id' => 0,
-            'defense_label' => 'Ahmad Fauzi (2101234) - Sistem Monitoring Kehadiran Mahasiswa',
-            'resume_file' => UploadedFile::fake()->create('resume-eksternal.pdf', 256, 'application/pdf'),
+            'defense_session_id' => 1,
+            'defense_label' => 'Rafa Gyieza - Rancang Bangun Sistem Informasi Manajemen Tugas Akhir Berbasis Web',
+            'resume_file' => UploadedFile::fake()->create('resume-sidang-rpl.pdf', 256, 'application/pdf'),
         ])->assertRedirect();
 
         $this->post('/mahasiswa/seminar-proposal', [

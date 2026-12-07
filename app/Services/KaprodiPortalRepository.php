@@ -768,4 +768,300 @@ class KaprodiPortalRepository
             return now()->toDateString();
         }
     }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getManagedStudents(Request $request): array
+    {
+        if (! $this->isPersistedKaprodi($request->user())) {
+            $baseline = [
+                [
+                    'nim' => '2201234',
+                    'name' => 'Rizky Ramadhan',
+                    'email' => 'rizky.ramadhan@upi.edu',
+                    'angkatan' => 2022,
+                    'title' => 'Sistem Deteksi Anomali Lalu Lintas Jaringan Kampus',
+                    'supervisor1' => 'Dr. Hendra Wijaya, M.T.',
+                    'supervisor2' => 'Rina Fitriyani, M.Kom.',
+                    'supervisorSkNumber' => 'SK/410/UN40.C7/2025',
+                    'fastTrackStage' => 'sidang-akhir',
+                    'fastTrackNote' => 'Angkatan 2022 — Sempro dan Kelayakan lulus sebelum peluncuran sistem.',
+                    'registeredStages' => [],
+                    'archives' => [
+                        [
+                            'stage' => 'sempro',
+                            'stageLabel' => 'Seminar Proposal',
+                            'uploaded' => false,
+                            'fileName' => null,
+                            'fileSizeLabel' => null,
+                            'uploadedAt' => null,
+                            'note' => null,
+                            'downloadUrl' => null,
+                        ],
+                        [
+                            'stage' => 'kelayakan',
+                            'stageLabel' => 'Sidang Kelayakan',
+                            'uploaded' => false,
+                            'fileName' => null,
+                            'fileSizeLabel' => null,
+                            'uploadedAt' => null,
+                            'note' => null,
+                            'downloadUrl' => null,
+                        ],
+                    ],
+                ],
+                [
+                    'nim' => '2300010',
+                    'name' => 'Bagas Aditya Pratama',
+                    'email' => 'bagas.aditya@upi.edu',
+                    'angkatan' => 2023,
+                    'title' => 'Analisis Kinerja Algoritma YOLOv8 pada Deteksi Citra Medis',
+                    'supervisor1' => 'Yulia Retnowati, S.Pd., M.T.',
+                    'supervisor2' => 'Rina Fitriyani, M.Kom.',
+                    'supervisorSkNumber' => 'SK/442/UN40.C7/2025',
+                    'fastTrackStage' => null,
+                    'fastTrackNote' => '',
+                    'registeredStages' => ['sempro'],
+                    'archives' => [],
+                ],
+            ];
+
+            $overrides = $request->session()->get('kaprodi_managed_students', []);
+
+            return collect($baseline)
+                ->keyBy('nim')
+                ->merge(is_array($overrides) ? $overrides : [])
+                ->values()
+                ->all();
+        }
+
+        $students = User::query()
+            ->where('role', 'mahasiswa')
+            ->orderBy('angkatan')
+            ->orderBy('nim')
+            ->get();
+
+        $projects = ThesisProject::query()
+            ->with(['supervisor1', 'supervisor2', 'sidangRegistrations', 'yudisiumApplication'])
+            ->whereIn('student_id', $students->pluck('id'))
+            ->get()
+            ->keyBy('student_id');
+
+        $stageLabels = [
+            'sempro' => 'Seminar Proposal',
+            'kelayakan' => 'Sidang Kelayakan',
+            'sidang-akhir' => 'Sidang Akhir',
+        ];
+
+        return $students->map(function (User $student) use ($projects, $stageLabels): array {
+            /** @var ThesisProject|null $project */
+            $project = $projects->get($student->id);
+            $nim = $student->nim ?? '-';
+            $fastTrackStage = $project?->fast_track_stage;
+            $fastTrackRank = ThesisProject::stageRank($fastTrackStage);
+            $rawArchives = is_array($project?->legacy_archives) ? $project->legacy_archives : [];
+
+            $registeredStages = $project
+                ? $project->sidangRegistrations->pluck('stage')->values()->all()
+                : [];
+            if ($project?->yudisiumApplication !== null) {
+                $registeredStages[] = 'yudisium';
+            }
+
+            $archives = [];
+            foreach ($stageLabels as $stageKey => $stageLabel) {
+                if ($fastTrackRank > ThesisProject::stageRank($stageKey) && ! in_array($stageKey, $registeredStages, true)) {
+                    $fileData = $rawArchives[$stageKey] ?? null;
+                    $isUploaded = is_array($fileData) && ! empty($fileData['storedPath']);
+
+                    $archives[] = [
+                        'stage' => $stageKey,
+                        'stageLabel' => $stageLabel,
+                        'uploaded' => $isUploaded,
+                        'fileName' => $isUploaded ? (string) ($fileData['fileName'] ?? 'arsip.pdf') : null,
+                        'fileSizeLabel' => $isUploaded ? (string) ($fileData['fileSizeLabel'] ?? '-') : null,
+                        'uploadedAt' => $isUploaded ? (string) ($fileData['uploadedAt'] ?? '-') : null,
+                        'note' => $isUploaded ? ($fileData['note'] ?? null) : null,
+                        'downloadUrl' => $isUploaded ? "/kaprodi/mahasiswa/{$nim}/arsip/{$stageKey}" : null,
+                    ];
+                }
+            }
+
+            return [
+                'nim' => $nim,
+                'name' => $student->name,
+                'email' => $student->email,
+                'angkatan' => $student->angkatan,
+                'title' => $project?->title ?? '',
+                'supervisor1' => $project?->supervisor1?->name ?? '',
+                'supervisor2' => $project?->supervisor2?->name ?? '',
+                'supervisorSkNumber' => $project?->supervisor_sk_number ?? '',
+                'fastTrackStage' => $fastTrackStage,
+                'fastTrackNote' => $project?->fast_track_note ?? '',
+                'registeredStages' => $registeredStages,
+                'archives' => $archives,
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * @param array{
+     *     fast_track_stage: ?string,
+     *     fast_track_note: ?string,
+     *     title: ?string,
+     *     supervisor_1: ?string,
+     *     supervisor_2: ?string,
+     *     supervisor_sk_number: ?string
+     * } $payload
+     */
+    public function updateStudentPlacement(Request $request, string $nim, array $payload): string
+    {
+        $fastTrackStage = isset($payload['fast_track_stage']) && $payload['fast_track_stage'] !== ''
+            ? $payload['fast_track_stage']
+            : null;
+        $fastTrackNote = isset($payload['fast_track_note']) && trim($payload['fast_track_note']) !== ''
+            ? trim($payload['fast_track_note'])
+            : null;
+        $title = isset($payload['title']) && trim($payload['title']) !== ''
+            ? trim($payload['title'])
+            : null;
+        $supervisor1Name = isset($payload['supervisor_1']) && trim($payload['supervisor_1']) !== ''
+            ? trim($payload['supervisor_1'])
+            : null;
+        $supervisor2Name = isset($payload['supervisor_2']) && trim($payload['supervisor_2']) !== ''
+            ? trim($payload['supervisor_2'])
+            : null;
+        $skNumber = isset($payload['supervisor_sk_number']) && trim($payload['supervisor_sk_number']) !== ''
+            ? trim($payload['supervisor_sk_number'])
+            : null;
+
+        if (! $this->isPersistedKaprodi($request->user())) {
+            $students = collect($this->getManagedStudents($request))->keyBy('nim');
+            if (! $students->has($nim)) {
+                abort(404);
+            }
+
+            $record = $students->get($nim);
+            $record['fastTrackStage'] = $fastTrackStage;
+            $record['fastTrackNote'] = $fastTrackNote ?? '';
+            if ($title !== null) {
+                $record['title'] = $title;
+            }
+            $record['supervisor1'] = $supervisor1Name ?? '';
+            $record['supervisor2'] = $supervisor2Name ?? '';
+            $record['supervisorSkNumber'] = $skNumber ?? '';
+
+            $stageLabels = [
+                'sempro' => 'Seminar Proposal',
+                'kelayakan' => 'Sidang Kelayakan',
+                'sidang-akhir' => 'Sidang Akhir',
+            ];
+            $rank = ThesisProject::stageRank($fastTrackStage);
+            $archives = [];
+            foreach ($stageLabels as $stageKey => $stageLabel) {
+                if ($rank > ThesisProject::stageRank($stageKey) && ! in_array($stageKey, $record['registeredStages'] ?? [], true)) {
+                    $existing = collect($record['archives'] ?? [])->firstWhere('stage', $stageKey);
+                    $archives[] = $existing ?? [
+                        'stage' => $stageKey,
+                        'stageLabel' => $stageLabel,
+                        'uploaded' => false,
+                        'fileName' => null,
+                        'fileSizeLabel' => null,
+                        'uploadedAt' => null,
+                        'note' => null,
+                        'downloadUrl' => null,
+                    ];
+                }
+            }
+            $record['archives'] = $archives;
+
+            $overrides = $request->session()->get('kaprodi_managed_students', []);
+            $overrides[$nim] = $record;
+            $request->session()->put('kaprodi_managed_students', $overrides);
+
+            return (string) $record['name'];
+        }
+
+        $student = User::query()
+            ->where('role', 'mahasiswa')
+            ->where('nim', $nim)
+            ->firstOrFail();
+
+        $sup1 = null;
+        if ($supervisor1Name !== null) {
+            $sup1 = User::query()
+                ->whereIn('role', ['dosen', 'kaprodi'])
+                ->where('name', $supervisor1Name)
+                ->first();
+            if ($sup1 === null) {
+                throw ValidationException::withMessages([
+                    'supervisor_1' => "Data dosen {$supervisor1Name} tidak ditemukan di database.",
+                ]);
+            }
+        }
+
+        $sup2 = null;
+        if ($supervisor2Name !== null) {
+            $sup2 = User::query()
+                ->whereIn('role', ['dosen', 'kaprodi'])
+                ->where('name', $supervisor2Name)
+                ->first();
+            if ($sup2 === null) {
+                throw ValidationException::withMessages([
+                    'supervisor_2' => "Data dosen {$supervisor2Name} tidak ditemukan di database.",
+                ]);
+            }
+        }
+
+        $project = ThesisProject::query()->firstOrNew(['student_id' => $student->id]);
+        if ($title !== null) {
+            $project->title = $title;
+        } elseif (! $project->exists && empty($project->title)) {
+            $project->title = 'Rancangan Judul Tugas Akhir';
+        }
+
+        if (! $project->exists && empty($project->research_field)) {
+            $project->research_field = 'Rekayasa Perangkat Lunak & Web';
+        }
+
+        $project->supervisor_1_id = $sup1?->id;
+        $project->supervisor_2_id = $sup2?->id;
+        $project->supervisor_sk_number = $skNumber;
+        $project->fast_track_stage = $fastTrackStage;
+        $project->fast_track_note = $fastTrackNote;
+        if ($fastTrackStage !== null) {
+            $project->current_stage = $fastTrackStage;
+        } elseif (! $project->exists && empty($project->current_stage)) {
+            $project->current_stage = 'resume';
+        }
+
+        $project->save();
+
+        return $student->name;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findStudentLegacyArchive(Request $request, string $nim, string $stage): ?array
+    {
+        if (! $this->isPersistedKaprodi($request->user())) {
+            return null;
+        }
+
+        $student = User::query()
+            ->where('role', 'mahasiswa')
+            ->where('nim', $nim)
+            ->first();
+        if ($student === null) {
+            return null;
+        }
+
+        $project = ThesisProject::query()->where('student_id', $student->id)->first();
+        $archives = is_array($project?->legacy_archives) ? $project->legacy_archives : [];
+        $fileData = $archives[$stage] ?? null;
+
+        return is_array($fileData) ? $fileData : null;
+    }
 }

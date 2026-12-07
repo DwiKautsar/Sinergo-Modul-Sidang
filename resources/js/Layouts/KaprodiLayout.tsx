@@ -4,13 +4,14 @@ import {
     CalendarClock,
     ClipboardCheck,
     Menu,
+    Users,
     X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { KaprodiSummary } from '@/types';
 
 interface KaprodiLayoutProps {
-    activeMenu: 'beranda' | 'plotting' | 'jadwal' | 'yudisium';
+    activeMenu: 'beranda' | 'plotting' | 'jadwal' | 'yudisium' | 'mahasiswa';
     kaprodi: KaprodiSummary;
     canvasClassName?: string;
     children: ReactNode;
@@ -34,6 +35,12 @@ const MENU_ITEMS = [
         label: 'Yudisium & SKL',
         href: '/kaprodi/yudisium',
         Icon: Award,
+    },
+    {
+        key: 'mahasiswa' as const,
+        label: 'Manajemen Mahasiswa',
+        href: '/kaprodi/mahasiswa',
+        Icon: Users,
     },
 ] as const;
 

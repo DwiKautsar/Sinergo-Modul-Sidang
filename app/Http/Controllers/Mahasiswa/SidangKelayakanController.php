@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Services\OfficialDocumentGenerator;
 use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,9 @@ class SidangKelayakanController extends Controller
 
         $student = DashboardController::resolveStudentSummary($request);
         $semproRegistration = $repository->getStageRegistration($request, 'sempro');
-        $semproCompleted = $semproRegistration !== null;
+        $fastTrack = $repository->getFastTrackState($request);
+        $fastTrackBypassedSempro = $fastTrack['rank'] >= 2;
+        $semproCompleted = $semproRegistration !== null || $fastTrackBypassedSempro;
         $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
         $registration = $repository->getStageRegistration($request, 'kelayakan');
         $revisionSubmission = $repository->getStageRevision($request, 'kelayakan');
@@ -85,20 +88,20 @@ class SidangKelayakanController extends Controller
             'downloads' => [
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji 1',
-                    'fileName' => 'Revisi_Kelayakan_Penguji_1.rtf',
-                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'fileName' => 'Revisi_Kelayakan_Penguji_1.docx',
+                    'subtitle' => 'Form Catatan Perbaikan Resmi',
                     'downloadUrl' => '/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-1',
                 ],
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji 2',
-                    'fileName' => 'Revisi_Kelayakan_Penguji_2.rtf',
-                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'fileName' => 'Revisi_Kelayakan_Penguji_2.docx',
+                    'subtitle' => 'Form Catatan Perbaikan Resmi',
                     'downloadUrl' => '/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-2',
                 ],
                 [
                     'sectionTitle' => 'Hasil Revisi Penguji 3',
-                    'fileName' => 'Revisi_Kelayakan_Penguji_3.rtf',
-                    'subtitle' => '1.1 MB · Laporan resmi',
+                    'fileName' => 'Revisi_Kelayakan_Penguji_3.docx',
+                    'subtitle' => 'Form Catatan Perbaikan Resmi',
                     'downloadUrl' => '/mahasiswa/sidang-kelayakan/dokumen/revisi-penguji-3',
                 ],
             ],
@@ -107,22 +110,24 @@ class SidangKelayakanController extends Controller
         return Inertia::render('Mahasiswa/SidangKelayakan/Index', [
             'student' => $student,
             'semproCompleted' => $semproCompleted,
-            'semproTitle' => is_array($semproRegistration) ? ($semproRegistration['title'] ?? null) : null,
+            'semproTitle' => is_array($semproRegistration) ? ($semproRegistration['title'] ?? null) : ($fastTrack['title'] ?? null),
             'guidanceSummary' => $guidanceSummary,
             'supervisors' => $supervisors,
             'registration' => $registration,
             'revisionSubmission' => $revisionSubmission,
             'initialView' => $initialView,
+            'fastTrackUnlocked' => $fastTrackBypassedSempro,
+            'legacyArchive' => $repository->buildLegacyArchiveInfo($request, 'kelayakan'),
             'requirements' => [
                 ['label' => 'Periode Pendaftaran dibuka', 'met' => true],
                 ['label' => 'Seminar Proposal lulus', 'met' => $semproCompleted],
                 [
                     'label' => sprintf('Bimbingan Pembimbing 1: %d dari %d', $guidanceSummary['p1Count'], $guidanceSummary['requiredCount']),
-                    'met' => $guidanceSummary['p1Count'] >= $guidanceSummary['requiredCount'],
+                    'met' => $fastTrackBypassedSempro || $guidanceSummary['p1Count'] >= $guidanceSummary['requiredCount'],
                 ],
                 [
                     'label' => sprintf('Bimbingan Pembimbing 2: %d dari %d', $guidanceSummary['p2Count'], $guidanceSummary['requiredCount']),
-                    'met' => $guidanceSummary['p2Count'] >= $guidanceSummary['requiredCount'],
+                    'met' => $fastTrackBypassedSempro || $guidanceSummary['p2Count'] >= $guidanceSummary['requiredCount'],
                 ],
             ],
             'statusData' => $repository->buildKelayakanStatusData($request, $supervisors, $fallbackStatusData),
@@ -131,14 +136,16 @@ class SidangKelayakanController extends Controller
 
     public function store(Request $request, MahasiswaPortalRepository $repository): RedirectResponse
     {
-        if ($repository->getStageRegistration($request, 'sempro') === null) {
+        $fastTrackRank = $repository->getFastTrackState($request)['rank'];
+
+        if ($repository->getStageRegistration($request, 'sempro') === null && $fastTrackRank < 2) {
             throw ValidationException::withMessages([
                 'sempro' => 'Pendaftaran Seminar Proposal harus diselesaikan sebelum mendaftar Sidang Kelayakan.',
             ]);
         }
 
         $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
-        if (! $guidanceSummary['isRequirementMet']) {
+        if (! $guidanceSummary['isRequirementMet'] && $fastTrackRank < 2) {
             throw ValidationException::withMessages([
                 'bimbingan' => 'Minimal 8 sesi bimbingan bersama Pembimbing 1 dan Pembimbing 2 wajib dipenuhi.',
             ]);
@@ -245,65 +252,89 @@ class SidangKelayakanController extends Controller
             ->with('success', 'Berkas perbaikan skripsi Sidang Kelayakan berhasil dikirim.');
     }
 
-    public function downloadDocument(Request $request, string $type, MahasiswaPortalRepository $repository): HttpResponse
-    {
-        $contentMap = [
-            'revisi-penguji-1' => [
-                'filename' => 'Revisi_Kelayakan_Penguji_1.rtf',
-                'heading' => 'FORM CATATAN PERBAIKAN SIDANG KELAYAKAN - PENGUJI 1',
-                'body' => 'Tata Tulis: Perbaiki penomoran tabel Bab III. Penguasaan Konsep: Pertegas landasan teori pengujian. Substansi: Tambahkan batasan skenario uji.',
-            ],
-            'revisi-penguji-2' => [
-                'filename' => 'Revisi_Kelayakan_Penguji_2.rtf',
-                'heading' => 'FORM CATATAN PERBAIKAN SIDANG KELAYAKAN - PENGUJI 2',
-                'body' => 'Tata Tulis: Konsistensi istilah asing. Penguasaan Konsep: Alur data jelas. Substansi: Perjelas metrik evaluasi performa.',
-            ],
-            'revisi-penguji-3' => [
-                'filename' => 'Revisi_Kelayakan_Penguji_3.rtf',
-                'heading' => 'FORM CATATAN PERBAIKAN SIDANG KELAYAKAN - PENGUJI 3',
-                'body' => 'Tata Tulis: Rapikan resolusi diagram alir. Penguasaan Konsep: Baik. Substansi: Lampirkan instrumen validasi pengguna.',
-            ],
-            'form-revisi' => [
-                'filename' => 'Form_Catatan_Perbaikan_Sidang_Kelayakan.rtf',
-                'heading' => 'REKAP CATATAN PERBAIKAN SIDANG KELAYAKAN (3 PENGUJI)',
-                'body' => 'Meliputi aspek Tata Tulis, Penguasaan Konsep/Teori Dasar, dan Substansi Penelitian.',
-            ],
+    public function downloadDocument(
+        Request $request,
+        string $type,
+        MahasiswaPortalRepository $repository,
+        OfficialDocumentGenerator $generator
+    ): HttpResponse {
+        $filenameMap = [
+            'revisi-penguji-1' => 'Revisi_Kelayakan_Penguji_1.docx',
+            'revisi-penguji-2' => 'Revisi_Kelayakan_Penguji_2.docx',
+            'revisi-penguji-3' => 'Revisi_Kelayakan_Penguji_3.docx',
+            'form-revisi' => 'Form_Catatan_Perbaikan_Sidang_Kelayakan.docx',
         ];
 
-        if (! array_key_exists($type, $contentMap)) {
+        if (! array_key_exists($type, $filenameMap)) {
             abort(404);
         }
 
-        $doc = $contentMap[$type];
         $student = DashboardController::resolveStudentSummary($request);
         $registration = $repository->getStageRegistration($request, 'kelayakan');
+        $guidanceSummary = BimbinganController::buildGuidanceSummary($request);
+        $supervisors = array_map(
+            static fn (array $sup): string => $sup['name'],
+            $guidanceSummary['supervisors']
+        );
+
         $title = is_array($registration) && isset($registration['title'])
-            ? $registration['title']
+            ? (string) $registration['title']
             : 'Rancangan Judul Skripsi Tugas Akhir';
 
-        $safeName = str_replace(['\\', '{', '}'], '', $student['name']);
-        $safeNim = str_replace(['\\', '{', '}'], '', $student['nim']);
-        $safeTitle = str_replace(['\\', '{', '}'], '', $title);
+        $statusData = $repository->buildKelayakanStatusData($request, $supervisors, [
+            'conclusionLabel' => 'Layak dengan perbaikan kecil/minor',
+            'schedule' => ['dateLabel' => '-'],
+            'examiners' => [
+                [
+                    'order' => 1,
+                    'name' => 'Penguji 1',
+                    'tataTulis' => 'Perbaiki penomoran tabel Bab III.',
+                    'penguasaanKonsep' => 'Pertegas landasan teori pengujian.',
+                    'substansiPenelitian' => 'Tambahkan batasan skenario uji.',
+                ],
+                [
+                    'order' => 2,
+                    'name' => 'Penguji 2',
+                    'tataTulis' => 'Konsistensi istilah asing.',
+                    'penguasaanKonsep' => 'Alur data jelas.',
+                    'substansiPenelitian' => 'Perjelas metrik evaluasi performa.',
+                ],
+                [
+                    'order' => 3,
+                    'name' => 'Penguji 3',
+                    'tataTulis' => 'Rapikan resolusi diagram alir.',
+                    'penguasaanKonsep' => 'Baik.',
+                    'substansiPenelitian' => 'Lampirkan instrumen validasi pengguna.',
+                ],
+            ],
+            'downloads' => [],
+        ]);
 
-        $rtf = <<<RTF
-{\\rtf1\\ansi\\deff0
-{\\fonttbl{\\f0 Times New Roman;}}
-\\fs24
-\\qc\\b {$doc['heading']}\\b0\\par
-\\qc Program Studi Rekayasa Perangkat Lunak - UPI Kampus Cibiru\\par
-\\par
-\\ql Nama  : {$safeName}\\par
-NIM   : {$safeNim}\\par
-Judul : {$safeTitle}\\par
-\\par
-\\b Catatan:\\b0\\par
-{$doc['body']}\\par
-}
-RTF;
+        $examinersByOrder = collect($statusData['examiners'] ?? [])->keyBy('order');
+        $examinerList = [];
+        for ($order = 1; $order <= 3; $order++) {
+            $item = $examinersByOrder->get($order, []);
+            $examinerList[] = [
+                'tataTulis' => (string) ($item['tataTulis'] ?? '-'),
+                'penguasaanKonsep' => (string) ($item['penguasaanKonsep'] ?? '-'),
+                'substansiPenelitian' => (string) ($item['substansiPenelitian'] ?? '-'),
+            ];
+        }
 
-        return response($rtf, 200, [
-            'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="'.$doc['filename'].'"',
+        $binary = $generator->buildFormRevisiKelayakan([
+            'studentName' => $student['name'],
+            'nim' => $student['nim'],
+            'title' => $title,
+            'defenseDate' => (string) ($statusData['schedule']['dateLabel'] ?? '-'),
+            'supervisor1' => $supervisors[0] ?? '-',
+            'supervisor2' => $supervisors[1] ?? '-',
+            'statusLabel' => (string) ($statusData['conclusionLabel'] ?? 'Layak dengan perbaikan kecil/minor'),
+            'examiners' => $examinerList,
+        ]);
+
+        return response($binary, 200, [
+            'Content-Type' => OfficialDocumentGenerator::DOCX_MIME,
+            'Content-Disposition' => 'attachment; filename="'.$filenameMap[$type].'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

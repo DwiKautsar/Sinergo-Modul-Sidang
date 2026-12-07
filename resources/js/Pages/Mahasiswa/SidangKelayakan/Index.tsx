@@ -9,6 +9,7 @@ import {
     User,
 } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
+import LegacyArchiveBanner from '@/Components/LegacyArchiveBanner';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
     GuidanceSummary,
@@ -16,6 +17,7 @@ import type {
     KelayakanRequirementItem,
     KelayakanRevisionData,
     KelayakanStatusData,
+    LegacyArchiveInfo,
     SharedPageProps,
     StudentSummary,
 } from '@/types';
@@ -31,6 +33,8 @@ interface SidangKelayakanProps extends SharedPageProps {
     requirements: KelayakanRequirementItem[];
     statusData: KelayakanStatusData;
     initialView: 'form' | 'status';
+    fastTrackUnlocked?: boolean;
+    legacyArchive?: LegacyArchiveInfo | null;
 }
 
 function formatSize(bytes: number): string {
@@ -51,6 +55,8 @@ export default function SidangKelayakanIndex({
     requirements,
     statusData,
     initialView,
+    fastTrackUnlocked = false,
+    legacyArchive,
     flash,
 }: SidangKelayakanProps) {
     const [activeView, setActiveView] = useState<'form' | 'status'>(initialView);
@@ -103,7 +109,7 @@ export default function SidangKelayakanIndex({
         });
     };
 
-    const canSubmit = semproCompleted && guidanceSummary.isRequirementMet;
+    const canSubmit = (semproCompleted && guidanceSummary.isRequirementMet) || fastTrackUnlocked;
     const semproError = (errors as Record<string, string | undefined>).sempro;
     const bimbinganError = (errors as Record<string, string | undefined>).bimbingan;
     const isFailed = statusData.conclusionTone === 'failed';
@@ -145,6 +151,8 @@ export default function SidangKelayakanIndex({
                         <span>{flash.success}</span>
                     </div>
                 )}
+
+                <LegacyArchiveBanner archive={legacyArchive} />
 
                 {(!canSubmit || semproError || bimbinganError) && (
                     <div className="flex flex-col gap-3 rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-3.5 text-[13px] text-amber-900 sm:flex-row sm:items-center sm:justify-between">

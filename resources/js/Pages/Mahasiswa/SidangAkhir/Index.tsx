@@ -9,8 +9,10 @@ import {
     User,
 } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
+import LegacyArchiveBanner from '@/Components/LegacyArchiveBanner';
 import MahasiswaLayout from '@/Layouts/MahasiswaLayout';
 import type {
+    LegacyArchiveInfo,
     SharedPageProps,
     SidangAkhirRegistrationData,
     SidangAkhirRequirementItem,
@@ -29,6 +31,7 @@ interface SidangAkhirProps extends SharedPageProps {
     requirements: SidangAkhirRequirementItem[];
     statusData: SidangAkhirStatusData;
     initialView: 'form' | 'status';
+    legacyArchive?: LegacyArchiveInfo | null;
 }
 
 function formatSize(bytes: number): string {
@@ -48,6 +51,7 @@ export default function SidangAkhirIndex({
     requirements,
     statusData,
     initialView,
+    legacyArchive,
     flash,
 }: SidangAkhirProps) {
     const [activeView, setActiveView] = useState<'form' | 'status'>(initialView);
@@ -140,6 +144,8 @@ export default function SidangAkhirIndex({
                         <span>{flash.success}</span>
                     </div>
                 )}
+
+                <LegacyArchiveBanner archive={legacyArchive} />
 
                 {(!kelayakanCompleted || kelayakanError) && (
                     <div className="flex flex-col gap-3 rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-3.5 text-[13px] text-amber-900 sm:flex-row sm:items-center sm:justify-between">

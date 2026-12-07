@@ -112,7 +112,7 @@ class DosenPortalRepository
                 'thesisTitle' => $project->title,
                 'researchField' => $project->research_field,
                 'requiredSessions' => self::REQUIRED_GUIDANCE_SESSIONS,
-                'guidanceCardFileName' => "{$firstWord}_Kartu_Bimbingan.rtf",
+                'guidanceCardFileName' => "{$firstWord}_Kartu_Bimbingan.docx",
                 'guidanceCardFileSize' => "{$approvedCount}/".self::REQUIRED_GUIDANCE_SESSIONS.' Sesi Sah',
                 'sessions' => $sessions,
                 'approvedCount' => $approvedCount,

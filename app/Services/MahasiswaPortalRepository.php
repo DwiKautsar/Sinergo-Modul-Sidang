@@ -116,31 +116,10 @@ class MahasiswaPortalRepository
 
         $items = $request->session()->get('attendance_resumes', []);
 
-        if ($sessionId > 0) {
-            $filtered = array_values(array_filter(
-                $items,
-                fn (array $item): bool => (int) ($item['defenseSessionId'] ?? 0) !== $sessionId
-            ));
-        } else {
-            $normalizedLabel = mb_strtolower(trim((string) ($payload['defenseLabel'] ?? '')));
-            $filtered = array_values(array_filter(
-                $items,
-                fn (array $item): bool => ! (
-                    (int) ($item['defenseSessionId'] ?? 0) <= 0
-                    && mb_strtolower(trim((string) ($item['defenseLabel'] ?? ''))) === $normalizedLabel
-                )
-            ));
-
-            // Beri ID negatif unik agar unggahan eksternal di mode session tidak saling menimpa
-            $minNegativeId = 0;
-            foreach ($filtered as $existing) {
-                $existingId = (int) ($existing['defenseSessionId'] ?? 0);
-                if ($existingId < $minNegativeId) {
-                    $minNegativeId = $existingId;
-                }
-            }
-            $payload['defenseSessionId'] = $minNegativeId - 1;
-        }
+        $filtered = array_values(array_filter(
+            $items,
+            fn (array $item): bool => (int) ($item['defenseSessionId'] ?? 0) !== $sessionId
+        ));
 
         $filtered[] = $payload;
 
@@ -1265,5 +1244,102 @@ class MahasiswaPortalRepository
             'thesisSummary' => $thesisSummary,
             'statusData' => $statusData,
         ];
+    }
+
+    /**
+     * @return array{stage: ?string, rank: int, note: ?string, archives: array<string, array<string, mixed>>, title: ?string}
+     */
+    public function getFastTrackState(Request $request): array
+    {
+        $user = $request->user();
+        if ($this->isPersistedStudent($user)) {
+            $project = $this->getThesisProject($user);
+            $stage = $project?->fast_track_stage;
+            $archives = is_array($project?->legacy_archives) ? $project->legacy_archives : [];
+
+            return [
+                'stage' => $stage,
+                'rank' => ThesisProject::stageRank($stage),
+                'note' => $project?->fast_track_note,
+                'archives' => $archives,
+                'title' => $project?->title,
+            ];
+        }
+
+        $sessionState = $request->session()->get('mahasiswa_fast_track', []);
+        $stage = is_string($sessionState['stage'] ?? null) ? $sessionState['stage'] : null;
+        $archives = is_array($sessionState['archives'] ?? null) ? $sessionState['archives'] : [];
+
+        return [
+            'stage' => $stage,
+            'rank' => ThesisProject::stageRank($stage),
+            'note' => is_string($sessionState['note'] ?? null) ? $sessionState['note'] : null,
+            'archives' => $archives,
+            'title' => is_string($sessionState['title'] ?? null) ? $sessionState['title'] : null,
+        ];
+    }
+
+    /**
+     * @return array{isBypassed: bool, stageLabel: string, note: ?string, file: ?array<string, mixed>, uploadUrl: string, downloadUrl: string}
+     */
+    public function buildLegacyArchiveInfo(Request $request, string $stage): array
+    {
+        $fastTrack = $this->getFastTrackState($request);
+        $hasRegistration = $this->getStageRegistration($request, $stage) !== null;
+        $isBypassed = ! $hasRegistration && $fastTrack['rank'] > ThesisProject::stageRank($stage);
+        $archive = $fastTrack['archives'][$stage] ?? null;
+
+        $stageLabels = [
+            'sempro' => 'Seminar Proposal',
+            'kelayakan' => 'Sidang Kelayakan',
+            'sidang-akhir' => 'Sidang Akhir',
+        ];
+
+        return [
+            'isBypassed' => $isBypassed,
+            'stageLabel' => $stageLabels[$stage] ?? $stage,
+            'note' => $fastTrack['note'],
+            'file' => is_array($archive) ? [
+                'fileName' => (string) ($archive['fileName'] ?? 'arsip.pdf'),
+                'fileSizeLabel' => (string) ($archive['fileSizeLabel'] ?? '-'),
+                'uploadedAt' => (string) ($archive['uploadedAt'] ?? '-'),
+                'note' => $archive['note'] ?? null,
+            ] : null,
+            'uploadUrl' => "/mahasiswa/arsip-migrasi/{$stage}",
+            'downloadUrl' => "/mahasiswa/arsip-migrasi/{$stage}/unduh",
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    public function saveLegacyArchive(Request $request, string $stage, array $payload): void
+    {
+        $user = $request->user();
+        if ($this->isPersistedStudent($user)) {
+            $project = $this->ensureThesisProject($user);
+            $archives = is_array($project->legacy_archives) ? $project->legacy_archives : [];
+            $archives[$stage] = $payload;
+            $project->forceFill(['legacy_archives' => $archives])->save();
+
+            return;
+        }
+
+        $sessionState = $request->session()->get('mahasiswa_fast_track', []);
+        $archives = is_array($sessionState['archives'] ?? null) ? $sessionState['archives'] : [];
+        $archives[$stage] = $payload;
+        $sessionState['archives'] = $archives;
+        $request->session()->put('mahasiswa_fast_track', $sessionState);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getLegacyArchive(Request $request, string $stage): ?array
+    {
+        $fastTrack = $this->getFastTrackState($request);
+        $archive = $fastTrack['archives'][$stage] ?? null;
+
+        return is_array($archive) ? $archive : null;
     }
 }

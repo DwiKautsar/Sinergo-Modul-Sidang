@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\OfficialDocumentGenerator;
+use Tests\TestCase;
+use ZipArchive;
+
+class OfficialDocumentGeneratorTest extends TestCase
+{
+    public function test_kartu_bimbingan_docx_preserves_template_and_fills_data(): void
+    {
+        $generator = app(OfficialDocumentGenerator::class);
+
+        $binary = $generator->buildKartuBimbingan([
+            'studentName' => 'Rizky Ramadhan',
+            'nim' => '2201234',
+            'title' => 'Implementasi Deteksi Anomali Trafik Jaringan Kampus',
+            'supervisor1' => 'Dr. Hendra Wijaya, M.T.',
+            'supervisor2' => 'Rina Fitriyani, M.Kom.',
+            'p1Sessions' => [
+                [
+                    'date' => '2026-10-10',
+                    'topic' => 'Review Bab I dan Rumusan Masalah',
+                    'note' => 'Perkuat urgensi dataset lokal.',
+                    'status' => 'Disetujui',
+                ],
+            ],
+            'p2Sessions' => [
+                [
+                    'date' => '2026-10-12',
+                    'topic' => 'Arsitektur Ekstraksi Fitur',
+                    'note' => 'Lanjutkan ke implementasi prototipe.',
+                    'status' => 'Disetujui',
+                ],
+            ],
+        ]);
+
+        $xml = $this->extractDocumentXml($binary);
+
+        $this->assertStringContainsString('KARTU KEGIATAN', $xml);
+        $this->assertStringContainsString('Rizky Ramadhan', $xml);
+        $this->assertStringContainsString('2201234', $xml);
+        $this->assertStringContainsString('Dr. Hendra Wijaya, M.T.', $xml);
+        $this->assertStringContainsString('Review Bab I dan Rumusan Masalah', $xml);
+        $this->assertStringContainsString('Arsitektur Ekstraksi Fitur', $xml);
+    }
+
+    public function test_form_revisi_sempro_docx_fills_identity_and_notes(): void
+    {
+        $generator = app(OfficialDocumentGenerator::class);
+
+        $binary = $generator->buildFormRevisiSempro([
+            'periodLabel' => 'Periode Desember 2026',
+            'studentName' => 'Clarissa Putri',
+            'nim' => '2300012',
+            'cohort' => '2023',
+            'title' => 'Rancang Bangun Pipeline GitOps Multi-Tenant',
+            'notes' => [
+                'Tambahkan metrik pemulihan failover.',
+                'Rapikan format sitasi IEEE pada Bab II.',
+            ],
+        ]);
+
+        $xml = $this->extractDocumentXml($binary);
+
+        $this->assertStringContainsString('FORMULIR HASIL EVALUASI SEMINAR PROPOSAL', $xml);
+        $this->assertStringContainsString('Periode Desember 2026', $xml);
+        $this->assertStringContainsString('Clarissa Putri', $xml);
+        $this->assertStringContainsString('2300012', $xml);
+        $this->assertStringContainsString('Tambahkan metrik pemulihan failover.', $xml);
+        $this->assertStringContainsString('Rapikan format sitasi IEEE pada Bab II.', $xml);
+    }
+
+    public function test_form_revisi_kelayakan_docx_fills_three_aspects(): void
+    {
+        $generator = app(OfficialDocumentGenerator::class);
+
+        $binary = $generator->buildFormRevisiKelayakan([
+            'studentName' => 'Dimas Setiawan',
+            'nim' => '2300015',
+            'title' => 'Sistem Presensi Geofencing Terdesentralisasi',
+            'defenseDate' => 'Senin, 15 Desember 2026',
+            'supervisor1' => 'Dr. Hendra Wijaya, M.T.',
+            'supervisor2' => 'Rina Fitriyani, M.Kom.',
+            'statusLabel' => 'Layak dengan perbaikan kecil/minor',
+            'examiners' => [
+                [
+                    'tataTulis' => 'Seragamkan penomoran gambar Bab IV.',
+                    'penguasaanKonsep' => 'Jelaskan skema tanda tangan kriptografi.',
+                    'substansiPenelitian' => 'Tambahkan uji beban 200 perangkat.',
+                ],
+                [
+                    'tataTulis' => 'Perbaiki typo pada abstrak.',
+                    'penguasaanKonsep' => 'Cukup baik.',
+                    'substansiPenelitian' => 'Lampirkan skenario spoofing GPS.',
+                ],
+                [
+                    'tataTulis' => 'Rapikan tabel perbandingan.',
+                    'penguasaanKonsep' => 'Baik.',
+                    'substansiPenelitian' => 'Sertakan evaluasi latensi jaringan.',
+                ],
+            ],
+        ]);
+
+        $xml = $this->extractDocumentXml($binary);
+
+        $this->assertStringContainsString('FORM CATATAN PERBAIKAN', $xml);
+        $this->assertStringContainsString('Dimas Setiawan', $xml);
+        $this->assertStringContainsString('Seragamkan penomoran gambar Bab IV.', $xml);
+        $this->assertStringContainsString('Sertakan evaluasi latensi jaringan.', $xml);
+    }
+
+    public function test_form_revisi_sidang_akhir_docx_strips_mergefields_and_fills_examiners(): void
+    {
+        $generator = app(OfficialDocumentGenerator::class);
+
+        $binary = $generator->buildFormRevisiSidangAkhir([
+            'studentName' => 'Karina Fauzia Setiadi',
+            'nim' => '2402838',
+            'title' => 'Portal Layanan Sidang Tugas Akhir RPL',
+            'examiners' => [
+                ['name' => 'Dr. Budi Santoso, M.Kom.', 'notes' => 'Perluas pengujian regresi keamanan.'],
+                ['name' => 'Yulia Retnowati, S.Pd., M.T.', 'notes' => 'Lengkapi lampiran dokumentasi API.'],
+                ['name' => 'Rina Fitriyani, M.Kom.', 'notes' => 'Rapikan kesimpulan Bab V.'],
+            ],
+        ]);
+
+        $xml = $this->extractDocumentXml($binary);
+
+        $this->assertStringContainsString('FORM PERBAIKAN', $xml);
+        $this->assertStringContainsString('Karina Fauzia Setiadi', $xml);
+        $this->assertStringContainsString('Dr. Budi Santoso, M.Kom.', $xml);
+        $this->assertStringContainsString('Perluas pengujian regresi keamanan.', $xml);
+        $this->assertStringNotContainsString('MERGEFIELD', $xml);
+    }
+
+    private function extractDocumentXml(string $binary): string
+    {
+        $this->assertStringStartsWith('PK', $binary);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'docx_test_');
+        $this->assertNotFalse($tmp);
+        file_put_contents($tmp, $binary);
+
+        try {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($tmp) === true);
+            $xml = $zip->getFromName('word/document.xml');
+            $zip->close();
+            $this->assertIsString($xml);
+
+            return $xml;
+        } finally {
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
+    }
+}

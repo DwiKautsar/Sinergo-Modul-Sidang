@@ -349,7 +349,7 @@ export interface ResumeProgressSummary {
     items: AttendanceResumeItem[];
 }
 
-export type ThesisStageStatus = 'locked' | 'available' | 'in_progress' | 'passed';
+export type ThesisStageStatus = 'locked' | 'available' | 'in_progress' | 'passed' | 'completed';
 
 export type StageSlug = 'sempro' | 'kelayakan' | 'sidang-akhir' | 'yudisium';
 
@@ -768,4 +768,46 @@ export interface KaprodiPendingApproval {
     summary: string;
     actionLabel: string;
     href: string;
+}
+
+export interface LegacyArchiveFileInfo {
+    fileName: string;
+    fileSizeLabel: string;
+    uploadedAt: string;
+    note?: string | null;
+}
+
+export interface LegacyArchiveInfo {
+    isBypassed: boolean;
+    stageLabel: string;
+    note?: string | null;
+    file: LegacyArchiveFileInfo | null;
+    uploadUrl: string;
+    downloadUrl: string;
+}
+
+export interface KaprodiManagedStudentArchive {
+    stage: 'sempro' | 'kelayakan' | 'sidang-akhir';
+    stageLabel: string;
+    uploaded: boolean;
+    fileName: string | null;
+    fileSizeLabel: string | null;
+    uploadedAt: string | null;
+    note: string | null;
+    downloadUrl: string | null;
+}
+
+export interface KaprodiManagedStudent {
+    nim: string;
+    name: string;
+    email: string;
+    angkatan: number | null;
+    title: string;
+    supervisor1: string;
+    supervisor2: string;
+    supervisorSkNumber: string;
+    fastTrackStage: KaprodiStageKey | 'yudisium' | null;
+    fastTrackNote: string;
+    registeredStages: string[];
+    archives: KaprodiManagedStudentArchive[];
 }

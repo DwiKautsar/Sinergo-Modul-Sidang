@@ -135,6 +135,28 @@ class OfficialDocumentGeneratorTest extends TestCase
         $this->assertStringNotContainsString('MERGEFIELD', $xml);
     }
 
+    public function test_template_resume_kehadiran_docx_matches_official_format(): void
+    {
+        $path = resource_path('templates/Template-Resume-Kehadiran-Sidang-RPL.docx');
+        $this->assertFileExists($path);
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path) === true);
+        $docXml = $zip->getFromName('word/document.xml');
+        $headerXml = $zip->getFromName('word/header1.xml');
+        $zip->close();
+
+        $this->assertIsString($docXml);
+        $this->assertIsString($headerXml);
+        $this->assertStringContainsString('UNIVERSITAS PENDIDIKAN INDONESIA', $headerXml);
+        $this->assertStringContainsString('LEMBAR RINGKASAN MATERI SIDANG', $docXml);
+        $this->assertStringContainsString('A. IDENTITAS MAHASISWA', $docXml);
+        $this->assertStringContainsString('B. IDENTITAS SIDANG YANG DIIKUTI', $docXml);
+        $this->assertStringContainsString('C. RINGKASAN MATERI YANG DIPRESENTASIKAN', $docXml);
+        $this->assertStringContainsString('Mahasiswa yang Disidangkan', $docXml);
+        $this->assertStringContainsString('M. Iqbal Ardimansyah, S.T., M.Kom.', $docXml);
+    }
+
     private function extractDocumentXml(string $binary): string
     {
         $this->assertStringStartsWith('PK', $binary);

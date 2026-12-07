@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Services\MahasiswaPortalRepository;
+use App\Services\OfficialDocumentGenerator;
 use App\Support\FilenameSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,43 +79,19 @@ class AttendanceResumeController extends Controller
 
     public function downloadTemplate(): Response
     {
-        $rtfContent = <<<'RTF'
-{\rtf1\ansi\deff0
-{\fonttbl{\f0 Times New Roman;}}
-\fs24
-\qc\b FORM RESUME KEHADIRAN SIDANG AKHIR TUGAS AKHIR\b0\par
-\qc Program Studi Rekayasa Perangkat Lunak - UPI Kampus Cibiru\par
-\par
-\ql\b Identitas Penonton (Mahasiswa)\b0\par
-Nama Mahasiswa : ..............................................................\par
-NIM            : ..............................................................\par
-Angkatan       : ..............................................................\par
-\par
-\b Identitas Sidang yang Dihadiri\b0\par
-Nama Penyaji   : ..............................................................\par
-NIM Penyaji    : ..............................................................\par
-Tanggal / Jam  : ..............................................................\par
-Judul Skripsi  : ..............................................................\par
-...............................................................................\par
-\par
-\b Ringkasan Materi & Catatan Diskusi Sidang (Tulis Tangan)\b0\par
-...............................................................................\par
-...............................................................................\par
-...............................................................................\par
-...............................................................................\par
-...............................................................................\par
-\par
-Mengetahui,\par
-Ketua Program Studi Rekayasa Perangkat Lunak\par
-\par
-\par
-( .................................................. )\par
-}
-RTF;
+        $templatePath = resource_path('templates/Template-Resume-Kehadiran-Sidang-RPL.docx');
+        if (! is_file($templatePath)) {
+            abort(404, 'Template resume kehadiran resmi tidak ditemukan.');
+        }
 
-        return response($rtfContent, 200, [
-            'Content-Type' => 'application/rtf',
-            'Content-Disposition' => 'attachment; filename="Template-Resume-Kehadiran-Sidang-RPL.rtf"',
+        $binary = file_get_contents($templatePath);
+        if ($binary === false) {
+            abort(500, 'Gagal membaca berkas template resume.');
+        }
+
+        return response($binary, 200, [
+            'Content-Type' => OfficialDocumentGenerator::DOCX_MIME,
+            'Content-Disposition' => 'attachment; filename="Template-Resume-Kehadiran-Sidang-RPL.docx"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

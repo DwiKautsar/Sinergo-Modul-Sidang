@@ -123,7 +123,9 @@ class ExampleTest extends TestCase
         $response = $this->get('/mahasiswa/resume-kehadiran/template');
 
         $response->assertStatus(200);
-        $response->assertHeader('Content-Disposition', 'attachment; filename="Template-Resume-Kehadiran-Sidang-RPL.rtf"');
+        $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $response->assertHeader('Content-Disposition', 'attachment; filename="Template-Resume-Kehadiran-Sidang-RPL.docx"');
+        $this->assertStringStartsWith('PK', (string) $response->getContent());
     }
 
     public function test_mahasiswa_seminar_proposal_page_renders_successfully(): void

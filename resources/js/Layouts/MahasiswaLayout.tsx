@@ -223,6 +223,7 @@ export default function MahasiswaLayout({
                             className="shrink-0"
                         />
                     </div>
+                    <SidebarCredit />
                     <p className="text-[11px] font-bold text-[#14213d]">
                         Terintegrasi SSO
                     </p>
@@ -236,8 +237,6 @@ export default function MahasiswaLayout({
                         </span>
                     </div>
                 </div>
-
-                <SidebarCredit />
 
                 <Link
                     href="/auth/logout"

@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { BookOpen, Menu, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import SidebarCredit from '@/Components/SidebarCredit';
 import type { SharedPageProps, StageSlug, StudentSummary } from '@/types';
 
 interface MahasiswaLayoutProps {
@@ -235,6 +236,8 @@ export default function MahasiswaLayout({
                         </span>
                     </div>
                 </div>
+
+                <SidebarCredit />
 
                 <Link
                     href="/auth/logout"

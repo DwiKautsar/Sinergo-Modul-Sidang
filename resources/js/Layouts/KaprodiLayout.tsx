@@ -8,6 +8,7 @@ import {
     X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import SidebarCredit from '@/Components/SidebarCredit';
 import type { KaprodiSummary } from '@/types';
 
 interface KaprodiLayoutProps {
@@ -163,6 +164,8 @@ export default function KaprodiLayout({
                         </span>
                     </div>
                 </div>
+
+                <SidebarCredit />
 
                 <Link
                     href="/auth/logout"

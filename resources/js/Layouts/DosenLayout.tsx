@@ -6,6 +6,7 @@ import {
     X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import SidebarCredit from '@/Components/SidebarCredit';
 import type { LecturerSummary, SharedPageProps } from '@/types';
 
 interface DosenLayoutProps {
@@ -197,6 +198,8 @@ export default function DosenLayout({
                         </span>
                     </div>
                 </div>
+
+                <SidebarCredit />
 
                 <Link
                     href="/auth/logout"
